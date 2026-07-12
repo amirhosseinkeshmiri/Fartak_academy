@@ -1,0 +1,744 @@
+{
+  "schema": "openai.presentation.layout/v4",
+  "unit": "px",
+  "slide": {
+    "aid": "sl/vfyg8u",
+    "id": "vfyg8u",
+    "slide": 11,
+    "layoutId": "401d1822-ffd1-4d67-aa81-ab93b3c9e50d",
+    "layoutName": "Title Slide",
+    "layoutType": "title",
+    "masterLayoutId": "ff720566-88da-4828-a372-fe1f903d09f3",
+    "masterLayoutName": "Master",
+    "backgroundColor": "#0C0C0B",
+    "frame": {
+      "left": 0,
+      "top": 0,
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "theme": {
+    "colorSchemeName": "ChatGPT",
+    "colors": {
+      "accent1": "#156082",
+      "accent2": "#E97132",
+      "accent3": "#196B24",
+      "accent4": "#0F9ED5",
+      "accent5": "#A02B93",
+      "accent6": "#4EA72E",
+      "bg1": "#FFFFFF",
+      "bg2": "#000000",
+      "tx1": "#1F1F1F",
+      "tx2": "#FFFFFF",
+      "dk1": "#000000",
+      "lt1": "#FFFFFF",
+      "dk2": "#0E2841",
+      "lt2": "#E8E8E8",
+      "hlink": "#467886",
+      "folHlink": "#96607D"
+    },
+    "typefaces": [
+      "+mn-lt"
+    ]
+  },
+  "inheritedLayers": [
+    {
+      "scope": "layout",
+      "id": "401d1822-ffd1-4d67-aa81-ab93b3c9e50d",
+      "name": "Title Slide",
+      "type": "title",
+      "parentLayoutId": "ff720566-88da-4828-a372-fe1f903d09f3",
+      "elements": []
+    },
+    {
+      "scope": "master",
+      "id": "ff720566-88da-4828-a372-fe1f903d09f3",
+      "name": "Master",
+      "type": "master",
+      "elements": []
+    }
+  ],
+  "elements": [
+    {
+      "order": 1,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/juhozmp0",
+      "id": "1",
+      "bbox": [
+        72,
+        34,
+        420,
+        24
+      ],
+      "geometry": "rect",
+      "text": "چارچوب نظری پژوهش",
+      "textPreview": "چارچوب نظری پژوهش",
+      "resolvedFontSize": 13,
+      "resolvedTextStyle": {
+        "anchor": 2,
+        "fontSize": 13,
+        "typeface": "+mn-lt",
+        "color": "#B99754",
+        "bold": true,
+        "alignment": "left",
+        "verticalAlignment": "middle",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "چارچوب نظری پژوهش"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "چارچوب نظری پژوهش",
+          "resolvedTextStyle": {
+            "fontSize": 13,
+            "color": "#B99754",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "چارچوب نظری پژوهش",
+              "fontSize": 13,
+              "color": "#B99754",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 2,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/4vqps7ql",
+      "id": "2",
+      "bbox": [
+        1130,
+        32,
+        78,
+        26
+      ],
+      "geometry": "rect",
+      "text": "11",
+      "textPreview": "11",
+      "resolvedFontSize": 13,
+      "resolvedTextStyle": {
+        "anchor": 2,
+        "fontSize": 13,
+        "typeface": "+mn-lt",
+        "color": "#9D9688",
+        "bold": true,
+        "alignment": "right",
+        "verticalAlignment": "middle",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "11"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "11",
+          "resolvedTextStyle": {
+            "fontSize": 13,
+            "color": "#9D9688",
+            "bold": true,
+            "alignment": "right"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "11",
+              "fontSize": 13,
+              "color": "#9D9688",
+              "bold": true,
+              "alignment": "right"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 3,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/5wz61c76",
+      "id": "3",
+      "name": "title-11",
+      "bbox": [
+        610,
+        70,
+        598,
+        64
+      ],
+      "geometry": "rect",
+      "text": "خوشنویسی، هم‌زمان فرم، معنا و هویت می‌سازد",
+      "textPreview": "خوشنویسی، هم‌زمان فرم، معنا و هویت می‌سازد",
+      "resolvedFontSize": 32,
+      "resolvedTextStyle": {
+        "anchor": 2,
+        "fontSize": 32,
+        "typeface": "+mn-lt",
+        "color": "#FAF8F1",
+        "bold": true,
+        "alignment": "right",
+        "verticalAlignment": "middle",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "خوشنویسی، هم‌زمان فرم، معنا و هویت می‌سازد"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "خوشنویسی، هم‌زمان فرم، معنا و هویت می‌سازد",
+          "resolvedTextStyle": {
+            "fontSize": 32,
+            "color": "#FAF8F1",
+            "bold": true,
+            "alignment": "right"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "خوشنویسی، هم‌زمان فرم، معنا و هویت می‌سازد",
+              "fontSize": 32,
+              "color": "#FAF8F1",
+              "bold": true,
+              "alignment": "right"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 4,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/6x87uh8r",
+      "id": "4",
+      "bbox": [
+        72,
+        144,
+        1136,
+        1
+      ],
+      "geometry": "rect",
+      "fillColor": "#B99754",
+      "lineWidth": 0
+    },
+    {
+      "order": 5,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/ryho3mpc",
+      "id": "5",
+      "name": "synthesis",
+      "bbox": [
+        483,
+        215,
+        314,
+        314
+      ],
+      "geometry": "ellipse",
+      "fillColor": "#123B32",
+      "lineColor": "#B99754",
+      "lineWidth": 1.5
+    },
+    {
+      "order": 6,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/szqpwrqx",
+      "id": "6",
+      "bbox": [
+        548,
+        303,
+        184,
+        92
+      ],
+      "geometry": "rect",
+      "text": "خوشنویسی\nاسلامی",
+      "textPreview": "خوشنویسی | اسلامی",
+      "resolvedFontSize": 30,
+      "resolvedTextStyle": {
+        "anchor": 2,
+        "fontSize": 30,
+        "typeface": "+mn-lt",
+        "color": "#FAF8F1",
+        "bold": true,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 2,
+        "lines": [
+          {
+            "index": 1,
+            "text": "خوشنویسی"
+          },
+          {
+            "index": 2,
+            "text": "اسلامی"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "خوشنویسی",
+          "resolvedTextStyle": {
+            "fontSize": 30,
+            "color": "#FAF8F1",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "خوشنویسی",
+              "fontSize": 30,
+              "color": "#FAF8F1",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        },
+        {
+          "index": 2,
+          "text": "اسلامی",
+          "resolvedTextStyle": {
+            "fontSize": 30,
+            "color": "#FAF8F1",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "اسلامی",
+              "fontSize": 30,
+              "color": "#FAF8F1",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 7,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/t0j65w72",
+      "id": "7",
+      "bbox": [
+        320,
+        328,
+        163,
+        2
+      ],
+      "geometry": "rect",
+      "fillColor": "#B99754",
+      "lineWidth": 0
+    },
+    {
+      "order": 8,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/e1s7y18n",
+      "id": "8",
+      "bbox": [
+        90,
+        270,
+        230,
+        116
+      ],
+      "geometry": "roundRect",
+      "fillColor": "#0C0C0B",
+      "lineColor": "#B99754",
+      "lineWidth": 1
+    },
+    {
+      "order": 9,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/f21o76p8",
+      "id": "9",
+      "bbox": [
+        108,
+        306,
+        194,
+        44
+      ],
+      "geometry": "rect",
+      "text": "زیبایی‌شناسی",
+      "textPreview": "زیبایی‌شناسی",
+      "resolvedFontSize": 21,
+      "resolvedTextStyle": {
+        "anchor": 2,
+        "fontSize": 21,
+        "typeface": "+mn-lt",
+        "color": "#D6C08A",
+        "bold": true,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "زیبایی‌شناسی"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "زیبایی‌شناسی",
+          "resolvedTextStyle": {
+            "fontSize": 21,
+            "color": "#D6C08A",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "زیبایی‌شناسی",
+              "fontSize": 21,
+              "color": "#D6C08A",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 10,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/7m943e5o",
+      "id": "10",
+      "bbox": [
+        797,
+        293,
+        97,
+        2
+      ],
+      "geometry": "rect",
+      "fillColor": "#B99754",
+      "lineWidth": 0
+    },
+    {
+      "order": 11,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/6l0natoj",
+      "id": "11",
+      "bbox": [
+        894,
+        235,
+        230,
+        116
+      ],
+      "geometry": "roundRect",
+      "fillColor": "#171714",
+      "lineColor": "#B99754",
+      "lineWidth": 1
+    },
+    {
+      "order": 12,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/t8bm5onu",
+      "id": "12",
+      "bbox": [
+        912,
+        271,
+        194,
+        44
+      ],
+      "geometry": "rect",
+      "text": "معنا",
+      "textPreview": "معنا",
+      "resolvedFontSize": 21,
+      "resolvedTextStyle": {
+        "anchor": 2,
+        "fontSize": 21,
+        "typeface": "+mn-lt",
+        "color": "#168B8C",
+        "bold": true,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "معنا"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "معنا",
+          "resolvedTextStyle": {
+            "fontSize": 21,
+            "color": "#168B8C",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "معنا",
+              "fontSize": 21,
+              "color": "#168B8C",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 13,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/sni5cj69",
+      "id": "13",
+      "bbox": [
+        797,
+        468,
+        97,
+        2
+      ],
+      "geometry": "rect",
+      "fillColor": "#B99754",
+      "lineWidth": 0
+    },
+    {
+      "order": 14,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/ji94ze5s",
+      "id": "14",
+      "bbox": [
+        895,
+        410,
+        230,
+        116
+      ],
+      "geometry": "roundRect",
+      "fillColor": "#0C0C0B",
+      "lineColor": "#B99754",
+      "lineWidth": 1
+    },
+    {
+      "order": 15,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/ih0369o7",
+      "id": "15",
+      "bbox": [
+        913,
+        446,
+        194,
+        44
+      ],
+      "geometry": "rect",
+      "text": "هویت فرهنگی",
+      "textPreview": "هویت فرهنگی",
+      "resolvedFontSize": 21,
+      "resolvedTextStyle": {
+        "anchor": 2,
+        "fontSize": 21,
+        "typeface": "+mn-lt",
+        "color": "#D6C08A",
+        "bold": true,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "هویت فرهنگی"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "هویت فرهنگی",
+          "resolvedTextStyle": {
+            "fontSize": 21,
+            "color": "#D6C08A",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "هویت فرهنگی",
+              "fontSize": 21,
+              "color": "#D6C08A",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 16,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/5krm1ony",
+      "id": "16",
+      "bbox": [
+        236,
+        590,
+        808,
+        42
+      ],
+      "geometry": "rect",
+      "text": "نتیجه: لباس به رسانه‌ای برای تجربه‌پذیر کردن میراث تبدیل می‌شود.",
+      "textPreview": "نتیجه: لباس به رسانه‌ای برای تجربه‌پذیر کردن میراث تبدیل می‌شود.",
+      "resolvedFontSize": 20,
+      "resolvedTextStyle": {
+        "anchor": 2,
+        "fontSize": 20,
+        "typeface": "+mn-lt",
+        "color": "#F0E8D7",
+        "bold": true,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "نتیجه: لباس به رسانه‌ای برای تجربه‌پذیر کردن میراث تبدیل می‌شود."
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "نتیجه: لباس به رسانه‌ای برای تجربه‌پذیر کردن میراث تبدیل می‌شود.",
+          "resolvedTextStyle": {
+            "fontSize": 20,
+            "color": "#F0E8D7",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "نتیجه: لباس به رسانه‌ای برای تجربه‌پذیر کردن میراث تبدیل می‌شود.",
+              "fontSize": 20,
+              "color": "#F0E8D7",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    }
+  ],
+  "composeRuns": []
+}

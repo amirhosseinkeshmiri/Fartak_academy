@@ -1,0 +1,373 @@
+{
+  "schema": "openai.presentation.layout/v4",
+  "unit": "px",
+  "slide": {
+    "aid": "sl/595986",
+    "id": "595986",
+    "slide": 1,
+    "layoutId": "401d1822-ffd1-4d67-aa81-ab93b3c9e50d",
+    "layoutName": "Title Slide",
+    "layoutType": "title",
+    "masterLayoutId": "ff720566-88da-4828-a372-fe1f903d09f3",
+    "masterLayoutName": "Master",
+    "backgroundColor": "#0C0C0B",
+    "frame": {
+      "left": 0,
+      "top": 0,
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "theme": {
+    "colorSchemeName": "ChatGPT",
+    "colors": {
+      "accent1": "#156082",
+      "accent2": "#E97132",
+      "accent3": "#196B24",
+      "accent4": "#0F9ED5",
+      "accent5": "#A02B93",
+      "accent6": "#4EA72E",
+      "bg1": "#FFFFFF",
+      "bg2": "#000000",
+      "tx1": "#1F1F1F",
+      "tx2": "#FFFFFF",
+      "dk1": "#000000",
+      "lt1": "#FFFFFF",
+      "dk2": "#0E2841",
+      "lt2": "#E8E8E8",
+      "hlink": "#467886",
+      "folHlink": "#96607D"
+    },
+    "typefaces": [
+      "+mn-lt"
+    ]
+  },
+  "inheritedLayers": [
+    {
+      "scope": "layout",
+      "id": "401d1822-ffd1-4d67-aa81-ab93b3c9e50d",
+      "name": "Title Slide",
+      "type": "title",
+      "parentLayoutId": "ff720566-88da-4828-a372-fe1f903d09f3",
+      "elements": []
+    },
+    {
+      "scope": "master",
+      "id": "ff720566-88da-4828-a372-fe1f903d09f3",
+      "name": "Master",
+      "type": "master",
+      "elements": []
+    }
+  ],
+  "elements": [
+    {
+      "order": 1,
+      "kind": "image",
+      "scope": "slide",
+      "aid": "im/1cnil43y",
+      "id": "1",
+      "bbox": [
+        0,
+        0,
+        1280,
+        720
+      ],
+      "alt": "لباس مفهومی معاصر با ساختار خوشنویسی و هندسه اسلامی",
+      "contentType": "image/png",
+      "imageFit": "cover",
+      "asset": {
+        "assetId": "a6e1b7d5-6d48-438e-9213-def0195d9305",
+        "contentType": "image/png",
+        "byteLength": 2180131
+      }
+    },
+    {
+      "order": 2,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/fi58jet8",
+      "id": "2",
+      "bbox": [
+        0,
+        0,
+        700,
+        720
+      ],
+      "geometry": "rect",
+      "fillColor": "rgba(12, 12, 11, 0.8)",
+      "lineWidth": 0
+    },
+    {
+      "order": 3,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/uhw7q9cn",
+      "id": "3",
+      "bbox": [
+        78,
+        132,
+        92,
+        3
+      ],
+      "geometry": "rect",
+      "fillColor": "#B99754",
+      "lineWidth": 0
+    },
+    {
+      "order": 4,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/ponqpoba",
+      "id": "4",
+      "name": "title-1",
+      "bbox": [
+        76,
+        160,
+        550,
+        100
+      ],
+      "geometry": "rect",
+      "text": "چارچوب نظری پژوهش",
+      "textPreview": "چارچوب نظری پژوهش",
+      "resolvedFontSize": 48,
+      "resolvedTextStyle": {
+        "anchor": 2,
+        "fontSize": 48,
+        "typeface": "+mn-lt",
+        "color": "#FAF8F1",
+        "bold": true,
+        "alignment": "right",
+        "verticalAlignment": "middle",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "چارچوب نظری پژوهش"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "چارچوب نظری پژوهش",
+          "resolvedTextStyle": {
+            "fontSize": 48,
+            "color": "#FAF8F1",
+            "bold": true,
+            "alignment": "right"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "چارچوب نظری پژوهش",
+              "fontSize": 48,
+              "color": "#FAF8F1",
+              "bold": true,
+              "alignment": "right"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 5,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/onepw3u5",
+      "id": "5",
+      "bbox": [
+        76,
+        270,
+        550,
+        74
+      ],
+      "geometry": "rect",
+      "text": "نقش خوشنویسی اسلامی در طراحی لباس",
+      "textPreview": "نقش خوشنویسی اسلامی در طراحی لباس",
+      "resolvedFontSize": 25,
+      "resolvedTextStyle": {
+        "anchor": 2,
+        "fontSize": 25,
+        "typeface": "+mn-lt",
+        "color": "#D6C08A",
+        "alignment": "right",
+        "verticalAlignment": "middle",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "نقش خوشنویسی اسلامی در طراحی لباس"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "نقش خوشنویسی اسلامی در طراحی لباس",
+          "resolvedTextStyle": {
+            "fontSize": 25,
+            "color": "#D6C08A",
+            "alignment": "right"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "نقش خوشنویسی اسلامی در طراحی لباس",
+              "fontSize": 25,
+              "color": "#D6C08A",
+              "alignment": "right"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 6,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/3m58nytk",
+      "id": "6",
+      "bbox": [
+        76,
+        570,
+        500,
+        38
+      ],
+      "geometry": "rect",
+      "text": "خوانشی میان فرم، معنا و هویت فرهنگی",
+      "textPreview": "خوانشی میان فرم، معنا و هویت فرهنگی",
+      "resolvedFontSize": 16,
+      "resolvedTextStyle": {
+        "anchor": 2,
+        "fontSize": 16,
+        "typeface": "+mn-lt",
+        "color": "#F0E8D7",
+        "alignment": "right",
+        "verticalAlignment": "middle",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "خوانشی میان فرم، معنا و هویت فرهنگی"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "خوانشی میان فرم، معنا و هویت فرهنگی",
+          "resolvedTextStyle": {
+            "fontSize": 16,
+            "color": "#F0E8D7",
+            "alignment": "right"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "خوانشی میان فرم، معنا و هویت فرهنگی",
+              "fontSize": 16,
+              "color": "#F0E8D7",
+              "alignment": "right"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 7,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/2lw7utcz",
+      "id": "7",
+      "bbox": [
+        1130,
+        652,
+        76,
+        22
+      ],
+      "geometry": "rect",
+      "text": "01",
+      "textPreview": "01",
+      "resolvedFontSize": 12,
+      "resolvedTextStyle": {
+        "anchor": 2,
+        "fontSize": 12,
+        "typeface": "+mn-lt",
+        "color": "#B99754",
+        "bold": true,
+        "alignment": "right",
+        "verticalAlignment": "middle",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "01"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "01",
+          "resolvedTextStyle": {
+            "fontSize": 12,
+            "color": "#B99754",
+            "bold": true,
+            "alignment": "right"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "01",
+              "fontSize": 12,
+              "color": "#B99754",
+              "bold": true,
+              "alignment": "right"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    }
+  ],
+  "composeRuns": []
+}

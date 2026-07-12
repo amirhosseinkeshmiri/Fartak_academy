@@ -1,0 +1,144 @@
+﻿"use client";
+
+import { useRef, useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
+import { LmsCourseImage } from "@/components/LmsCourseImage";
+
+const TEXT_FIELDS = [
+  { name: "title",           label: "عنوان دوره (فارسی)",   type: "text",   required: true  },
+  { name: "title_en",        label: "عنوان دوره (انگلیسی)", type: "text",   required: false },
+  { name: "slug",            label: "آدرس (slug)",            type: "text",   required: true  },
+  { name: "price",           label: "قیمت (تومان)",           type: "number", required: true  },
+  { name: "instructor_name", label: "نام مدرس اصلی",          type: "text",   required: false },
+] as const;
+
+type FieldName = (typeof TEXT_FIELDS)[number]["name"];
+
+type Props = {
+  createAction: (formData: FormData) => Promise<void>;
+};
+
+export function LmsCourseNewForm({ createAction }: Props) {
+  const [imageUrl, setImageUrl]     = useState("");
+  const [uploading, setUploading]   = useState(false);
+  const [uploadError, setUploadError] = useState("");
+  const [isPending, startTransition] = useTransition();
+
+  const inputRefs   = useRef<Partial<Record<FieldName, HTMLInputElement | null>>>({});
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    setUploadError("");
+
+    const slugValue = inputRefs.current.slug?.value.trim() ?? "";
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("uploadType", "lms-course");
+    if (slugValue) fd.append("courseHref", slugValue);
+    if (imageUrl)  fd.append("oldPath", imageUrl);
+
+    const res  = await fetch("/api/upload", { method: "POST", body: fd });
+    const json = await res.json();
+    if (!res.ok) setUploadError(json.error ?? "خطا در آپلود تصویر");
+    else setImageUrl(json.url);
+    setUploading(false);
+  }
+
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    fd.set("image", imageUrl);
+    startTransition(() => createAction(fd));
+  }
+
+  return (
+    <div className="flex flex-col gap-6 max-w-2xl">
+      <h1 className="text-2xl font-bold">افزودن دوره LMS جدید</h1>
+
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4 border rounded-xl p-6">
+        {TEXT_FIELDS.map((f) => (
+          <div key={f.name} className="flex flex-col gap-1">
+            <label className="text-sm font-medium">{f.label}</label>
+            <input
+              ref={(el) => { inputRefs.current[f.name] = el; }}
+              name={f.name}
+              type={f.type}
+              required={f.required}
+              className="border rounded-lg px-3 py-2 bg-background text-sm"
+            />
+          </div>
+        ))}
+
+        {/* تصویر بنر */}
+        <div className="flex flex-col gap-2">
+          <label className="text-sm font-medium">تصویر بنر</label>
+          {imageUrl && (
+            <div className="relative w-full h-48 rounded-lg overflow-hidden border">
+              <LmsCourseImage src={imageUrl} alt="پیش‌نمایش" className="object-cover" />
+            </div>
+          )}
+          <div className="flex gap-2 items-center">
+            <Button
+              type="button" variant="outline" size="sm"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+            >
+              {uploading ? "در حال آپلود..." : "انتخاب تصویر"}
+            </Button>
+            {imageUrl && (
+              <span className="text-xs text-muted-foreground truncate max-w-xs">{imageUrl}</span>
+            )}
+          </div>
+          <input
+            ref={fileInputRef} type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="hidden" onChange={handleFileChange}
+          />
+          {uploadError && <p className="text-xs text-red-500">{uploadError}</p>}
+        </div>
+
+        {/* توضیحات */}
+        <div className="flex flex-col gap-1">
+          <label className="text-sm font-medium">توضیحات</label>
+          <textarea
+            name="description" rows={4}
+            className="border rounded-lg px-3 py-2 bg-background text-sm resize-none"
+          />
+        </div>
+
+        {/* بیوگرافی مدرس */}
+        <div className="flex flex-col gap-1">
+          <label className="text-sm font-medium">بیوگرافی مدرس</label>
+          <textarea
+            name="instructor_bio" rows={3}
+            className="border rounded-lg px-3 py-2 bg-background text-sm resize-none"
+          />
+        </div>
+
+        {/* وضعیت */}
+        <div className="flex flex-col gap-1">
+          <label className="text-sm font-medium">وضعیت</label>
+          <select name="status" defaultValue="draft"
+            className="border rounded-lg px-3 py-2 bg-background text-sm">
+            <option value="draft">پیش‌نویس</option>
+            <option value="published">منتشر شده</option>
+            <option value="archived">آرشیو</option>
+          </select>
+        </div>
+
+        <div className="flex gap-3 mt-2">
+          <Button type="submit" disabled={isPending || uploading}>
+            {isPending ? "در حال ذخیره..." : "ذخیره دوره"}
+          </Button>
+          <a href="/admin/lms/courses">
+            <Button type="button" variant="outline">انصراف</Button>
+          </a>
+        </div>
+      </form>
+    </div>
+  );
+}
+

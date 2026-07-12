@@ -1,0 +1,1021 @@
+{
+  "schema": "openai.presentation.layout/v4",
+  "unit": "px",
+  "slide": {
+    "aid": "sl/6wourk",
+    "id": "6wourk",
+    "slide": 5,
+    "layoutId": "401d1822-ffd1-4d67-aa81-ab93b3c9e50d",
+    "layoutName": "Title Slide",
+    "layoutType": "title",
+    "masterLayoutId": "ff720566-88da-4828-a372-fe1f903d09f3",
+    "masterLayoutName": "Master",
+    "backgroundColor": "#0C0C0B",
+    "frame": {
+      "left": 0,
+      "top": 0,
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "theme": {
+    "colorSchemeName": "ChatGPT",
+    "colors": {
+      "accent1": "#156082",
+      "accent2": "#E97132",
+      "accent3": "#196B24",
+      "accent4": "#0F9ED5",
+      "accent5": "#A02B93",
+      "accent6": "#4EA72E",
+      "bg1": "#FFFFFF",
+      "bg2": "#000000",
+      "tx1": "#1F1F1F",
+      "tx2": "#FFFFFF",
+      "dk1": "#000000",
+      "lt1": "#FFFFFF",
+      "dk2": "#0E2841",
+      "lt2": "#E8E8E8",
+      "hlink": "#467886",
+      "folHlink": "#96607D"
+    },
+    "typefaces": [
+      "+mn-lt"
+    ]
+  },
+  "inheritedLayers": [
+    {
+      "scope": "layout",
+      "id": "401d1822-ffd1-4d67-aa81-ab93b3c9e50d",
+      "name": "Title Slide",
+      "type": "title",
+      "parentLayoutId": "ff720566-88da-4828-a372-fe1f903d09f3",
+      "elements": []
+    },
+    {
+      "scope": "master",
+      "id": "ff720566-88da-4828-a372-fe1f903d09f3",
+      "name": "Master",
+      "type": "master",
+      "elements": []
+    }
+  ],
+  "elements": [
+    {
+      "order": 1,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/il8v6tkv",
+      "id": "1",
+      "bbox": [
+        72,
+        34,
+        420,
+        24
+      ],
+      "geometry": "rect",
+      "text": "چارچوب نظری پژوهش",
+      "textPreview": "چارچوب نظری پژوهش",
+      "resolvedFontSize": 13,
+      "resolvedTextStyle": {
+        "anchor": 2,
+        "fontSize": 13,
+        "typeface": "+mn-lt",
+        "color": "#B99754",
+        "bold": true,
+        "alignment": "left",
+        "verticalAlignment": "middle",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "چارچوب نظری پژوهش"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "چارچوب نظری پژوهش",
+          "resolvedTextStyle": {
+            "fontSize": 13,
+            "color": "#B99754",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "چارچوب نظری پژوهش",
+              "fontSize": 13,
+              "color": "#B99754",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 2,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/5oze183m",
+      "id": "2",
+      "bbox": [
+        1130,
+        32,
+        78,
+        26
+      ],
+      "geometry": "rect",
+      "text": "05",
+      "textPreview": "05",
+      "resolvedFontSize": 13,
+      "resolvedTextStyle": {
+        "anchor": 2,
+        "fontSize": 13,
+        "typeface": "+mn-lt",
+        "color": "#9D9688",
+        "bold": true,
+        "alignment": "right",
+        "verticalAlignment": "middle",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "05"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "05",
+          "resolvedTextStyle": {
+            "fontSize": 13,
+            "color": "#9D9688",
+            "bold": true,
+            "alignment": "right"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "05",
+              "fontSize": 13,
+              "color": "#9D9688",
+              "bold": true,
+              "alignment": "right"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 3,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/4nqd8321",
+      "id": "3",
+      "name": "title-5",
+      "bbox": [
+        610,
+        70,
+        598,
+        64
+      ],
+      "geometry": "rect",
+      "text": "سه اصل، کیفیت بصری خط را شکل می‌دهد",
+      "textPreview": "سه اصل، کیفیت بصری خط را شکل می‌دهد",
+      "resolvedFontSize": 32,
+      "resolvedTextStyle": {
+        "anchor": 2,
+        "fontSize": 32,
+        "typeface": "+mn-lt",
+        "color": "#FAF8F1",
+        "bold": true,
+        "alignment": "right",
+        "verticalAlignment": "middle",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "سه اصل، کیفیت بصری خط را شکل می‌دهد"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "سه اصل، کیفیت بصری خط را شکل می‌دهد",
+          "resolvedTextStyle": {
+            "fontSize": 32,
+            "color": "#FAF8F1",
+            "bold": true,
+            "alignment": "right"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "سه اصل، کیفیت بصری خط را شکل می‌دهد",
+              "fontSize": 32,
+              "color": "#FAF8F1",
+              "bold": true,
+              "alignment": "right"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 4,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/vyxwvylk",
+      "id": "4",
+      "bbox": [
+        72,
+        144,
+        1136,
+        1
+      ],
+      "geometry": "rect",
+      "fillColor": "#B99754",
+      "lineWidth": 0
+    },
+    {
+      "order": 5,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/uxov2t4z",
+      "id": "5",
+      "bbox": [
+        72,
+        200,
+        356,
+        330
+      ],
+      "geometry": "roundRect",
+      "fillColor": "#171714",
+      "lineColor": "#B99754",
+      "lineWidth": 1
+    },
+    {
+      "order": 6,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/hkzexo3a",
+      "id": "6",
+      "bbox": [
+        96,
+        220,
+        64,
+        34
+      ],
+      "geometry": "rect",
+      "text": "۰۱",
+      "textPreview": "۰۱",
+      "resolvedFontSize": 14,
+      "resolvedTextStyle": {
+        "anchor": 2,
+        "fontSize": 14,
+        "typeface": "+mn-lt",
+        "color": "#B99754",
+        "bold": true,
+        "alignment": "left",
+        "verticalAlignment": "middle",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "۰۱"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "۰۱",
+          "resolvedTextStyle": {
+            "fontSize": 14,
+            "color": "#B99754",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "۰۱",
+              "fontSize": 14,
+              "color": "#B99754",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 7,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/wj6d4jm5",
+      "id": "7",
+      "bbox": [
+        204,
+        270,
+        92,
+        92
+      ],
+      "geometry": "ellipse",
+      "lineColor": "#D6C08A",
+      "lineWidth": 1.5
+    },
+    {
+      "order": 8,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/fe1w7ilo",
+      "id": "8",
+      "bbox": [
+        238,
+        303,
+        42,
+        42
+      ],
+      "geometry": "ellipse",
+      "fillColor": "#D6C08A",
+      "lineColor": "#D6C08A",
+      "lineWidth": 1.5
+    },
+    {
+      "order": 9,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/etsvedk3",
+      "id": "9",
+      "bbox": [
+        100,
+        410,
+        300,
+        40
+      ],
+      "geometry": "rect",
+      "text": "تناسب",
+      "textPreview": "تناسب",
+      "resolvedFontSize": 23,
+      "resolvedTextStyle": {
+        "anchor": 2,
+        "fontSize": 23,
+        "typeface": "+mn-lt",
+        "color": "#FAF8F1",
+        "bold": true,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "تناسب"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "تناسب",
+          "resolvedTextStyle": {
+            "fontSize": 23,
+            "color": "#FAF8F1",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "تناسب",
+              "fontSize": 23,
+              "color": "#FAF8F1",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 10,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/4v6pojql",
+      "id": "10",
+      "bbox": [
+        102,
+        458,
+        296,
+        42
+      ],
+      "geometry": "rect",
+      "text": "تعادل اندازه‌ها و نسبت اجزا",
+      "textPreview": "تعادل اندازه‌ها و نسبت اجزا",
+      "resolvedFontSize": 16,
+      "resolvedTextStyle": {
+        "anchor": 2,
+        "fontSize": 16,
+        "typeface": "+mn-lt",
+        "color": "#9D9688",
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "تعادل اندازه‌ها و نسبت اجزا"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "تعادل اندازه‌ها و نسبت اجزا",
+          "resolvedTextStyle": {
+            "fontSize": 16,
+            "color": "#9D9688",
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "تعادل اندازه‌ها و نسبت اجزا",
+              "fontSize": 16,
+              "color": "#9D9688",
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 11,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/5gfqhor6",
+      "id": "11",
+      "bbox": [
+        460,
+        200,
+        356,
+        330
+      ],
+      "geometry": "roundRect",
+      "fillColor": "#123B32",
+      "lineColor": "#B99754",
+      "lineWidth": 1
+    },
+    {
+      "order": 12,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/it47mt8v",
+      "id": "12",
+      "bbox": [
+        484,
+        220,
+        64,
+        34
+      ],
+      "geometry": "rect",
+      "text": "۰۲",
+      "textPreview": "۰۲",
+      "resolvedFontSize": 14,
+      "resolvedTextStyle": {
+        "anchor": 2,
+        "fontSize": 14,
+        "typeface": "+mn-lt",
+        "color": "#B99754",
+        "bold": true,
+        "alignment": "left",
+        "verticalAlignment": "middle",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "۰۲"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "۰۲",
+          "resolvedTextStyle": {
+            "fontSize": 14,
+            "color": "#B99754",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "۰۲",
+              "fontSize": 14,
+              "color": "#B99754",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 13,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/3ud8fy9g",
+      "id": "13",
+      "bbox": [
+        544,
+        322,
+        188,
+        3
+      ],
+      "geometry": "rect",
+      "fillColor": "#D6C08A",
+      "lineWidth": 0
+    },
+    {
+      "order": 14,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/wrmpkjqp",
+      "id": "14",
+      "bbox": [
+        544,
+        296,
+        54,
+        54
+      ],
+      "geometry": "ellipse",
+      "fillColor": "#D6C08A",
+      "lineColor": "#D6C08A",
+      "lineWidth": 1.5
+    },
+    {
+      "order": 15,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/hsvqdora",
+      "id": "15",
+      "bbox": [
+        682,
+        296,
+        54,
+        54
+      ],
+      "geometry": "ellipse",
+      "fillColor": "#171714",
+      "lineColor": "#D6C08A",
+      "lineWidth": 1.5
+    },
+    {
+      "order": 16,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/up47i98j",
+      "id": "16",
+      "bbox": [
+        488,
+        410,
+        300,
+        40
+      ],
+      "geometry": "rect",
+      "text": "ریتم و حرکت",
+      "textPreview": "ریتم و حرکت",
+      "resolvedFontSize": 23,
+      "resolvedTextStyle": {
+        "anchor": 2,
+        "fontSize": 23,
+        "typeface": "+mn-lt",
+        "color": "#FAF8F1",
+        "bold": true,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "ریتم و حرکت"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "ریتم و حرکت",
+          "resolvedTextStyle": {
+            "fontSize": 23,
+            "color": "#FAF8F1",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "ریتم و حرکت",
+              "fontSize": 23,
+              "color": "#FAF8F1",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 17,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/vqd8be94",
+      "id": "17",
+      "bbox": [
+        490,
+        458,
+        296,
+        42
+      ],
+      "geometry": "rect",
+      "text": "توالی، کشش و مکث بصری",
+      "textPreview": "توالی، کشش و مکث بصری",
+      "resolvedFontSize": 16,
+      "resolvedTextStyle": {
+        "anchor": 2,
+        "fontSize": 16,
+        "typeface": "+mn-lt",
+        "color": "#9D9688",
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "توالی، کشش و مکث بصری"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "توالی، کشش و مکث بصری",
+          "resolvedTextStyle": {
+            "fontSize": 16,
+            "color": "#9D9688",
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "توالی، کشش و مکث بصری",
+              "fontSize": 16,
+              "color": "#9D9688",
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 18,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/8n2pgzqd",
+      "id": "18",
+      "bbox": [
+        848,
+        200,
+        356,
+        330
+      ],
+      "geometry": "roundRect",
+      "fillColor": "#171714",
+      "lineColor": "#B99754",
+      "lineWidth": 1
+    },
+    {
+      "order": 19,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/9ovq94ry",
+      "id": "19",
+      "bbox": [
+        872,
+        220,
+        64,
+        34
+      ],
+      "geometry": "rect",
+      "text": "۰۳",
+      "textPreview": "۰۳",
+      "resolvedFontSize": 14,
+      "resolvedTextStyle": {
+        "anchor": 2,
+        "fontSize": 14,
+        "typeface": "+mn-lt",
+        "color": "#B99754",
+        "bold": true,
+        "alignment": "left",
+        "verticalAlignment": "middle",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "۰۳"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "۰۳",
+          "resolvedTextStyle": {
+            "fontSize": 14,
+            "color": "#B99754",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "۰۳",
+              "fontSize": 14,
+              "color": "#B99754",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 20,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/9kn6d0j2",
+      "id": "20",
+      "bbox": [
+        960,
+        278,
+        110,
+        110
+      ],
+      "geometry": "ellipse",
+      "fillColor": "#D6C08A",
+      "lineColor": "#D6C08A",
+      "lineWidth": 1.5
+    },
+    {
+      "order": 21,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/oju5kv2h",
+      "id": "21",
+      "bbox": [
+        999,
+        317,
+        38,
+        38
+      ],
+      "geometry": "ellipse",
+      "fillColor": "#171714",
+      "lineColor": "#171714",
+      "lineWidth": 1.5
+    },
+    {
+      "order": 22,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/nilobq1w",
+      "id": "22",
+      "bbox": [
+        876,
+        410,
+        300,
+        40
+      ],
+      "geometry": "rect",
+      "text": "فضای مثبت و منفی",
+      "textPreview": "فضای مثبت و منفی",
+      "resolvedFontSize": 23,
+      "resolvedTextStyle": {
+        "anchor": 2,
+        "fontSize": 23,
+        "typeface": "+mn-lt",
+        "color": "#FAF8F1",
+        "bold": true,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "فضای مثبت و منفی"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "فضای مثبت و منفی",
+          "resolvedTextStyle": {
+            "fontSize": 23,
+            "color": "#FAF8F1",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "فضای مثبت و منفی",
+              "fontSize": 23,
+              "color": "#FAF8F1",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 23,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/mhcnilkb",
+      "id": "23",
+      "bbox": [
+        878,
+        458,
+        296,
+        42
+      ],
+      "geometry": "rect",
+      "text": "تنفس میان خط و زمینه",
+      "textPreview": "تنفس میان خط و زمینه",
+      "resolvedFontSize": 16,
+      "resolvedTextStyle": {
+        "anchor": 2,
+        "fontSize": 16,
+        "typeface": "+mn-lt",
+        "color": "#9D9688",
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "تنفس میان خط و زمینه"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "تنفس میان خط و زمینه",
+          "resolvedTextStyle": {
+            "fontSize": 16,
+            "color": "#9D9688",
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "تنفس میان خط و زمینه",
+              "fontSize": 16,
+              "color": "#9D9688",
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    }
+  ],
+  "composeRuns": []
+}

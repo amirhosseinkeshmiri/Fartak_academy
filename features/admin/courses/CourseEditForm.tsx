@@ -1,0 +1,228 @@
+"use client";
+
+import { useRef, useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
+import { courseType } from "@/features/courses/types/course";
+import { CourseImage } from "@/components/CourseImage";
+
+const TEXT_FIELDS = [
+  { name: "title",    label: "عنوان دوره (فارسی)",   type: "text",   required: true },
+  { name: "title_en", label: "عنوان دوره (انگلیسی)", type: "text",   required: true },
+  { name: "teacher",  label: "نام مدرس",              type: "text",   required: true },
+  { name: "href",     label: "آدرس (slug)",            type: "text",   required: true },
+  { name: "price",    label: "قیمت (تومان)",           type: "number", required: true },
+  { name: "duration", label: "مدت زمان (ساعت)",        type: "number", required: true },
+  { name: "spot_license", label: "شناسه دوره اسپات پلیر (Course ID)", type: "text", required: false },
+] as const;
+
+type Props = {
+  course: courseType;
+  updateAction: (formData: FormData) => Promise<void>;
+};
+
+export function CourseEditForm({ course, updateAction }: Props) {
+  const [imageUrl, setImageUrl] = useState(course.image ?? "");
+  const [signUrl, setSignUrl] = useState(course.sign_href ?? "");
+  const [uploading, setUploading] = useState(false);
+  const [uploadingSign, setUploadingSign] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+  const [signError, setSignError] = useState("");
+  const [isPending, startTransition] = useTransition();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const signInputRef = useRef<HTMLInputElement>(null);
+
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    setUploadError("");
+
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("courseHref", course.href);
+    if (imageUrl) fd.append("oldPath", imageUrl);
+
+    const res = await fetch("/api/upload", { method: "POST", body: fd });
+    const json = await res.json();
+
+    if (!res.ok) {
+      setUploadError(json.error ?? "خطا در آپلود تصویر");
+    } else {
+      setImageUrl(json.url);
+    }
+    setUploading(false);
+  }
+
+  async function handleSignChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingSign(true);
+    setSignError("");
+
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("courseHref", course.href);
+    fd.append("uploadType", "sign");
+    // oldPath only if the current value is a full URL path (uploaded previously).
+    if (signUrl.startsWith("/")) fd.append("oldPath", signUrl);
+
+    const res = await fetch("/api/upload", { method: "POST", body: fd });
+    const json = await res.json();
+
+    if (!res.ok) {
+      setSignError(json.error ?? "خطا در آپلود امضا");
+    } else {
+      setSignUrl(json.url);
+    }
+    setUploadingSign(false);
+  }
+
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    fd.set("image", imageUrl);
+    fd.set("sign_href", signUrl);
+    startTransition(() => updateAction(fd));
+  }
+
+  return (
+    <div className="flex flex-col gap-6 max-w-2xl">
+      <h1 className="text-2xl font-bold">ویرایش دوره</h1>
+
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4 border rounded-xl p-6">
+        {TEXT_FIELDS.map((f) => (
+          <div key={f.name} className="flex flex-col gap-1">
+            <label className="text-sm font-medium">{f.label}</label>
+            <input
+              name={f.name}
+              type={f.type}
+              required={f.required}
+              defaultValue={course[f.name as keyof courseType] as string | number}
+              className="border rounded-lg px-3 py-2 bg-background text-sm"
+            />
+          </div>
+        ))}
+
+        {/* تصویر دوره */}
+        <div className="flex flex-col gap-2">
+          <label className="text-sm font-medium">تصویر دوره</label>
+
+          {imageUrl && (
+            <div className="relative w-full h-48 rounded-lg overflow-hidden border">
+              <CourseImage src={imageUrl} alt="پیش‌نمایش تصویر" className="object-cover" />
+            </div>
+          )}
+
+          <div className="flex gap-2 items-center">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+            >
+              {uploading ? "در حال آپلود..." : "انتخاب تصویر"}
+            </Button>
+            {imageUrl && (
+              <span className="text-xs text-muted-foreground truncate max-w-xs">
+                {imageUrl}
+              </span>
+            )}
+          </div>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="hidden"
+            onChange={handleFileChange}
+          />
+
+          {uploadError && (
+            <p className="text-xs text-red-500">{uploadError}</p>
+          )}
+        </div>
+
+        {/* امضای مدرس */}
+        <div className="flex flex-col gap-2">
+          <label className="text-sm font-medium">امضای مدرس</label>
+
+          {signUrl && (
+            <div className="relative w-48 h-24 rounded-lg overflow-hidden border bg-white">
+              <img
+                src={signUrl.startsWith("/") ? signUrl : `/images/courses/signs/${signUrl}.jpg`}
+                alt="پیش‌نمایش امضا"
+                className="object-contain w-full h-full"
+              />
+            </div>
+          )}
+
+          <div className="flex gap-2 items-center">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => signInputRef.current?.click()}
+              disabled={uploadingSign}
+            >
+              {uploadingSign ? "در حال آپلود..." : "انتخاب امضا"}
+            </Button>
+            {signUrl && (
+              <span className="text-xs text-muted-foreground truncate max-w-xs">
+                {signUrl}
+              </span>
+            )}
+          </div>
+
+          <input
+            ref={signInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="hidden"
+            onChange={handleSignChange}
+          />
+
+          {signError && (
+            <p className="text-xs text-red-500">{signError}</p>
+          )}
+        </div>
+
+        {/* توضیحات */}
+        <div className="flex flex-col gap-1">
+          <label className="text-sm font-medium">توضیحات</label>
+          <textarea
+            name="description"
+            rows={4}
+            defaultValue={course.description}
+            className="border rounded-lg px-3 py-2 bg-background text-sm resize-none"
+          />
+        </div>
+
+        {/* وضعیت */}
+        <div className="flex flex-col gap-1">
+          <label className="text-sm font-medium">وضعیت</label>
+          <select
+            name="status"
+            defaultValue={course.status}
+            className="border rounded-lg px-3 py-2 bg-background text-sm"
+          >
+            <option value="active">فعال</option>
+            <option value="soon">به‌زودی</option>
+            <option value="inactive">غیرفعال</option>
+          </select>
+        </div>
+
+        <div className="flex gap-3 mt-2">
+          <Button type="submit" disabled={isPending || uploading}>
+            {isPending ? "در حال ذخیره..." : "ذخیره تغییرات"}
+          </Button>
+          <a href="/admin/courses">
+            <Button type="button" variant="outline">انصراف</Button>
+          </a>
+        </div>
+      </form>
+    </div>
+  );
+}

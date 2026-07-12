@@ -1,0 +1,101 @@
+import { requireAdmin } from "@/utils/authGuard";
+import { db } from "@/utils/db";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import type { Metadata } from "next";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "فرتاک ادمین | تخصیص استاد" };
+
+type AssignmentRow = {
+  id: string;
+  teacher_id: string;
+  chapter_id: string;
+  assigned_at: string;
+  teacher_phone: string;
+  teacher_first_name: string | null;
+  teacher_last_name: string | null;
+  chapter_title: string;
+  order_index: number;
+  course_id: string;
+  course_title: string;
+  course_slug: string;
+};
+
+export default async function TeacherAssignmentsPage() {
+  await requireAdmin();
+
+  const result = await db.query<AssignmentRow>(
+    `SELECT tca.id, tca.teacher_id, tca.chapter_id, tca.assigned_at,
+            u.phone  AS teacher_phone,
+            ui.first_name AS teacher_first_name,
+            ui.last_name  AS teacher_last_name,
+            ch.title AS chapter_title,
+            ch.order_index,
+            lc.id    AS course_id,
+            lc.title AS course_title,
+            lc.slug  AS course_slug
+       FROM lms_teacher_chapter_assignments tca
+       JOIN users       u  ON u.id   = tca.teacher_id::uuid
+  LEFT JOIN users_info  ui ON ui.user_id = tca.teacher_id::uuid
+       JOIN lms_chapters ch ON ch.id = tca.chapter_id
+       JOIN lms_courses  lc ON lc.id = ch.course_id
+      ORDER BY lc.title, ch.order_index`
+  );
+
+  const assignments = result.rows;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">تخصیص استاد به فصل</h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            برای تخصیص، از صفحه فصل‌های هر دوره اقدام کنید
+          </p>
+        </div>
+        <Link href="/admin/lms/courses">
+          <Button variant="outline">مدیریت دوره‌ها</Button>
+        </Link>
+      </div>
+
+      <div className="overflow-x-auto rounded-xl border">
+        <table className="w-full text-sm">
+          <thead className="bg-muted text-muted-foreground">
+            <tr>
+              <th className="p-3 text-right">دوره</th>
+              <th className="p-3 text-right">فصل</th>
+              <th className="p-3 text-right">استاد</th>
+              <th className="p-3 text-right">تاریخ تخصیص</th>
+              <th className="p-3 text-right">عملیات</th>
+            </tr>
+          </thead>
+          <tbody>
+            {assignments.map((a) => (
+              <tr key={a.id} className="border-t hover:bg-muted/30 transition-colors">
+                <td className="p-3">{a.course_title}</td>
+                <td className="p-3 font-medium">{a.chapter_title}</td>
+                <td className="p-3">
+                  {a.teacher_first_name || a.teacher_last_name
+                    ? `${a.teacher_first_name ?? ""} ${a.teacher_last_name ?? ""}`.trim()
+                    : a.teacher_phone}
+                </td>
+                <td className="p-3 text-muted-foreground text-xs">
+                  {new Date(a.assigned_at).toLocaleDateString("fa-IR")}
+                </td>
+                <td className="p-3">
+                  <Link href={`/admin/lms/courses/${a.course_id}/chapters`}>
+                    <Button size="sm" variant="outline">مدیریت فصل</Button>
+                  </Link>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {assignments.length === 0 && (
+          <p className="text-center text-muted-foreground py-10">هیچ تخصیصی ثبت نشده</p>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,69 @@
+import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/utils/authGuard";
+import { db } from "@/utils/db";
+import { assignTeacherToChapter } from "@/data-layer/lms/assignments/assignTeacherToChapter";
+
+// GET /api/lms/admin/assignments/teacher?courseId=<uuid>
+export async function GET(req: NextRequest) {
+  try {
+    await requireAdmin();
+  } catch {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const courseId = req.nextUrl.searchParams.get("courseId");
+  let courseFilter = "";
+  const params: string[] = [];
+
+  if (courseId) {
+    params.push(courseId);
+    courseFilter = `AND c.course_id = $${params.length}`;
+  }
+
+  try {
+    const result = await db.query(
+      `SELECT tca.id, tca.teacher_id, tca.chapter_id, tca.assigned_at,
+              u.phone  AS teacher_phone,
+              ui.first_name AS teacher_first_name,
+              ui.last_name  AS teacher_last_name,
+              ch.title AS chapter_title,
+              ch.order_index,
+              lc.id    AS course_id,
+              lc.title AS course_title,
+              lc.slug  AS course_slug
+         FROM lms_teacher_chapter_assignments tca
+         JOIN users       u  ON u.id   = tca.teacher_id::uuid
+    LEFT JOIN users_info  ui ON ui.user_id = tca.teacher_id::uuid
+         JOIN lms_chapters ch ON ch.id = tca.chapter_id
+         JOIN lms_courses  lc ON lc.id = ch.course_id
+        WHERE 1=1 ${courseFilter}
+        ORDER BY lc.title, ch.order_index`,
+      params
+    );
+
+    return NextResponse.json({ assignments: result.rows, status: 200 });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Unknown error" },
+      { status: 500 }
+    );
+  }
+}
+
+// POST /api/lms/admin/assignments/teacher
+// Body: { teacherId: string, chapterId: string }
+export async function POST(req: NextRequest) {
+  try {
+    await requireAdmin();
+  } catch {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const body = await req.json().catch(() => null);
+  if (!body?.teacherId || !body?.chapterId) {
+    return NextResponse.json({ error: "teacherId and chapterId are required" }, { status: 400 });
+  }
+
+  const result = await assignTeacherToChapter(body.teacherId, body.chapterId);
+  return NextResponse.json(result, { status: result.status });
+}
