@@ -4,6 +4,8 @@ import { useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import type { AdminCourse, courseType } from "@/features/courses/types/course";
 import { CourseImage } from "@/components/CourseImage";
+import { publicImageProxyUrl } from "@/lib/publicImagePath";
+import Image from "next/image";
 
 const TEXT_FIELDS = [
   { name: "title",    label: "عنوان دوره (فارسی)",   type: "text",   required: true },
@@ -195,9 +197,17 @@ export function CourseEditForm({ course, updateAction }: Props) {
 
           {signUrl && (
             <div className="relative w-48 h-24 rounded-lg overflow-hidden border bg-white">
-              <img
-                src={signUrl.startsWith("/") ? signUrl : `/images/courses/signs/${signUrl}.jpg`}
+              <Image
+                src={publicImageProxyUrl(
+                  signUrl.startsWith("/")
+                    ? signUrl
+                    : `/images/courses/signs/${signUrl}.jpg`,
+                  "course",
+                )}
                 alt="پیش‌نمایش امضا"
+                width={192}
+                height={96}
+                unoptimized
                 className="object-contain w-full h-full"
               />
             </div>

@@ -205,6 +205,8 @@ These physical files are missing:
 
 - `/images/courses/tavana.jpg`
 - `/images/courses/negotiation-ec4557a6.jpg`
+- `/images/courses/negotiation-1d495122.jpg` (reported by the later production
+  deployment and not present in the older backup)
 - `/images/courses/signs/customer-managment.jpeg`
 - `/images/lms/courses/tavana.jpg`
 
@@ -226,9 +228,40 @@ Teacher signatures use two supported legacy formats: complete
 courses. The upload endpoint therefore preserves old signature files when one
 course is edited.
 
-The production service writes public images under `process.cwd()/public/images`
-and private LMS files under `FARTAK_PRIVATE_STORAGE_DIR`. Both roots must be
-persistent and backed up together with PostgreSQL.
+Committed images remain under `process.cwd()/public/images`. New runtime images
+are written below `FARTAK_PUBLIC_UPLOAD_DIR`; private LMS files use
+`FARTAK_PRIVATE_STORAGE_DIR`. Both runtime roots must be persistent and backed
+up together with PostgreSQL. The compatibility resolver checks the committed
+tree and upload disk for legacy `/images/...` database values.
+
+### Cart and image regression recovery
+
+The cart API returns available course objects even when a pending cart also
+contains a deleted UUID. It returns HTTP 409 with status `unavailable`, the
+available `res` array, and `unavailableCourseIds`; the dashboard displays those
+available courses while disabling checkout. Empty, unauthenticated, and server
+failure responses are separate states. No cart row is changed.
+
+Course, LMS, blog, and signature rendering uses `/api/public-image` as a
+central compatibility boundary. It validates the category and path, checks
+both committed assets and the upload disk, validates the file signature, and
+returns the committed lightweight placeholder immediately when the source is
+missing or corrupt. Correct images remain eligible for Next Image optimization.
+
+For an existing Runflare disk mounted at `/app/public/images`, use this
+transition:
+
+1. Snapshot the old disk.
+2. Create and mount a new disk at `/app/public/uploads`.
+3. Copy runtime course images to `/app/public/uploads/courses`, signatures to
+   `/app/public/uploads/courses/signs`, blog images to
+   `/app/public/uploads/blog`, and LMS banners to
+   `/app/public/uploads/lms/courses`.
+4. Verify non-zero sizes, signatures, exact filename case, and ownership.
+5. Deploy with `FARTAK_PUBLIC_UPLOAD_DIR=/app/public/uploads`.
+6. Verify both legacy `/images/...` and new `/uploads/...` records.
+7. Remove the old `/app/public/images` mount only after the new deployment is
+   healthy. The committed `public/images` tree will then be visible again.
 
 ## Dependency security
 
@@ -406,14 +439,17 @@ Expected JSON status: ok
 Runflare disks require absolute paths. With Runflare's standard `/app` service
 root, attach persistent disks at:
 
-- `/app/public/images`
+- `/app/public/uploads`
 - `/app/private-storage`
 
-Set `FARTAK_PRIVATE_STORAGE_DIR=/app/private-storage`. Before mounting an empty
-disk over `/app/public/images`, copy the existing committed image tree and any
-surviving production uploads into the disk; an empty mount hides bundled
-assets. If the service root is not `/app`, obtain it with `pwd` and use
-`<pwd>/public/images` and `<pwd>/private-storage`.
+Set `FARTAK_PUBLIC_UPLOAD_DIR=/app/public/uploads` and
+`FARTAK_PRIVATE_STORAGE_DIR=/app/private-storage`. Do not mount a disk over
+`/app/public/images`; doing so hides bundled assets. Before removing an older
+`/app/public/images` mount, copy surviving runtime files into the corresponding
+subdirectories below `/app/public/uploads`, verify them, and then unmount the
+old disk. Existing `/images/...` database values do not need to be rewritten.
+If the service root is not `/app`, obtain it with `pwd` and use
+`<pwd>/public/uploads` and `<pwd>/private-storage`.
 
 Required environment:
 
@@ -423,6 +459,7 @@ Required environment:
 - `SEP_TERMINAL_ID`
 - `SEP_CALLBACK_URL`
 - `SPOTPLAYER_KEY`
+- `FARTAK_PUBLIC_UPLOAD_DIR`
 - `FARTAK_PRIVATE_STORAGE_DIR`
 - `NEXT_PUBLIC_LMS_ENABLED`
 - `NODE_ENV=production`

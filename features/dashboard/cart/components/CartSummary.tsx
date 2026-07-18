@@ -9,6 +9,7 @@ interface CartSummaryProps {
   onCheckout: (discountCode?: string, withTax?: boolean) => void;
   user: UserInfoPayload;
   setCart: React.Dispatch<React.SetStateAction<cartType[]>>;
+  checkoutBlocked: boolean;
 }
 
 const STATUS_TEXT = {
@@ -34,6 +35,7 @@ export function CartSummary({
   onCheckout,
   user,
   setCart,
+  checkoutBlocked,
 }: CartSummaryProps) {
   const statusColor =
     STATUS_COLORS[cartItem.status as keyof typeof STATUS_COLORS] || "text-gray-600";
@@ -183,8 +185,9 @@ export function CartSummary({
           <Button
             className="w-full text-lg h-12"
             onClick={() => onCheckout(appliedCode, withTax)}
+            disabled={checkoutBlocked}
           >
-            پرداخت
+            {checkoutBlocked ? "پرداخت تا بررسی سبد غیرفعال است" : "پرداخت"}
           </Button>
         </div>
       )}

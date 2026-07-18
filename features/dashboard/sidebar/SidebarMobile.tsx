@@ -10,7 +10,7 @@ import {
 import { Menu, Shield } from "lucide-react";
 import React from "react";
 import SidebarItem from "./SidebarItem";
-import { navbarItems } from "@/static/dashboardNavbarItems";
+import { navbarItems } from "@/lib/navigation/dashboardNavbarItems";
 import ExitButton from "./ExitButton";
 import { getSession } from "@/data-layer/user/getSession";
 import Link from "next/link";

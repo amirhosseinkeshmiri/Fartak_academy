@@ -75,6 +75,9 @@ backup*.sql
 /private-storage/
 /uploads/private/
 
+# Runtime-generated public uploads use a dedicated persistent volume.
+/public/uploads/
+
 # Runtime-generated public images. Intentionally committed seed/static images
 # use stable names; uploads created by app/api/upload use an 8-character suffix.
 /public/images/blog/*-????????.jpg

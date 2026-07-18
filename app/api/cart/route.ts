@@ -1,58 +1,117 @@
 import { db } from "@/utils/db";
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/data-layer/user/getSession";
+import { classifyCart, type CartApiError } from "@/lib/cartContract";
+import { randomUUID } from "crypto";
+
+function jsonWithRequestId(
+  body: Record<string, unknown>,
+  status: number,
+  requestId: string,
+) {
+  return NextResponse.json(body, {
+    status,
+    headers: { "X-Request-ID": requestId },
+  });
+}
+
+function databaseErrorCode(error: unknown): string | undefined {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    typeof error.code === "string"
+  ) {
+    return error.code;
+  }
+  return undefined;
+}
 
 export async function GET() {
+  const requestId = randomUUID();
   const session = await getSession();
   if (!session) {
-    return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
+    const body: CartApiError = {
+      success: false,
+      status: "unauthenticated",
+      error: {
+        code: "UNAUTHORIZED",
+        message: "Authentication is required.",
+      },
+      requestId,
+    };
+    return jsonWithRequestId(body, 401, requestId);
   }
 
   try {
-    const integrity = await db.query<{ missing_count: number }>(
+    const result = await db.query<{
+      data: unknown;
+      unavailable_course_ids: string[];
+    }>(
       `
-      SELECT COUNT(*)::int AS missing_count
-        FROM cart c
-        CROSS JOIN LATERAL unnest(COALESCE(c.courses_id, ARRAY[]::uuid[])) course_id
-        LEFT JOIN courses course ON course.id = course_id
-       WHERE c.user_id = $1
-         AND c.status = 'pending'
-         AND course.id IS NULL
+      SELECT
+        get_pending_cart($1) AS data,
+        ARRAY(
+          SELECT DISTINCT course_id::text
+            FROM cart c
+            CROSS JOIN LATERAL
+              unnest(COALESCE(c.courses_id, ARRAY[]::uuid[])) course_id
+            LEFT JOIN courses course ON course.id = course_id
+           WHERE c.user_id = $1
+             AND c.status = 'pending'
+             AND course.id IS NULL
+           ORDER BY course_id::text
+        ) AS unavailable_course_ids
       `,
       [session.user_id],
     );
-    if ((integrity.rows[0]?.missing_count ?? 0) > 0) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Cart contains an unavailable course. Contact support.",
-        },
-        { status: 409 },
-      );
-    }
-
-    const result = await db.query(
-      `SELECT get_pending_cart($1) AS data`,
-      [session.user_id]
-    );
 
     const data = result.rows[0]?.data;
-
-    if (!data) {
-      return NextResponse.json({ success: false, message: "Cart not found" }, { status: 200 });
+    if (!Array.isArray(data)) {
+      throw new Error("get_pending_cart returned a non-array result");
     }
 
-    return NextResponse.json({ success: true, res: data }, { status: 200 });
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Internal Server Error";
-    return NextResponse.json({ success: false, message }, { status: 500 });
+    const unavailableCourseIds =
+      result.rows[0]?.unavailable_course_ids ?? [];
+    const body = classifyCart(data, unavailableCourseIds, requestId);
+    return jsonWithRequestId(
+      body,
+      body.status === "unavailable" ? 409 : 200,
+      requestId,
+    );
+  } catch (error) {
+    console.error("cart_request_failed", {
+      requestId,
+      category: "database_or_shape_error",
+      databaseCode: databaseErrorCode(error),
+    });
+    const body: CartApiError = {
+      success: false,
+      status: "error",
+      error: {
+        code: "CART_LOAD_FAILED",
+        message: "The cart could not be loaded.",
+      },
+      requestId,
+    };
+    return jsonWithRequestId(body, 500, requestId);
   }
 }
 
 export async function POST(req: NextRequest) {
+  const requestId = randomUUID();
   const session = await getSession();
   if (!session) {
-    return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
+    return jsonWithRequestId(
+      {
+        success: false,
+        status: "unauthenticated",
+        error: { code: "UNAUTHORIZED", message: "Authentication is required." },
+        requestId,
+      },
+      401,
+      requestId,
+    );
   }
 
   try {
@@ -60,7 +119,11 @@ export async function POST(req: NextRequest) {
     const courseId = typeof body.course === "string" ? body.course.trim() : "";
 
     if (!courseId) {
-      return NextResponse.json({ message: "Course is required" }, { status: 400 });
+      return jsonWithRequestId(
+        { success: false, error: { code: "COURSE_REQUIRED" }, requestId },
+        400,
+        requestId,
+      );
     }
 
     // Lock the selected course for the duration of this statement. The delete
@@ -80,11 +143,32 @@ export async function POST(req: NextRequest) {
       [session.user_id, courseId],
     );
     if (added.rows.length === 0) {
-      return NextResponse.json({ message: "Course not found" }, { status: 404 });
+      return jsonWithRequestId(
+        { success: false, error: { code: "COURSE_NOT_FOUND" }, requestId },
+        404,
+        requestId,
+      );
     }
 
-    return NextResponse.json({ message: "success" }, { status: 200 });
-  } catch {
-    return NextResponse.json({ message: "failed" }, { status: 500 });
+    return jsonWithRequestId(
+      { success: true, status: "added", requestId },
+      200,
+      requestId,
+    );
+  } catch (error) {
+    console.error("cart_add_failed", {
+      requestId,
+      category: "database_or_request_error",
+      databaseCode: databaseErrorCode(error),
+    });
+    return jsonWithRequestId(
+      {
+        success: false,
+        error: { code: "CART_ADD_FAILED" },
+        requestId,
+      },
+      500,
+      requestId,
+    );
   }
 }

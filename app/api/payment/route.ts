@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/utils/db";
 import { getSession } from "@/data-layer/user/getSession";
+import {
+  createSepTokenPayload,
+  SEP_SEND_TOKEN_URL,
+  SEP_TOKEN_URL,
+} from "@/lib/sepPayment";
 
 // Returns the quantity-based discount percentage for a given course count.
 function quantityDiscountPercent(count: number): number {
@@ -24,7 +29,10 @@ export async function POST(request: NextRequest) {
 
     if (!resNumber) {
       console.warn("PAYMENT ERROR: Missing resNumber in body");
-      return NextResponse.json({ error: "Cart ID is required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Cart ID is required" },
+        { status: 400 },
+      );
     }
     // ── STEP 3: Load cart ─────────────────────────────────────────────────────
     let cartRows;
@@ -45,23 +53,28 @@ export async function POST(request: NextRequest) {
           AND ca.user_id = $2
           AND ca.status = 'pending'
         `,
-        [resNumber, session.user_id]
+        [resNumber, session.user_id],
       );
     } catch (err) {
       console.error("PAYMENT ERROR: Cart query failed:", err);
-      return NextResponse.json({ error: "Database error loading cart" }, { status: 500 });
+      return NextResponse.json(
+        { error: "Database error loading cart" },
+        { status: 500 },
+      );
     }
 
     if (cartRows.rows.length === 0) {
       console.warn("PAYMENT ERROR: Cart not found or already processed");
       return NextResponse.json(
         { error: "Cart not found or already processed" },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
     if (cartRows.rows.some((row) => !row.resolved_course_id)) {
-      console.error("PAYMENT ERROR: Cart references a course that no longer exists");
+      console.error(
+        "PAYMENT ERROR: Cart references a course that no longer exists",
+      );
       return NextResponse.json(
         { error: "Cart contains an unavailable course" },
         { status: 409 },
@@ -101,11 +114,14 @@ export async function POST(request: NextRequest) {
             AND (max_uses IS NULL OR uses_count < max_uses)
           LIMIT 1
           `,
-          [discountCode.trim()]
+          [discountCode.trim()],
         );
       } catch (err) {
         console.error("PAYMENT ERROR: Discount code query failed:", err);
-        return NextResponse.json({ error: "Database error checking discount" }, { status: 500 });
+        return NextResponse.json(
+          { error: "Database error checking discount" },
+          { status: 500 },
+        );
       }
 
       if (codeRow.rows.length > 0) {
@@ -118,12 +134,15 @@ export async function POST(request: NextRequest) {
 
     // ── STEP 6.5: Tax ────────────────────────────────────────────────────────
     if (withTax === true) {
-      totalTomans = totalTomans * 1.10;
+      totalTomans = totalTomans * 1.1;
     }
 
     if (totalTomans <= 0) {
       console.warn("PAYMENT ERROR: Cart total is zero after discounts");
-      return NextResponse.json({ error: "Cart total is zero" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Cart total is zero" },
+        { status: 400 },
+      );
     }
 
     // ── STEP 7: Snapshot cart ─────────────────────────────────────────────────
@@ -138,14 +157,17 @@ export async function POST(request: NextRequest) {
           AND user_id = $2
           AND status = 'pending'
         `,
-        [resNumber, session.user_id, appliedDiscountCode]
+        [resNumber, session.user_id, appliedDiscountCode],
       );
     } catch (err) {
       console.error(
         "PAYMENT ERROR: Cart snapshot UPDATE failed — are migrations 002 and 003 applied?",
-        err
+        err,
       );
-      return NextResponse.json({ error: "Database error snapshotting cart" }, { status: 500 });
+      return NextResponse.json(
+        { error: "Database error snapshotting cart" },
+        { status: 500 },
+      );
     }
     // ── STEP 8: Call SEP gateway ──────────────────────────────────────────────
     const amountRials = Math.round(totalTomans * 10);
@@ -153,7 +175,10 @@ export async function POST(request: NextRequest) {
 
     if (!terminalId) {
       console.error("PAYMENT ERROR: SEP_TERMINAL_ID env variable is not set");
-      return NextResponse.json({ error: "Payment gateway not configured" }, { status: 500 });
+      return NextResponse.json(
+        { error: "Payment gateway not configured" },
+        { status: 500 },
+      );
     }
 
     // SEP_CALLBACK_URL must match EXACTLY the return URL registered for this
@@ -162,21 +187,23 @@ export async function POST(request: NextRequest) {
     const callbackUrl = process.env.SEP_CALLBACK_URL;
     if (!callbackUrl) {
       console.error("PAYMENT ERROR: SEP_CALLBACK_URL env variable is not set");
-      return NextResponse.json({ error: "Payment callback URL not configured" }, { status: 500 });
+      return NextResponse.json(
+        { error: "Payment callback URL not configured" },
+        { status: 500 },
+      );
     }
 
-    const sepPayload = {
-      action: "token",
-      TerminalId: terminalId,
-      Amount: amountRials,
-      ResNum: resNumber,
-      RedirectUrl: callbackUrl,
-      CellNumber: session.phone,
-    };
+    const sepPayload = createSepTokenPayload({
+      terminalId,
+      amountRials,
+      resNumber,
+      callbackUrl,
+      cellNumber: session.phone,
+    });
 
     let data: Record<string, unknown>;
     try {
-      const res = await fetch("https://sep.shaparak.ir/onlinepg/onlinepg", {
+      const res = await fetch(SEP_TOKEN_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(sepPayload),
@@ -184,29 +211,38 @@ export async function POST(request: NextRequest) {
       data = await res.json();
     } catch (err) {
       console.error("PAYMENT ERROR: SEP gateway fetch failed:", err);
-      return NextResponse.json({ error: "Payment gateway unreachable" }, { status: 502 });
+      return NextResponse.json(
+        { error: "Payment gateway unreachable" },
+        { status: 502 },
+      );
     }
 
     if (data.token) {
       return NextResponse.json({
-        redirectUrl: `https://sep.shaparak.ir/OnlinePG/SendToken?token=${data.token}`,
+        redirectUrl: `${SEP_SEND_TOKEN_URL}?token=${data.token}`,
       });
     }
 
     // SEP returned a response but no token — log status/errorDesc from response.
     console.error(
-      "PAYMENT ERROR: SEP gateway returned no token | status:", data.status,
-      "| errorDesc:", data.errorDesc ?? data.errorDescription ?? "(none)"
+      "PAYMENT ERROR: SEP gateway returned no token | status:",
+      data.status,
+      "| errorDesc:",
+      data.errorDesc ?? data.errorDescription ?? "(none)",
     );
     return NextResponse.json(
       {
         error: "Payment gateway error",
-        detail: data.errorDesc ?? data.errorDescription ?? data.status ?? "unknown",
+        detail:
+          data.errorDesc ?? data.errorDescription ?? data.status ?? "unknown",
       },
-      { status: 502 }
+      { status: 502 },
     );
   } catch (err) {
     console.error("PAYMENT ERROR: Unhandled exception in payment route:", err);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 },
+    );
   }
 }

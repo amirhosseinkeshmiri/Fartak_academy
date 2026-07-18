@@ -29,8 +29,10 @@ const STATE_FA: Record<string, string> = {
 };
 
 interface PaymentData {
-  ResNum: string;
-  Amount: number;
+  version?: number;
+  outcome?: "success" | "failed";
+  ResNum?: string;
+  Amount?: number;
   State: string;
 }
 
@@ -43,8 +45,12 @@ export default function PaymentCard() {
       .split("; ")
       .find((row) => row.startsWith("payment="));
     if (cookie) {
-      const value = decodeURIComponent(cookie.split("=")[1]);
-      setPaymentData(JSON.parse(value));
+      try {
+        const value = decodeURIComponent(cookie.slice("payment=".length));
+        setPaymentData(JSON.parse(value));
+      } catch {
+        setPaymentData(null);
+      }
     }
   }, []);
 
@@ -57,8 +63,11 @@ export default function PaymentCard() {
   }
 
   const stateStr = String(paymentData.State);
-  const isSuccess = STATUS_SUCCESS.includes(stateStr);
-  const isFailed = STATUS_FAILED.includes(stateStr);
+  const isSuccess =
+    paymentData.outcome === "success" ||
+    (paymentData.outcome === undefined && STATUS_SUCCESS.includes(stateStr));
+  const isFailed =
+    paymentData.outcome === "failed" || STATUS_FAILED.includes(stateStr);
   const statusColor = isSuccess
     ? "bg-green-100 border-green-500 text-green-700"
     : isFailed
@@ -82,13 +91,17 @@ export default function PaymentCard() {
                 : "وضعیت پرداخت"}
           </h1>
         </div>
-        <p className="text-lg mb-2">
-          <strong>شناسه پرداخت:</strong> {paymentData.ResNum.slice(0, 8)}
-        </p>
-        <p className="text-lg mb-2">
-          <strong>مبلغ پرداخت شده:</strong>{" "}
-          {Number(String(paymentData.Amount).slice(0,-1)).toLocaleString()} تومان
-        </p>
+        {paymentData.ResNum && (
+          <p className="text-lg mb-2">
+            <strong>شناسه پرداخت:</strong> {paymentData.ResNum.slice(0, 8)}
+          </p>
+        )}
+        {isSuccess && paymentData.Amount !== undefined && (
+          <p className="text-lg mb-2">
+            <strong>مبلغ پرداخت شده:</strong>{" "}
+            {Math.floor(paymentData.Amount / 10).toLocaleString()} تومان
+          </p>
+        )}
         <p className="text-lg mb-2">
           <strong>تاریخ پرداخت:</strong> {new Date().toLocaleString("fa-IR")}
         </p>

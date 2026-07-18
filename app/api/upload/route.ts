@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { writeFile, unlink, mkdir } from "fs/promises";
-import { join } from "path";
+import { join, resolve } from "path";
 import { randomUUID } from "crypto";
 import { requireAdmin } from "@/utils/authGuard";
 
@@ -12,14 +12,17 @@ const MIME_EXTENSIONS: Record<string, Set<string>> = {
   "image/webp": new Set(["webp"]),
 };
 const MAX_SIZE = 5 * 1024 * 1024; // 5 MB
-const COURSES_DIR     = join(process.cwd(), "public", "images", "courses");
-const SIGNS_DIR       = join(process.cwd(), "public", "images", "courses", "signs");
-const BLOG_DIR        = join(process.cwd(), "public", "images", "blog");
-const LMS_COURSES_DIR = join(process.cwd(), "public", "images", "lms", "courses");
-const VALID_URL_PREFIX          = "/images/courses/";
-const VALID_SIGN_URL_PREFIX     = "/images/courses/signs/";
-const VALID_BLOG_URL_PREFIX     = "/images/blog/";
-const VALID_LMS_COURSE_PREFIX   = "/images/lms/courses/";
+const UPLOAD_ROOT = process.env.FARTAK_PUBLIC_UPLOAD_DIR?.trim()
+  ? resolve(process.env.FARTAK_PUBLIC_UPLOAD_DIR)
+  : join(process.cwd(), "public", "uploads");
+const COURSES_DIR     = join(UPLOAD_ROOT, "courses");
+const SIGNS_DIR       = join(UPLOAD_ROOT, "courses", "signs");
+const BLOG_DIR        = join(UPLOAD_ROOT, "blog");
+const LMS_COURSES_DIR = join(UPLOAD_ROOT, "lms", "courses");
+const VALID_URL_PREFIX          = "/uploads/courses/";
+const VALID_SIGN_URL_PREFIX     = "/uploads/courses/signs/";
+const VALID_BLOG_URL_PREFIX     = "/uploads/blog/";
+const VALID_LMS_COURSE_PREFIX   = "/uploads/lms/courses/";
 
 // Sanitise a course href so it is safe to use as a filename.
 // Allows a-z, 0-9, hyphens, underscores — strips everything else.

@@ -63,6 +63,7 @@ The complete template is in [`.env.example`](.env.example).
 - `NEXT_PUBLIC_LMS_ENABLED` controls LMS navigation and is public build-time
   configuration, not a secret.
 - `FARTAK_PRIVATE_STORAGE_DIR` selects the persistent private LMS storage root.
+- `FARTAK_PUBLIC_UPLOAD_DIR` selects the persistent public-upload root.
 - `NODE_ENV` is normally managed by Next.js.
 
 ## Verification and production build
@@ -75,7 +76,7 @@ npm run build
 npm start
 ```
 
-There is currently no automated test script in `package.json`.
+Focused contract tests are available through `npm run test:focused`.
 
 ## Database migrations
 
@@ -132,18 +133,18 @@ application-owned static assets under `public/` are committed to Git.
 
 ### Runtime public uploads
 
-The admin upload endpoint writes course, instructor-signature, blog, and LMS
-banner images under:
+Committed course, signature, blog, and LMS banner assets remain under:
 
 - `public/images/courses/`
 - `public/images/courses/signs/`
 - `public/images/blog/`
 - `public/images/lms/courses/`
 
-Generated upload names are ignored by Git. These directories must be writable
-and persistent in production. If a volume is mounted over a directory that also
-contains committed seed assets, seed the volume from the deployed application
-before switching traffic; an empty mount would hide those assets.
+New uploads are written under `FARTAK_PUBLIC_UPLOAD_DIR`, with matching
+`courses/`, `courses/signs/`, `blog/`, and `lms/courses/` subdirectories.
+Mount the Runflare disk at `/app/public/uploads`, not `/app/public/images`;
+mounting over the latter hides committed assets. Existing `/images/...`
+database URLs remain supported by the centralized compatibility resolver.
 
 ### Private LMS storage
 

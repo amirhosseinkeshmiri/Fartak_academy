@@ -5,6 +5,7 @@ import React, { useRef } from "react";
 import "./style.css";
 import { useReactToPrint } from "react-to-print";
 import Image from "next/image";
+import { publicImageProxyUrl } from "@/lib/publicImagePath";
 import { UserInfoPayload } from "@/types/userInfo";
 import { courseType } from "@/features/courses/types/course";
 import { toNormalDate } from "@/helper/toNormalDate";
@@ -177,7 +178,12 @@ const Certificate = ({
               >
                 {course.sign_href && (
                   <Image
-                    src={course.sign_href?.startsWith("/") ? course.sign_href : `/images/courses/signs/${course.sign_href}.jpg`}
+                    src={publicImageProxyUrl(
+                      course.sign_href.startsWith("/")
+                        ? course.sign_href
+                        : `/images/courses/signs/${course.sign_href}.jpg`,
+                      "course",
+                    )}
                     alt="امضا مدرس"
                     width={250}
                     height={250}

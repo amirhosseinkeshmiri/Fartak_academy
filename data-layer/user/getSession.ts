@@ -28,7 +28,6 @@ export async function getSession(): Promise<SessionPayload | null> {
       role: (payload.role as string) ?? "user",
     };
   } catch {
-    cookieStore.delete({ name: "authtoken", path: "/" });
     return null;
   }
 }

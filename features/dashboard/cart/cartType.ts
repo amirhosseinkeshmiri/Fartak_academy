@@ -4,6 +4,6 @@ export type cartType = {
   uuid: string;
   courses: courseType[];
   total: number;
-  status: "pending" | "paid";
+  status: "pending" | "completed";
   discountCode?: string;
 };

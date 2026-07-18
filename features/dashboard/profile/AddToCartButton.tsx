@@ -31,6 +31,11 @@ function AddToCartButton({ id }: { id: string }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ course: courseId }),
+      }).then((response) => {
+        if (!response.ok) {
+          throw new Error(`Add to cart failed with status ${response.status}`);
+        }
+        return response;
       }),
       {
         pending: "لطفا صبر کنید...",
