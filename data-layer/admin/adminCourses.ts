@@ -3,7 +3,7 @@
 import { db } from "@/utils/db";
 import { requireAdmin } from "@/utils/authGuard";
 import { revalidatePath } from "next/cache";
-import { courseType } from "@/features/courses/types/course";
+import type { AdminCourse } from "@/features/courses/types/course";
 
 // Returns null for empty/whitespace strings so they are stored as SQL NULL.
 // Returns the trimmed string for valid values.
@@ -12,19 +12,50 @@ function nullify(value: string | null | undefined): string | null {
   return value.trim();
 }
 
-export async function adminGetAllCourses(): Promise<courseType[]> {
+function validateDisplayStudentCount(value: number): void {
+  if (!Number.isInteger(value) || value < 0) {
+    throw new Error("Public student count must be a non-negative integer");
+  }
+}
+
+function validateDisplayCourseDate(value: string): void {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) {
+    throw new Error("Course date must be a valid date");
+  }
+
+  const [, year, month, day] = match;
+  const parsed = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  if (
+    parsed.getUTCFullYear() !== Number(year) ||
+    parsed.getUTCMonth() + 1 !== Number(month) ||
+    parsed.getUTCDate() !== Number(day)
+  ) {
+    throw new Error("Course date must be a valid date");
+  }
+}
+
+export async function adminGetAllCourses(): Promise<AdminCourse[]> {
   await requireAdmin();
   const result = await db.query(
     `
     SELECT
       id, title, title_en, description, teacher,
       thumbnail_url AS image, price, status, created_at,
-      students, duration, href, sign_href, spot_license
+      display_course_date::text AS display_course_date,
+      display_student_count::int AS students,
+      display_student_count::int AS display_student_count,
+      (
+        SELECT COUNT(*)::int
+        FROM enrollments e
+        WHERE e.course_id = courses.id
+      ) AS actual_student_count,
+      duration, href, sign_href, spot_license
     FROM courses
     ORDER BY created_at DESC
     `
   );
-  return result.rows as courseType[];
+  return result.rows as AdminCourse[];
 }
 
 export async function adminCreateCourse(data: {
@@ -39,13 +70,22 @@ export async function adminCreateCourse(data: {
   href: string;
   sign_href: string;
   spot_license: string;
+  display_student_count: number;
+  display_course_date: string;
 }) {
   await requireAdmin();
+  validateDisplayStudentCount(data.display_student_count);
+  validateDisplayCourseDate(data.display_course_date);
+
   await db.query(
     `
     INSERT INTO courses
-      (title, title_en, description, teacher, thumbnail_url, price, status, duration, href, sign_href, spot_license)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+      (
+        title, title_en, description, teacher, thumbnail_url, price, status,
+        duration, href, sign_href, spot_license, display_student_count,
+        display_course_date
+      )
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
     `,
     [
       data.title,
@@ -59,26 +99,36 @@ export async function adminCreateCourse(data: {
       data.href,
       nullify(data.sign_href),  // empty string → NULL
       nullify(data.spot_license), // empty string → NULL
+      data.display_student_count,
+      data.display_course_date,
     ]
   );
   revalidatePath("/admin/courses");
   revalidatePath("/courses");
 }
 
-export async function adminGetCourseById(id: string): Promise<courseType | null> {
+export async function adminGetCourseById(id: string): Promise<AdminCourse | null> {
   await requireAdmin();
   const result = await db.query(
     `
     SELECT
       id, title, title_en, description, teacher,
       thumbnail_url AS image, price, status, created_at,
-      students, duration, href, sign_href, spot_license
+      display_course_date::text AS display_course_date,
+      display_student_count::int AS students,
+      display_student_count::int AS display_student_count,
+      (
+        SELECT COUNT(*)::int
+        FROM enrollments e
+        WHERE e.course_id = courses.id
+      ) AS actual_student_count,
+      duration, href, sign_href, spot_license
     FROM courses
-    WHERE id = $1
+    WHERE courses.id = $1
     `,
     [id]
   );
-  return (result.rows[0] as courseType) ?? null;
+  return (result.rows[0] as AdminCourse) ?? null;
 }
 
 export async function adminUpdateCourse(
@@ -95,9 +145,18 @@ export async function adminUpdateCourse(
     href: string;
     sign_href: string;
     spot_license: string;
+    display_student_count: number;
+    display_course_date: string;
   }>
 ) {
   await requireAdmin();
+
+  if (data.display_student_count !== undefined) {
+    validateDisplayStudentCount(data.display_student_count);
+  }
+  if (data.display_course_date !== undefined) {
+    validateDisplayCourseDate(data.display_course_date);
+  }
 
   // Map application-side field names to DB column names.
   const columnMap: Record<string, string> = { image: "thumbnail_url" };

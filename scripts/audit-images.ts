@@ -8,7 +8,7 @@
  *   4. Generate ready-to-run SQL to fix broken references
  *
  * Usage (from the project root):
- *   DATABASE_URL="postgresql://user:pass@host:5432/db" npx tsx scripts/audit-images.ts
+ *   DATABASE_URL="<connection-string>" npx tsx scripts/audit-images.ts
  *
  * The script is read-only — it produces SQL output but does NOT execute it.
  */

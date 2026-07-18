@@ -13,16 +13,12 @@ function quantityDiscountPercent(count: number): number {
 export async function POST(request: NextRequest) {
   try {
     // ── STEP 1: Authenticate ──────────────────────────────────────────────────
-    console.log("PAYMENT STEP 1: Authenticating user");
     const session = await getSession();
     if (!session) {
       console.warn("PAYMENT ERROR: No session — unauthorized");
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    console.log("PAYMENT STEP 1: OK — user_id:", session.user_id);
-
     // ── STEP 2: Parse body ────────────────────────────────────────────────────
-    console.log("PAYMENT STEP 2: Parsing request body");
     const body = await request.json();
     const { resNumber, discountCode, withTax } = body;
 
@@ -30,10 +26,7 @@ export async function POST(request: NextRequest) {
       console.warn("PAYMENT ERROR: Missing resNumber in body");
       return NextResponse.json({ error: "Cart ID is required" }, { status: 400 });
     }
-    console.log("PAYMENT STEP 2: OK — resNumber:", resNumber, "| discountCode:", discountCode ?? "(none)", "| withTax:", withTax ?? false);
-
     // ── STEP 3: Load cart ─────────────────────────────────────────────────────
-    console.log("PAYMENT STEP 3: Loading cart from DB");
     let cartRows;
     try {
       cartRows = await db.query(
@@ -58,16 +51,13 @@ export async function POST(request: NextRequest) {
     }
 
     if (cartRows.rows.length === 0) {
-      console.warn("PAYMENT ERROR: Cart not found or already processed — resNumber:", resNumber);
+      console.warn("PAYMENT ERROR: Cart not found or already processed");
       return NextResponse.json(
         { error: "Cart not found or already processed" },
         { status: 404 }
       );
     }
-    console.log("PAYMENT STEP 3: OK — courses in cart:", cartRows.rows.length);
-
     // ── STEP 4: Org-based discounts ───────────────────────────────────────────
-    console.log("PAYMENT STEP 4: Applying org discounts");
     let priceAfterOrgDiscount = 0;
     for (const row of cartRows.rows) {
       const price: number = row.price;
@@ -81,21 +71,15 @@ export async function POST(request: NextRequest) {
       }
       priceAfterOrgDiscount += price - orgDiscount;
     }
-    console.log("PAYMENT STEP 4: OK — priceAfterOrgDiscount:", priceAfterOrgDiscount);
-
     // ── STEP 5: Quantity discount ─────────────────────────────────────────────
-    console.log("PAYMENT STEP 5: Applying quantity discount");
     const courseCount = cartRows.rows.length;
     const qtyPct = quantityDiscountPercent(courseCount);
     const qtyDiscountAmount = (priceAfterOrgDiscount * qtyPct) / 100;
     let totalTomans = priceAfterOrgDiscount - qtyDiscountAmount;
-    console.log("PAYMENT STEP 5: OK — qtyPct:", qtyPct, "| totalTomans after qty discount:", totalTomans);
-
     // ── STEP 6: Discount code ─────────────────────────────────────────────────
     let appliedDiscountCode: string | null = null;
 
     if (discountCode && typeof discountCode === "string") {
-      console.log("PAYMENT STEP 6: Checking discount code:", discountCode);
       let codeRow;
       try {
         codeRow = await db.query(
@@ -119,18 +103,12 @@ export async function POST(request: NextRequest) {
         const codeDiscount = Math.min((totalTomans * value) / 100, totalTomans);
         totalTomans = Math.max(totalTomans - codeDiscount, 0);
         appliedDiscountCode = discountCode.trim();
-        console.log("PAYMENT STEP 6: OK — discount code applied:", appliedDiscountCode, "| value:", value, "% | totalTomans now:", totalTomans);
-      } else {
-        console.log("PAYMENT STEP 6: Discount code not valid or expired — skipped");
       }
-    } else {
-      console.log("PAYMENT STEP 6: No discount code provided — skipped");
     }
 
     // ── STEP 6.5: Tax ────────────────────────────────────────────────────────
     if (withTax === true) {
       totalTomans = totalTomans * 1.10;
-      console.log("PAYMENT STEP 6.5: Tax applied (10%) — totalTomans now:", totalTomans);
     }
 
     if (totalTomans <= 0) {
@@ -140,7 +118,6 @@ export async function POST(request: NextRequest) {
 
     // ── STEP 7: Snapshot cart ─────────────────────────────────────────────────
     // locked_courses_id requires migration 002; discount_code requires migration 003.
-    console.log("PAYMENT STEP 7: Snapshotting cart (requires migrations 002 + 003)");
     try {
       await db.query(
         `
@@ -160,8 +137,6 @@ export async function POST(request: NextRequest) {
       );
       return NextResponse.json({ error: "Database error snapshotting cart" }, { status: 500 });
     }
-    console.log("PAYMENT STEP 7: OK — cart snapshotted");
-
     // ── STEP 8: Call SEP gateway ──────────────────────────────────────────────
     const amountRials = Math.round(totalTomans * 10);
     const terminalId = process.env.SEP_TERMINAL_ID;
@@ -189,10 +164,6 @@ export async function POST(request: NextRequest) {
       CellNumber: session.phone,
     };
 
-    console.log("PAYMENT STEP 8: RedirectUrl being sent to SEP:", callbackUrl);
-
-    console.log("PAYMENT STEP 8: Sending token request to SEP | Amount (Rials):", amountRials, "| TerminalId:", terminalId);
-
     let data: Record<string, unknown>;
     try {
       const res = await fetch("https://sep.shaparak.ir/onlinepg/onlinepg", {
@@ -206,10 +177,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Payment gateway unreachable" }, { status: 502 });
     }
 
-    console.log("PAYMENT STEP 8: SEP response:", JSON.stringify(data));
-
     if (data.token) {
-      console.log("PAYMENT STEP 8: OK — token received, redirecting user");
       return NextResponse.json({
         redirectUrl: `https://sep.shaparak.ir/OnlinePG/SendToken?token=${data.token}`,
       });

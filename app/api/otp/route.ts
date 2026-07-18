@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { db } from "@/utils/db";
 import { checkRateLimit } from "@/utils/rateLimiter";
 
+const MELIPAYAMAK_OTP_TOKEN = process.env.MELIPAYAMAK_OTP_TOKEN;
+
 export async function POST(req: Request) {
   try {
     const { phone_e164 } = await req.json();
@@ -21,8 +23,15 @@ export async function POST(req: Request) {
       );
     }
 
+    if (!MELIPAYAMAK_OTP_TOKEN) {
+      return NextResponse.json(
+        { error: "SMS provider is not configured" },
+        { status: 500 }
+      );
+    }
+
     const melipayamakRes = await fetch(
-      "https://console.melipayamak.com/api/send/otp/cb07ad5993544e21a3dced484ec43ca5",
+      `https://console.melipayamak.com/api/send/otp/${encodeURIComponent(MELIPAYAMAK_OTP_TOKEN)}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },

@@ -22,8 +22,8 @@ const Certificate = ({
   const certificateRef = useRef<HTMLDivElement>(null);
   const reactToPrintFn = useReactToPrint({ contentRef: certificateRef });
 
-  const faDate = toNormalDate("fa", course.created_at);
-  const enDate = toNormalDate("en", course.created_at);
+  const faDate = toNormalDate("fa", course.display_course_date);
+  const enDate = toNormalDate("en", course.display_course_date);
 
   return (
     <>

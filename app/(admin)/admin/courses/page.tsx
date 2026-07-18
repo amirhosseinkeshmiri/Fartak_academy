@@ -27,7 +27,8 @@ export default async function AdminCoursesPage() {
               <th className="p-3 text-right">مدرس</th>
               <th className="p-3 text-right">قیمت</th>
               <th className="p-3 text-right">وضعیت</th>
-              <th className="p-3 text-right">دانشجو</th>
+              <th className="p-3 text-right">دانشجوی واقعی</th>
+              <th className="p-3 text-right">تعداد عمومی</th>
               <th className="p-3 text-right">عملیات</th>
             </tr>
           </thead>
@@ -46,7 +47,8 @@ export default async function AdminCoursesPage() {
                     {course.status === "active" ? "فعال" : course.status}
                   </span>
                 </td>
-                <td className="p-3">{course.students ?? 0}</td>
+                <td className="p-3">{course.actual_student_count}</td>
+                <td className="p-3">{course.display_student_count}</td>
                 <td className="p-3">
                   <div className="flex gap-2">
                     <Link href={`/courses/${course.href}`} target="_blank">

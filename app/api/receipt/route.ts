@@ -45,7 +45,6 @@ export async function POST(request: NextRequest) {
     // Saman Bank returns ResultCode=0 for a verified, successful transaction.
     if (!verifyData || verifyData.ResultCode !== 0) {
       console.error("RECEIPT ERROR: SEP verification failed", {
-        resnum,
         resultCode: verifyData?.ResultCode,
       });
       return redirectToReceipt();
@@ -144,10 +143,7 @@ export async function POST(request: NextRequest) {
       }
     } catch (error) {
       await client.query("ROLLBACK");
-      console.error("RECEIPT ERROR: Payment finalization transaction failed", {
-        resnum,
-        error,
-      });
+      console.error("RECEIPT ERROR: Payment finalization transaction failed", error);
       throw error;
     } finally {
       client.release();

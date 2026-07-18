@@ -12,14 +12,24 @@ export type GetCourseResult = {
 
 export const getCourse = cache(async (href: string): Promise<GetCourseResult> => {
   try {
-    const result = await db.query(
-      `SELECT get_course($1) AS data`,
+    const result = await db.query<courseType>(
+      `
+      SELECT
+        id, title, title_en, description, teacher,
+        thumbnail_url AS image, price, status, created_at,
+        display_course_date::text AS display_course_date,
+        display_student_count::int AS students,
+        duration, href, sign_href, spot_license
+      FROM courses
+      WHERE href = $1
+      LIMIT 1
+      `,
       [href]
     );
 
-    const coursedata = result.rows[0]?.data as courseType | undefined;
+    const coursedata = result.rows[0];
 
-    if (!coursedata || Object.keys(coursedata).length === 0) {
+    if (!coursedata) {
       return { error: "course not found", status: 404 };
     }
 

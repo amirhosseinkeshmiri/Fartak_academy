@@ -82,6 +82,49 @@ export function CourseNewForm({ createAction }: Props) {
           </div>
         ))}
 
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1">
+            <label className="text-sm font-medium">
+              تعداد دانشجویان ثبت‌نام‌شده واقعی (Actual enrolled students)
+            </label>
+            <input
+              type="number"
+              value={0}
+              readOnly
+              aria-readonly="true"
+              className="border rounded-lg px-3 py-2 bg-muted text-sm text-muted-foreground"
+            />
+            <p className="text-xs text-muted-foreground">
+              این مقدار از ثبت‌نام‌های واقعی محاسبه می‌شود.
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label className="text-sm font-medium">
+              تعداد دانشجویان عمومی (Public student count)
+            </label>
+            <input
+              name="display_student_count"
+              type="number"
+              min={0}
+              step={1}
+              defaultValue={0}
+              required
+              className="border rounded-lg px-3 py-2 bg-background text-sm"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className="text-sm font-medium">تاریخ نمایش دوره</label>
+          <input
+            name="display_course_date"
+            type="date"
+            required
+            className="border rounded-lg px-3 py-2 bg-background text-sm"
+          />
+        </div>
+
         {/* تصویر دوره */}
         <div className="flex flex-col gap-2">
           <label className="text-sm font-medium">تصویر دوره</label>

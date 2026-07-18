@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { courseType } from "@/features/courses/types/course";
+import type { AdminCourse, courseType } from "@/features/courses/types/course";
 import { CourseImage } from "@/components/CourseImage";
 
 const TEXT_FIELDS = [
@@ -16,7 +16,7 @@ const TEXT_FIELDS = [
 ] as const;
 
 type Props = {
-  course: courseType;
+  course: AdminCourse;
   updateAction: (formData: FormData) => Promise<void>;
 };
 
@@ -104,6 +104,50 @@ export function CourseEditForm({ course, updateAction }: Props) {
             />
           </div>
         ))}
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1">
+            <label className="text-sm font-medium">
+              تعداد دانشجویان ثبت‌نام‌شده واقعی (Actual enrolled students)
+            </label>
+            <input
+              type="number"
+              value={course.actual_student_count}
+              readOnly
+              aria-readonly="true"
+              className="border rounded-lg px-3 py-2 bg-muted text-sm text-muted-foreground"
+            />
+            <p className="text-xs text-muted-foreground">
+              این مقدار از ثبت‌نام‌های واقعی محاسبه می‌شود.
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label className="text-sm font-medium">
+              تعداد دانشجویان عمومی (Public student count)
+            </label>
+            <input
+              name="display_student_count"
+              type="number"
+              min={0}
+              step={1}
+              defaultValue={course.display_student_count}
+              required
+              className="border rounded-lg px-3 py-2 bg-background text-sm"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className="text-sm font-medium">تاریخ نمایش دوره</label>
+          <input
+            name="display_course_date"
+            type="date"
+            defaultValue={course.display_course_date}
+            required
+            className="border rounded-lg px-3 py-2 bg-background text-sm"
+          />
+        </div>
 
         {/* تصویر دوره */}
         <div className="flex flex-col gap-2">

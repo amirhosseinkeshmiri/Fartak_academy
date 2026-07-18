@@ -24,7 +24,7 @@ async function page({ params }: { params: Promise<{ href: string }> }) {
 
   if (!data.coursesdata) notFound();
   const course = data.coursesdata;
-  const courseDate = toShamsi(course.created_at);
+  const courseDate = toShamsi(course.display_course_date);
 
   return (
     <div className="container mx-auto mt-10 px-4 sm:px-20 py-10">

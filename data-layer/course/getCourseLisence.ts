@@ -10,15 +10,6 @@ export async function getCourseLisence(
 ): Promise<{ key: string } | false> {
   const phone = await getUserPhone();
 
-  // Diagnostics — remove once licensing is confirmed working.
-  console.log("[SpotPlayer] request:", {
-    keyLen: SPOTPLAYER_KEY?.length,
-    keyTail: SPOTPLAYER_KEY?.slice(-6),
-    spot_id,
-    phone,
-    test,
-  });
-
   if (!spot_id || !spot_id.trim()) {
     console.error("[SpotPlayer] missing spot_id (course has no spot_license set)");
     return false;
@@ -44,7 +35,6 @@ export async function getCourseLisence(
   });
 
   const text = await res.text();
-  console.log("[SpotPlayer] response:", res.status, text);
 
   if (!res.ok) {
     return false;

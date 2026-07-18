@@ -22,7 +22,6 @@ export async function SendPayment(
     }
 
     const errorMsg = data.error ?? "خطای ناشناخته در درگاه پرداخت";
-    console.error("SendPayment error:", data);
     return { ok: false, error: errorMsg };
   } catch (err) {
     console.error("SendPayment fetch failed:", err);

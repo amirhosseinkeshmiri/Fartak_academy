@@ -1,12 +1,178 @@
-# پنل آموزشی مخصوص دانشجویان کارگاه های فرتاک
+# Fartak Academy
 
-## Tech stack
+Fartak Academy is a Persian, right-to-left training and course-commerce
+application. It includes a public course catalogue and blog, user accounts,
+shopping-cart and SEP payment flows, certificates, SpotPlayer licence delivery,
+an administration panel, and a separate LMS for courses, chapters, lessons,
+tasks, submissions, progress, mentoring, and chat.
 
-- Next.js
-- Tailwind
-- Shadcn
-- Zustand
+The legacy commerce course system (`courses` and `enrollments`) and the LMS
+course system (`lms_courses` and `lms_enrollments`) are separate data models.
 
-## Contributor
+## Technology stack
 
-- Amirhosein Sadeqian
+- Next.js 15 App Router and React 19
+- TypeScript
+- PostgreSQL through `node-postgres` (`pg`); there is no ORM
+- Tailwind CSS 4 and shadcn/Radix UI components
+- JWT session cookies implemented with `jose`
+- Zustand and React Hook Form for client-side state and forms
+- Saman Electronic Payment (SEP) gateway
+- SpotPlayer licence API
+- Local filesystem storage for public images and private LMS files
+
+## Prerequisites
+
+- Node.js compatible with Next.js 15
+- npm
+- PostgreSQL
+- A writable persistent filesystem for production uploads
+- SEP merchant credentials when payment is enabled
+- A SpotPlayer API key when licence delivery is enabled
+
+## Local setup
+
+```bash
+git clone <repository-url>
+cd <repository-directory>
+npm ci
+cp .env.example .env.local
+npm run dev
+```
+
+On Windows PowerShell, use:
+
+```powershell
+Copy-Item .env.example .env.local
+npm.cmd run dev
+```
+
+Fill in `.env.local` before starting the application. Never commit that file.
+
+## Environment variables
+
+The complete template is in [`.env.example`](.env.example).
+
+- `DATABASE_URL`, `JWT_SECRET`, and `SEP_TERMINAL_ID` are treated as required by
+  the current environment validation.
+- `MELIPAYAMAK_OTP_TOKEN` is required for sending login OTP messages.
+- `SEP_CALLBACK_URL` is required by the payment route and must exactly match the
+  address registered with SEP.
+- `SPOTPLAYER_KEY` is required for SpotPlayer licence creation.
+- `NEXT_PUBLIC_LMS_ENABLED` controls LMS navigation and is public build-time
+  configuration, not a secret.
+- `FARTAK_PRIVATE_STORAGE_DIR` selects the persistent private LMS storage root.
+- `NODE_ENV` is normally managed by Next.js.
+
+## Verification and production build
+
+```bash
+npm ci
+npm run lint
+npx tsc --noEmit
+npm run build
+npm start
+```
+
+There is currently no automated test script in `package.json`.
+
+## Database migrations
+
+Migrations are stored in `migrations/` and must be reviewed and backed up before
+being applied. They contain schema changes only; database data dumps do not
+belong in Git.
+
+This repository does **not** currently contain a clean baseline migration for
+the original legacy tables such as `users`, `courses`, `enrollments`, `cart`,
+and `discount`. Therefore, the numbered files are an upgrade chain for an
+existing Fartak database, not a complete empty-database bootstrap.
+
+For an existing legacy database, use this order:
+
+1. `001_add_role_and_improvements.sql`
+2. `002_payment_security.sql`
+3. `003_discount_code_in_cart.sql`
+4. `005_add_gender_to_insert_user_info.sql`
+5. `006_blog.sql`
+6. Choose exactly one LMS setup path:
+   - run `007` through `014` in numeric order, or
+   - run the consolidated `015_lms_combined.sql`
+7. `016_schema_reconciliation.sql`
+8. `017_lms_program_key.sql`
+9. `018_course_display_information.sql`
+
+Migration `004` does not exist in the repository. Migration `015` intentionally
+consolidates `007`–`014`; it is not an additional migration to run after them.
+
+The safest execution path is direct `psql`, because several SQL files manage
+their own transactions:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/018_course_display_information.sql
+```
+
+Always take and verify an external database backup first. Apply required
+migrations before deploying application code that depends on their columns.
+
+## Storage
+
+### Committed public assets
+
+Fonts, logos, seeded course images, blog images, certificate artwork, and other
+application-owned static assets under `public/` are committed to Git.
+
+### Runtime public uploads
+
+The admin upload endpoint writes course, instructor-signature, blog, and LMS
+banner images under:
+
+- `public/images/courses/`
+- `public/images/courses/signs/`
+- `public/images/blog/`
+- `public/images/lms/courses/`
+
+Generated upload names are ignored by Git. These directories must be writable
+and persistent in production. If a volume is mounted over a directory that also
+contains committed seed assets, seed the volume from the deployed application
+before switching traffic; an empty mount would hide those assets.
+
+### Private LMS storage
+
+Chapter documents, task submissions, and chat attachments are stored beneath
+`FARTAK_PRIVATE_STORAGE_DIR`. The local fallback is `private-storage/`, which is
+ignored by Git. Production must use persistent, backed-up storage that is not
+served directly as a public directory.
+
+The database and persistent files must be backed up together so file metadata
+and stored objects remain consistent.
+
+## Deployment
+
+No Dockerfile, Docker Compose file, Nginx configuration, CI/CD workflow, Vercel
+project file, or process-manager configuration is committed. The repository
+currently supports a standard Node deployment:
+
+1. Clone or fetch the reviewed Git revision.
+2. Create the production environment file or inject environment variables.
+3. Attach writable persistent storage for public uploads and private LMS files.
+4. Back up PostgreSQL and apply pending migrations.
+5. Run `npm ci`.
+6. Run `npm run build`.
+7. Start with `npm start` behind the platform's HTTPS reverse proxy.
+8. Verify login, uploads, payment callback routing, and SpotPlayer licensing.
+
+Infrastructure configuration must be supplied by the deployment platform and
+documented separately when it is introduced.
+
+## Security and repository policy
+
+- Never commit `.env` files, credentials, private keys, or merchant secrets.
+- Never commit production database backups or data dumps.
+- Never commit `private-storage/` or private uploaded files.
+- Do not commit runtime-generated public uploads without explicit review.
+- Keep schema migrations and `package-lock.json` committed.
+- Store database backups outside the repository with encryption and access
+  controls.
+- If a secret or production data dump enters Git history, removing the current
+  file is insufficient: clean or replace the history before pushing, and rotate
+  any exposed credentials.

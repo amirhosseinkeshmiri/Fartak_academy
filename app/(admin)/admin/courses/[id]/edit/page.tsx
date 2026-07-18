@@ -30,6 +30,8 @@ export default async function EditCoursePage({
       href:        formData.get("href") as string,
       sign_href:   formData.get("sign_href") as string,
       spot_license: formData.get("spot_license") as string,
+      display_student_count: Number(formData.get("display_student_count")),
+      display_course_date: formData.get("display_course_date") as string,
     });
     redirect("/admin/courses");
   }
