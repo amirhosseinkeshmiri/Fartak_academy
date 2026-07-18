@@ -20,21 +20,17 @@ export async function getCartPricing(
 
   const cartRows = await db.query<{
     course_id: string;
-    resolved_course_id: string | null;
-    price: string | null;
+    price: string;
     signup_model: string | null;
   }>(
     `
     SELECT
-      cart_course.course_id::text,
-      course.id::text AS resolved_course_id,
+      course.id::text AS course_id,
       course.price::text,
       ui.signup_model
     FROM cart
-    CROSS JOIN LATERAL
-      unnest(COALESCE(cart.courses_id, ARRAY[]::uuid[]))
-      AS cart_course(course_id)
-    LEFT JOIN courses course ON course.id = cart_course.course_id
+    JOIN courses course
+      ON course.id = ANY(COALESCE(cart.courses_id, ARRAY[]::uuid[]))
     LEFT JOIN users_info ui ON ui.user_id = cart.user_id
     WHERE cart.uuid = $1
       AND cart.user_id = $2
@@ -46,14 +42,6 @@ export async function getCartPricing(
   if (cartRows.rows.length === 0) {
     throw new Error("Pending cart not found");
   }
-  if (
-    cartRows.rows.some(
-      (row) => row.resolved_course_id === null || row.price === null,
-    )
-  ) {
-    throw new Error("Cart contains an unavailable course");
-  }
-
   const normalizedCode = discountCode?.trim() ?? "";
   let manualDiscountPercent = 0;
   let discountCodeValid = normalizedCode.length === 0;

@@ -2,25 +2,34 @@ import { db } from "@/utils/db";
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/data-layer/user/getSession";
 import {
+  blockingUnavailableCourseIds,
   classifyCart,
   computeUnavailableCourseIds,
+  normalizeCourseIds,
   type CartApiError,
 } from "@/lib/cartContract";
 import { calculateCartPricing } from "@/lib/cartPricing";
 import { randomUUID } from "crypto";
+
+const CART_BUILD_VERSION = `${
+  process.env.GIT_COMMIT_SHA ?? "6142a8b"
+}-cart-valid-set-v1`;
 
 function jsonWithRequestId(
   body: Record<string, unknown>,
   status: number,
   requestId: string,
 ) {
-  return NextResponse.json(body, {
-    status,
-    headers: {
-      "Cache-Control": "private, no-store, max-age=0",
-      "X-Request-ID": requestId,
+  return NextResponse.json(
+    { ...body, buildVersion: CART_BUILD_VERSION },
+    {
+      status,
+      headers: {
+        "Cache-Control": "private, no-store, max-age=0",
+        "X-Request-ID": requestId,
+      },
     },
-  });
+  );
 }
 
 function databaseErrorCode(error: unknown): string | undefined {
@@ -60,9 +69,9 @@ export async function GET() {
   try {
     const result = await db.query<{
       data: unknown;
-      cart_course_ids: string[];
-      available_course_ids: string[];
-      locked_course_ids: string[];
+      cart_course_ids: unknown[];
+      available_course_ids: unknown[];
+      locked_course_ids: unknown[];
       signup_model: string | null;
     }>(
       `
@@ -126,21 +135,25 @@ export async function GET() {
       throw new Error("Cart availability query returned a non-array result");
     }
 
-    const unavailableCourseIds = computeUnavailableCourseIds(
+    const ignoredCourseIds = computeUnavailableCourseIds(
       cartCourseIds,
       availableCourseIds,
     );
+    const unavailableCourseIds = blockingUnavailableCourseIds(
+      ignoredCourseIds,
+      availableCourseIds,
+    );
     const pricedData = data.map((cart) => {
-      if (
-        typeof cart !== "object" ||
-        cart === null ||
-        !("courses" in cart) ||
-        !Array.isArray(cart.courses)
-      ) {
+      if (typeof cart !== "object" || cart === null || !("courses" in cart)) {
         throw new Error("Cart result is missing its courses array");
       }
 
-      const pricesTomans = cart.courses.map((course: unknown) => {
+      const courses = cart.courses === null ? [] : cart.courses;
+      if (!Array.isArray(courses)) {
+        throw new Error("Cart result has an invalid courses value");
+      }
+
+      const pricesTomans = courses.map((course: unknown) => {
         if (
           typeof course !== "object" ||
           course === null ||
@@ -157,31 +170,66 @@ export async function GET() {
 
       return {
         ...cart,
+        courses,
         pricing: calculateCartPricing({
           pricesTomans,
           signupModel: result.rows[0]?.signup_model ?? null,
         }),
       };
     });
-    const body = classifyCart(pricedData, unavailableCourseIds, requestId);
+    const body = {
+      ...classifyCart(pricedData, unavailableCourseIds, requestId),
+      buildVersion: CART_BUILD_VERSION,
+    };
+    const pendingCartIds = pricedData.flatMap((cart) => {
+      if (
+        typeof cart === "object" &&
+        cart !== null &&
+        "uuid" in cart &&
+        typeof cart.uuid === "string"
+      ) {
+        return [cart.uuid];
+      }
+      return [];
+    });
 
     console.info("cart_availability_trace", {
       requestId,
-      pendingCartIds: pricedData.flatMap((cart) => {
+      buildVersion: CART_BUILD_VERSION,
+      pendingCartIds: pendingCartIds.map(maskIdentifier),
+      rawCartCourseValueKinds: cartCourseIds.map((value) =>
+        value === null ? "null" : Array.isArray(value) ? "array" : typeof value,
+      ),
+      rawCartCourseIds: cartCourseIds.flatMap((value) =>
+        typeof value === "string" ? [maskIdentifier(value)] : [],
+      ),
+      normalizedCartCourseIds:
+        normalizeCourseIds(cartCourseIds).map(maskIdentifier),
+      rawLockedCourseIds: lockedCourseIds.flatMap((value) =>
+        typeof value === "string" ? [maskIdentifier(value)] : [],
+      ),
+      rawLockedCourseValueKinds: lockedCourseIds.map((value) =>
+        value === null ? "null" : Array.isArray(value) ? "array" : typeof value,
+      ),
+      normalizedLockedCourseIds:
+        normalizeCourseIds(lockedCourseIds).map(maskIdentifier),
+      joinedCourseIds:
+        normalizeCourseIds(availableCourseIds).map(maskIdentifier),
+      availableCourseIds:
+        normalizeCourseIds(availableCourseIds).map(maskIdentifier),
+      ignoredCourseIds: ignoredCourseIds.map(maskIdentifier),
+      unavailableCourseIds: unavailableCourseIds.map(maskIdentifier),
+      visibleCourseCount: pricedData.reduce((count, cart) => {
         if (
           typeof cart === "object" &&
           cart !== null &&
-          "uuid" in cart &&
-          typeof cart.uuid === "string"
+          "courses" in cart &&
+          Array.isArray(cart.courses)
         ) {
-          return [maskIdentifier(cart.uuid)];
+          return count + cart.courses.length;
         }
-        return [];
-      }),
-      cartCourseIds: cartCourseIds.map(maskIdentifier),
-      availableCourseIds: availableCourseIds.map(maskIdentifier),
-      lockedCourseIds: lockedCourseIds.map(maskIdentifier),
-      unavailableCourseIds: unavailableCourseIds.map(maskIdentifier),
+        return count;
+      }, 0),
       response: {
         success: body.success,
         status: body.status,
@@ -189,6 +237,24 @@ export async function GET() {
         unavailableCourseIds: body.unavailableCourseIds.map(maskIdentifier),
       },
     });
+
+    if (
+      process.env.NODE_ENV !== "production" &&
+      process.env.CART_EXACT_DIAGNOSTICS === "true"
+    ) {
+      console.info("cart_availability_exact_development", {
+        requestId,
+        pendingCartIds,
+        rawCartCourseIds: cartCourseIds,
+        normalizedCartCourseIds: normalizeCourseIds(cartCourseIds),
+        rawLockedCourseIds: lockedCourseIds,
+        normalizedLockedCourseIds: normalizeCourseIds(lockedCourseIds),
+        joinedCourseIds: normalizeCourseIds(availableCourseIds),
+        ignoredCourseIds,
+        unavailableCourseIds,
+        finalStatus: body.status,
+      });
+    }
 
     return jsonWithRequestId(
       body,

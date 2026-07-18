@@ -10,6 +10,7 @@ export type CartApiSuccess<TCart = unknown> = {
   res: TCart[];
   unavailableCourseIds: string[];
   requestId: string;
+  buildVersion?: string;
 };
 
 export type CartApiError = {
@@ -44,23 +45,38 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-function normalizeUuid(value: string): string {
-  return value.trim().toLowerCase();
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function normalizeCourseIds(values: unknown[]): string[] {
+  return [
+    ...new Set(
+      values.flatMap((value) => {
+        if (typeof value !== "string") return [];
+        const normalized = value.trim().toLowerCase();
+        return UUID_PATTERN.test(normalized) ? [normalized] : [];
+      }),
+    ),
+  ].sort();
 }
 
 export function computeUnavailableCourseIds(
-  cartCourseIds: string[],
-  availableCourseIds: string[],
+  cartCourseIds: unknown[],
+  availableCourseIds: unknown[],
 ): string[] {
-  const available = new Set(availableCourseIds.map(normalizeUuid));
+  const available = new Set(normalizeCourseIds(availableCourseIds));
+  return normalizeCourseIds(cartCourseIds).filter(
+    (courseId) => !available.has(courseId),
+  );
+}
 
-  return [
-    ...new Set(
-      cartCourseIds
-        .map(normalizeUuid)
-        .filter((courseId) => courseId && !available.has(courseId)),
-    ),
-  ].sort();
+export function blockingUnavailableCourseIds(
+  unavailableCourseIds: string[],
+  availableCourseIds: unknown[],
+): string[] {
+  return normalizeCourseIds(availableCourseIds).length === 0
+    ? unavailableCourseIds
+    : [];
 }
 
 export function frontendUnavailableCourseIds(

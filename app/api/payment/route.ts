@@ -30,22 +30,24 @@ export async function POST(request: NextRequest) {
     // ── STEP 3: Load cart ─────────────────────────────────────────────────────
     let cartRows;
     try {
-      cartRows = await db.query(
+      cartRows = await db.query<{
+        course_id: string;
+        price: string;
+        signup_model: string | null;
+      }>(
         `
         SELECT
-          cart_course.course_id::text,
-          c.id::text AS resolved_course_id,
+          c.id::text AS course_id,
           c.price::text,
           ui.signup_model
         FROM cart ca
-        CROSS JOIN LATERAL
-          unnest(COALESCE(ca.courses_id, ARRAY[]::uuid[]))
-          AS cart_course(course_id)
-        LEFT JOIN courses c ON c.id = cart_course.course_id
+        JOIN courses c
+          ON c.id = ANY(COALESCE(ca.courses_id, ARRAY[]::uuid[]))
         LEFT JOIN users_info ui ON ui.user_id = ca.user_id
         WHERE ca.uuid = $1
           AND ca.user_id = $2
           AND ca.status = 'pending'
+        ORDER BY c.id
         `,
         [resNumber, session.user_id],
       );
@@ -65,15 +67,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (cartRows.rows.some((row) => !row.resolved_course_id)) {
-      console.error(
-        "PAYMENT ERROR: Cart references a course that no longer exists",
-      );
-      return NextResponse.json(
-        { error: "Cart contains an unavailable course" },
-        { status: 409 },
-      );
-    }
     // ── STEP 4: Org-based discounts ───────────────────────────────────────────
     // Automatic, quantity, and manual discounts historically stack in order.
     let appliedDiscountCode: string | null = null;
@@ -128,17 +121,21 @@ export async function POST(request: NextRequest) {
     // ── STEP 7: Snapshot cart ─────────────────────────────────────────────────
     // locked_courses_id requires migration 002; discount_code requires migration 003.
     try {
-      await db.query(
+      const validCourseIds = cartRows.rows.map((row) => row.course_id);
+      const snapshot = await db.query(
         `
         UPDATE cart
-        SET locked_courses_id = courses_id,
+        SET locked_courses_id = $4::uuid[],
             discount_code = $3
         WHERE uuid = $1
           AND user_id = $2
           AND status = 'pending'
         `,
-        [resNumber, session.user_id, appliedDiscountCode],
+        [resNumber, session.user_id, appliedDiscountCode, validCourseIds],
       );
+      if (snapshot.rowCount !== 1) {
+        throw new Error("Pending cart changed before payment snapshot");
+      }
     } catch (err) {
       console.error(
         "PAYMENT ERROR: Cart snapshot UPDATE failed — are migrations 002 and 003 applied?",

@@ -2,14 +2,18 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
+  blockingUnavailableCourseIds,
   CartLoadError,
   classifyCart,
   computeUnavailableCourseIds,
   frontendUnavailableCourseIds,
+  normalizeCourseIds,
   parseCartResponse,
 } from "../lib/cartContract.ts";
 
-const cart = [{ uuid: "cart-1", courses: [{ id: "course-1" }] }];
+const VALID_ID = "1b336cb1-0a86-4711-81b8-5cfcff74a0d3";
+const DELETED_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+const cart = [{ uuid: "cart-1", courses: [{ id: VALID_ID }] }];
 
 test("existing course UUIDs are not classified as unavailable", () => {
   assert.deepEqual(
@@ -23,14 +27,8 @@ test("existing course UUIDs are not classified as unavailable", () => {
 
 test("only UUIDs absent from the courses table are unavailable", () => {
   assert.deepEqual(
-    computeUnavailableCourseIds(
-      [
-        "1b336cb1-0a86-4711-81b8-5cfcff74a0d3",
-        "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
-      ],
-      ["1b336cb1-0a86-4711-81b8-5cfcff74a0d3"],
-    ),
-    ["aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"],
+    computeUnavailableCourseIds([VALID_ID, DELETED_ID], [VALID_ID]),
+    [DELETED_ID],
   );
 });
 
@@ -40,6 +38,31 @@ test("multiple existing course UUIDs keep the cart ready", () => {
     "22222222-2222-2222-2222-222222222222",
   ];
   assert.deepEqual(computeUnavailableCourseIds(ids, ids), []);
+});
+
+test("null, empty, nested, and malformed values are ignored", () => {
+  assert.deepEqual(
+    normalizeCourseIds([
+      null,
+      undefined,
+      "",
+      "not-a-uuid",
+      [DELETED_ID],
+      VALID_ID,
+    ]),
+    [VALID_ID],
+  );
+  assert.deepEqual(
+    computeUnavailableCourseIds([null, "", "not-a-uuid", VALID_ID], [VALID_ID]),
+    [],
+  );
+});
+
+test("duplicate valid UUIDs never create an unavailable item", () => {
+  assert.deepEqual(
+    computeUnavailableCourseIds([VALID_ID, VALID_ID], [VALID_ID]),
+    [],
+  );
 });
 
 test("a ready response resets stale frontend unavailable state", () => {
@@ -63,12 +86,31 @@ test("truly empty cart is distinct from an error", () => {
   assert.deepEqual(parseCartResponse(200, body).res, []);
 });
 
-test("missing course preserves available cart data", () => {
-  const body = classifyCart(cart, ["missing-course"], "request-3");
-  const parsed = parseCartResponse(409, body);
-  assert.equal(parsed.status, "unavailable");
+test("a mixed valid and deleted cart remains ready with valid cart data", () => {
+  const ignored = computeUnavailableCourseIds(
+    [VALID_ID, DELETED_ID],
+    [VALID_ID],
+  );
+  const blocking = blockingUnavailableCourseIds(ignored, [VALID_ID]);
+  const body = classifyCart(cart, blocking, "request-3");
+  const parsed = parseCartResponse(200, body);
+  assert.equal(parsed.status, "ready");
   assert.deepEqual(parsed.res, cart);
-  assert.deepEqual(parsed.unavailableCourseIds, ["missing-course"]);
+  assert.deepEqual(parsed.unavailableCourseIds, []);
+});
+
+test("a cart with no current course remains unavailable", () => {
+  assert.deepEqual(blockingUnavailableCourseIds([DELETED_ID], []), [
+    DELETED_ID,
+  ]);
+});
+
+test("a visible course cannot simultaneously be unavailable", () => {
+  const unavailable = computeUnavailableCourseIds(
+    [VALID_ID, DELETED_ID],
+    [VALID_ID],
+  );
+  assert.equal(unavailable.includes(VALID_ID), false);
 });
 
 test("unauthenticated response becomes an authentication error", () => {
@@ -123,4 +165,38 @@ test("cart mutations refresh state through the canonical read contract", () => {
   );
   assert.match(removalClient, /const cartResult = await getCart\(\)/);
   assert.match(removalClient, /setCart\(cartResult\.res\)/);
+});
+
+test("payment reads and locks exactly the current valid course set", () => {
+  const paymentRoute = readFileSync("app/api/payment/route.ts", "utf8");
+  const pricingAction = readFileSync(
+    "data-layer/cart/getCartPricing.ts",
+    "utf8",
+  );
+
+  for (const source of [paymentRoute, pricingAction]) {
+    assert.match(
+      source,
+      /JOIN courses (?:c|course)\s+ON (?:c|course)\.id = ANY/,
+    );
+    assert.doesNotMatch(source, /Cart contains an unavailable course/);
+  }
+  assert.match(paymentRoute, /locked_courses_id = \$4::uuid\[\]/);
+  assert.match(
+    paymentRoute,
+    /const validCourseIds = cartRows\.rows\.map\(\(row\) => row\.course_id\)/,
+  );
+});
+
+test("warning count and checkout disabling use the same canonical result", () => {
+  const container = readFileSync(
+    "features/dashboard/cart/components/CartContainer.tsx",
+    "utf8",
+  );
+  assert.match(
+    container,
+    /const checkoutBlocked = unavailableCourseIds\.length > 0/,
+  );
+  assert.match(container, /\{checkoutBlocked && \(/);
+  assert.match(container, /checkoutBlocked=\{checkoutBlocked\}/);
 });
