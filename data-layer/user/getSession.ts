@@ -1,5 +1,5 @@
 "use server";
-import { jwtVerify } from "jose";
+import { jwtVerify } from "jose/jwt/verify";
 import { cookies } from "next/headers";
 
 const JWT_SECRET = process.env.JWT_SECRET!;

@@ -32,12 +32,14 @@ export async function POST(request: NextRequest) {
       cartRows = await db.query(
         `
         SELECT
-          c.price,
+          course_id,
+          c.id AS resolved_course_id,
+          c.price::float8 AS price,
           c.status AS course_status,
           ui.signup_model
         FROM cart ca
         CROSS JOIN LATERAL unnest(ca.courses_id) AS course_id
-        JOIN courses c ON c.id = course_id
+        LEFT JOIN courses c ON c.id = course_id
         LEFT JOIN users_info ui ON ui.user_id = ca.user_id
         WHERE ca.uuid = $1
           AND ca.user_id = $2
@@ -55,6 +57,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: "Cart not found or already processed" },
         { status: 404 }
+      );
+    }
+
+    if (cartRows.rows.some((row) => !row.resolved_course_id)) {
+      console.error("PAYMENT ERROR: Cart references a course that no longer exists");
+      return NextResponse.json(
+        { error: "Cart contains an unavailable course" },
+        { status: 409 },
       );
     }
     // ── STEP 4: Org-based discounts ───────────────────────────────────────────

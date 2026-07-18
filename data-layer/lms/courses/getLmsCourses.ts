@@ -20,7 +20,7 @@ export const getLmsCourses = cache(
     const { status = "published", limit = 20, offset = 0 } = options;
     try {
       const result = await db.query<LmsCourseListItem & { total_count: string }>(
-        `SELECT id, slug, title, title_en, image, status, price, instructor_name,
+        `SELECT id, slug, title, title_en, image, status, price::float8 AS price, instructor_name,
                 COUNT(*) OVER () AS total_count
            FROM lms_courses
           WHERE status = $1

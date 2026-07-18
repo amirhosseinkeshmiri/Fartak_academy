@@ -14,7 +14,7 @@ export const getLmsCourse = cache(
   async (slug: string): Promise<GetLmsCourseResult> => {
     try {
       const result = await db.query<LmsCourse>(
-        `SELECT id, slug, title, title_en, description, image, status, price,
+        `SELECT id, slug, title, title_en, description, image, status, price::float8 AS price,
                 instructor_name, instructor_bio, created_at, updated_at
            FROM lms_courses
           WHERE slug = $1

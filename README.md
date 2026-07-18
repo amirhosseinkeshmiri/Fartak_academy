@@ -1,3 +1,4 @@
+Last deployment test: 2026-07-18
 # Fartak Academy
 
 Fartak Academy is a Persian, right-to-left training and course-commerce
@@ -100,6 +101,7 @@ For an existing legacy database, use this order:
 7. `016_schema_reconciliation.sql`
 8. `017_lms_program_key.sql`
 9. `018_course_display_information.sql`
+10. `019_production_schema_recovery.sql`
 
 Migration `004` does not exist in the repository. Migration `015` intentionally
 consolidates `007`–`014`; it is not an additional migration to run after them.
@@ -109,10 +111,17 @@ their own transactions:
 
 ```bash
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/018_course_display_information.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/019_production_schema_recovery.sql
 ```
 
 Always take and verify an external database backup first. Apply required
 migrations before deploying application code that depends on their columns.
+For the production schema represented by `backup2`, migration 018 is the
+mandatory deployment gate; migration 019 is the recommended reconciliation
+step and must run only after 018. Neither migration is run automatically.
+The production recovery matrix, safe backup inspection/local restore commands,
+Runflare disk paths, deployment sequence, and rollback procedure are documented
+in [`docs/production-recovery.md`](docs/production-recovery.md).
 
 ## Storage
 

@@ -5,7 +5,7 @@
  *   1. Identify courses with NULL thumbnail_url
  *   2. Identify courses whose thumbnail_url points to a file that does not exist on disk
  *   3. Identify orphaned files on disk not referenced by any course
- *   4. Generate ready-to-run SQL to fix broken references
+ *   4. Report broken references without changing database values
  *
  * Usage (from the project root):
  *   DATABASE_URL="<connection-string>" npx tsx scripts/audit-images.ts
@@ -13,26 +13,9 @@
  * The script is read-only — it produces SQL output but does NOT execute it.
  */
 
-import { readFileSync } from "fs";
 import { readdir, access } from "fs/promises";
 import { join } from "path";
 import { Client } from "pg";
-
-// ---------------------------------------------------------------------------
-// Load .env.local so the script works without a manually-set DATABASE_URL
-// ---------------------------------------------------------------------------
-try {
-  const raw = readFileSync(join(process.cwd(), ".env.local"), "utf-8");
-  for (const line of raw.split("\n")) {
-    const eqIdx = line.indexOf("=");
-    if (eqIdx === -1) continue;
-    const key = line.slice(0, eqIdx).trim();
-    const val = line.slice(eqIdx + 1).trim().replace(/^["']|["']$/g, "");
-    if (key && !process.env[key]) process.env[key] = val;
-  }
-} catch {
-  // .env.local not found — rely on DATABASE_URL being set externally.
-}
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -76,6 +59,7 @@ async function main() {
 
   const client = new Client({ connectionString: databaseUrl });
   await client.connect();
+  await client.query("BEGIN TRANSACTION READ ONLY");
 
   // 1. Fetch all courses from the DB
   const { rows: courses } = await client.query<CourseRow>(
@@ -130,6 +114,7 @@ async function main() {
     if (!referencedFiles.has(file)) orphans.push(file);
   }
 
+  await client.query("COMMIT");
   await client.end();
 
   // ---------------------------------------------------------------------------
@@ -191,59 +176,14 @@ async function main() {
     console.log();
   }
 
-  // ---------------------------------------------------------------------------
-  // SQL to fix broken references
-  // ---------------------------------------------------------------------------
   const brokenRows = [...invalidRows, ...missingRows];
   if (brokenRows.length > 0) {
-    const ids = brokenRows.map((c) => `'${c.id}'`).join(",\n    ");
-    console.log(bold("── SQL: nullify broken thumbnail_url references ─────"));
-    console.log("  (Read-only report. Copy and run this SQL manually after verification.)");
-    console.log();
-    console.log("  -- Sets thumbnail_url = NULL for courses whose image path is invalid");
-    console.log("  -- or whose file does not exist on disk. Frontend will show placeholder.");
-    console.log(`  UPDATE courses`);
-    console.log(`  SET    thumbnail_url = NULL`);
-    console.log(`  WHERE  id IN (`);
-    console.log(`    ${ids}`);
-    console.log(`  );`);
-    console.log();
-    console.log("  -- After fixing the DB, upload replacement images via:");
-    console.log("  -- Admin → Courses → [course] → Edit → Choose image");
+    console.log(bold("── Required manual action ─────"));
+    console.log("  Restore each missing file from the matching storage backup,");
+    console.log("  or upload a verified replacement through the admin course form.");
+    console.log("  Database references are intentionally left unchanged.");
     console.log();
   }
-
-  // ---------------------------------------------------------------------------
-  // Architecture recommendation
-  // ---------------------------------------------------------------------------
-  console.log(bold("── Architecture: Permanent Image Storage ─────────────"));
-  console.log(`
-  ${bold("Option 1 — Commit images to Git")} (current approach, suitable for ≤ 50 images)
-    • Copy static course images into public/images/courses/ and commit them.
-    • New uploads from the admin panel are written to the same directory at runtime,
-      but will be LOST on the next container restart because the filesystem is ephemeral.
-    • Workflow: after an admin uploads a new image, SSH into the server, copy the file
-      out, commit it to git, and redeploy. Impractical for frequent uploads.
-
-  ${bold("Option 2 — Docker Volume Mount")} (recommended for the current stack)
-    In docker-compose.yml or Coolify volume settings, add:
-
-      volumes:
-        - fartak_course_images:/app/public/images/courses
-
-    This mounts a persistent named volume so uploaded files survive container restarts
-    and redeployments. No code changes needed beyond what is already in this codebase.
-    Backup the volume separately (e.g., \`docker run --volumes-from <container> tar czf ...\`).
-
-  ${bold("Option 3 — Object Storage (S3 / Cloudflare R2)")} (best for scale)
-    • Modify /api/upload to upload to S3/R2 instead of the local filesystem.
-    • Store the returned CDN URL (e.g., https://cdn.example.com/courses/foo.jpg) in
-      thumbnail_url. The CourseImage component already validates the prefix, so update
-      VALID_PREFIX in components/CourseImage.tsx to accept the CDN origin.
-    • Files survive redeployment, are globally distributed, and cost ~$0.015/GB/month.
-    • Requires: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, S3_BUCKET env vars and the
-      @aws-sdk/client-s3 package (or equivalent for R2).
-`);
 
   const exitCode = brokenRows.length > 0 ? 1 : 0;
   if (exitCode === 0) {

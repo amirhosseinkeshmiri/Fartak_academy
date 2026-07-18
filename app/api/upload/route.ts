@@ -41,6 +41,33 @@ function versionedFilename(base: string, ext: string): string {
   return `${safeBase}-${randomUUID().slice(0, 8)}.${ext}`;
 }
 
+function hasValidImageSignature(buffer: Buffer, mimeType: string): boolean {
+  if (mimeType === "image/jpeg") {
+    return (
+      buffer.length >= 3 &&
+      buffer[0] === 0xff &&
+      buffer[1] === 0xd8 &&
+      buffer[2] === 0xff
+    );
+  }
+  if (mimeType === "image/png") {
+    return (
+      buffer.length >= 8 &&
+      buffer.subarray(0, 8).equals(
+        Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      )
+    );
+  }
+  if (mimeType === "image/webp") {
+    return (
+      buffer.length >= 12 &&
+      buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
+      buffer.subarray(8, 12).toString("ascii") === "WEBP"
+    );
+  }
+  return false;
+}
+
 export async function POST(req: NextRequest) {
   await requireAdmin();
 
@@ -84,6 +111,12 @@ export async function POST(req: NextRequest) {
 
   const bytes = await file.arrayBuffer();
   const buffer = Buffer.from(bytes);
+  if (!hasValidImageSignature(buffer, file.type)) {
+    return NextResponse.json(
+      { error: "File content does not match its image type" },
+      { status: 400 },
+    );
+  }
 
   // Blog post images live in their own directory under public/images/blog/.
   if (isBlog) {
@@ -132,13 +165,9 @@ export async function POST(req: NextRequest) {
     await mkdir(SIGNS_DIR, { recursive: true });
     await writeFile(join(SIGNS_DIR, signFilename), buffer);
 
-    // Delete the previous sign only if it was a different uploaded file (URL path format).
-    if (oldPath.startsWith(VALID_SIGN_URL_PREFIX) && oldPath !== `${VALID_SIGN_URL_PREFIX}${signFilename}`) {
-      const oldFilename = oldPath.slice(VALID_SIGN_URL_PREFIX.length);
-      if (!oldFilename.includes("/") && !oldFilename.includes("\\")) {
-        try { await unlink(join(SIGNS_DIR, oldFilename)); } catch { /* already gone */ }
-      }
-    }
+    // Signatures are intentionally reusable across courses. Do not unlink the
+    // old file here: backup2 contains shared sign_href values, and deleting one
+    // while editing a course would break certificates for the other courses.
 
     return NextResponse.json({ url: `${VALID_SIGN_URL_PREFIX}${signFilename}` });
   }

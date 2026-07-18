@@ -9,6 +9,28 @@ export async function GET() {
   }
 
   try {
+    const integrity = await db.query<{ missing_count: number }>(
+      `
+      SELECT COUNT(*)::int AS missing_count
+        FROM cart c
+        CROSS JOIN LATERAL unnest(COALESCE(c.courses_id, ARRAY[]::uuid[])) course_id
+        LEFT JOIN courses course ON course.id = course_id
+       WHERE c.user_id = $1
+         AND c.status = 'pending'
+         AND course.id IS NULL
+      `,
+      [session.user_id],
+    );
+    if ((integrity.rows[0]?.missing_count ?? 0) > 0) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Cart contains an unavailable course. Contact support.",
+        },
+        { status: 409 },
+      );
+    }
+
     const result = await db.query(
       `SELECT get_pending_cart($1) AS data`,
       [session.user_id]
@@ -35,11 +57,31 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
+    const courseId = typeof body.course === "string" ? body.course.trim() : "";
 
-    await db.query(
-      `SELECT add_to_cart($1, $2)`,
-      [session.user_id, body.course]
+    if (!courseId) {
+      return NextResponse.json({ message: "Course is required" }, { status: 400 });
+    }
+
+    // Lock the selected course for the duration of this statement. The delete
+    // guard installed by migration 019 will see the newly-created cart
+    // reference before a concurrent course deletion can proceed.
+    const added = await db.query(
+      `
+      SELECT add_to_cart($1, course.id)
+        FROM (
+          SELECT id
+            FROM courses
+           WHERE id::text = $2
+             AND is_listed = TRUE
+           FOR KEY SHARE
+        ) course
+      `,
+      [session.user_id, courseId],
     );
+    if (added.rows.length === 0) {
+      return NextResponse.json({ message: "Course not found" }, { status: 404 });
+    }
 
     return NextResponse.json({ message: "success" }, { status: 200 });
   } catch {

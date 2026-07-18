@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { SignJWT } from "jose";
+import { SignJWT } from "jose/jwt/sign";
 import { db } from "@/utils/db";
 
 const JWT_SECRET = process.env.JWT_SECRET!;

@@ -15,10 +15,10 @@ export const getCourses = cache(
     try {
       const result = await db.query<courseType>(
         `SELECT id, title, title_en, description, teacher,
-              thumbnail_url AS image, price, status, created_at,
+              thumbnail_url AS image, price::float8 AS price, status, created_at,
               display_course_date::text AS display_course_date,
               display_student_count::int AS students,
-              duration, href, sign_href, spot_license
+              duration::int AS duration, href, sign_href, spot_license
          FROM courses
         WHERE is_listed = TRUE
         ORDER BY created_at DESC

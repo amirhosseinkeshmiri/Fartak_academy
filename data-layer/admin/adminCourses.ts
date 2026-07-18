@@ -41,7 +41,7 @@ export async function adminGetAllCourses(): Promise<AdminCourse[]> {
     `
     SELECT
       id, title, title_en, description, teacher,
-      thumbnail_url AS image, price, status, created_at,
+      thumbnail_url AS image, price::float8 AS price, status, created_at,
       display_course_date::text AS display_course_date,
       display_student_count::int AS students,
       display_student_count::int AS display_student_count,
@@ -50,7 +50,7 @@ export async function adminGetAllCourses(): Promise<AdminCourse[]> {
         FROM enrollments e
         WHERE e.course_id = courses.id
       ) AS actual_student_count,
-      duration, href, sign_href, spot_license
+      duration::int AS duration, href, sign_href, spot_license
     FROM courses
     ORDER BY created_at DESC
     `
@@ -113,7 +113,7 @@ export async function adminGetCourseById(id: string): Promise<AdminCourse | null
     `
     SELECT
       id, title, title_en, description, teacher,
-      thumbnail_url AS image, price, status, created_at,
+      thumbnail_url AS image, price::float8 AS price, status, created_at,
       display_course_date::text AS display_course_date,
       display_student_count::int AS students,
       display_student_count::int AS display_student_count,
@@ -122,7 +122,7 @@ export async function adminGetCourseById(id: string): Promise<AdminCourse | null
         FROM enrollments e
         WHERE e.course_id = courses.id
       ) AS actual_student_count,
-      duration, href, sign_href, spot_license
+      duration::int AS duration, href, sign_href, spot_license
     FROM courses
     WHERE courses.id = $1
     `,
@@ -193,6 +193,21 @@ export async function adminUpdateCourse(
 
 export async function adminDeleteCourse(id: string) {
   await requireAdmin();
+  const cartReference = await db.query(
+    `
+    SELECT 1
+      FROM cart
+     WHERE $1::uuid = ANY(COALESCE(courses_id, ARRAY[]::uuid[]))
+        OR $1::uuid = ANY(COALESCE(locked_courses_id, ARRAY[]::uuid[]))
+     LIMIT 1
+    `,
+    [id],
+  );
+  if (cartReference.rows.length > 0) {
+    throw new Error(
+      "This course is referenced by cart or payment history and cannot be deleted",
+    );
+  }
   await db.query(`DELETE FROM courses WHERE id = $1`, [id]);
   revalidatePath("/admin/courses");
   revalidatePath("/courses");

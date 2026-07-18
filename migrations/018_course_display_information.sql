@@ -10,6 +10,10 @@
 
 BEGIN;
 
+SET LOCAL search_path = public, pg_catalog;
+SET LOCAL lock_timeout = '5s';
+SET LOCAL statement_timeout = '5min';
+
 ALTER TABLE courses
   ADD COLUMN IF NOT EXISTS display_student_count INTEGER,
   ADD COLUMN IF NOT EXISTS display_course_date DATE;
@@ -56,3 +60,13 @@ COMMIT;
 -- SELECT id, students, display_student_count, created_at, display_course_date
 --   FROM courses
 --  ORDER BY created_at DESC;
+--
+-- Locking:
+--   ALTER TABLE briefly takes an ACCESS EXCLUSIVE lock. The backup contains
+--   only 16 course rows, but execute this migration in a maintenance window.
+--   lock_timeout makes the transaction fail instead of waiting indefinitely.
+--
+-- Rollback:
+--   A failed execution rolls back automatically. After a successful execution,
+--   prefer rolling back application code while leaving these additive columns
+--   in place. Dropping them would discard administrator-edited display values.

@@ -1,35 +1,38 @@
 // Plain-Node migration runner (no tsx needed).
-// Usage: node scripts/run-migration.cjs 006_blog.sql
+// Usage: DATABASE_URL="..." node scripts/run-migration.cjs 019_production_schema_recovery.sql
 const fs = require("fs");
 const path = require("path");
 const { Client } = require("pg");
 
-try {
-  const raw = fs.readFileSync(path.join(process.cwd(), ".env.local"), "utf-8");
-  for (const line of raw.split("\n")) {
-    const i = line.indexOf("=");
-    if (i === -1) continue;
-    const k = line.slice(0, i).trim();
-    const v = line.slice(i + 1).trim().replace(/^["']|["']$/g, "");
-    if (k && !process.env[k]) process.env[k] = v;
-  }
-} catch {}
-
 (async () => {
   const file = process.argv[2];
   if (!file) { console.error("Usage: node scripts/run-migration.cjs <file.sql>"); process.exit(1); }
-  if (!process.env.DATABASE_URL) { console.error("Missing DATABASE_URL"); process.exit(1); }
-  const sql = fs.readFileSync(path.join(process.cwd(), "migrations", file), "utf-8");
+  if (path.basename(file) !== file || !/^\d{3}_[a-z0-9_]+\.sql$/i.test(file)) {
+    console.error("Migration must be a filename from the migrations directory.");
+    process.exit(1);
+  }
+  if (!process.env.DATABASE_URL) {
+    console.error("Missing DATABASE_URL. It is not loaded from .env.local automatically.");
+    process.exit(1);
+  }
+
+  const migrationPath = path.join(process.cwd(), "migrations", file);
+  if (!fs.existsSync(migrationPath)) {
+    console.error("Migration not found: " + file);
+    process.exit(1);
+  }
+
+  const sql = fs.readFileSync(migrationPath, "utf-8");
   const client = new Client({ connectionString: process.env.DATABASE_URL });
   await client.connect();
   try {
-    await client.query("BEGIN");
+    // Each migration is sent as one PostgreSQL query. Files that include
+    // BEGIN/COMMIT retain their own transaction boundary; files that do not are
+    // executed as one implicit transaction by PostgreSQL.
     await client.query(sql);
-    await client.query("COMMIT");
     console.log("Applied migration: " + file);
   } catch (e) {
-    await client.query("ROLLBACK");
-    console.error("Migration failed (rolled back): " + file);
+    console.error("Migration failed: " + file);
     console.error(e);
     process.exit(1);
   } finally {
