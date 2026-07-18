@@ -1,5 +1,8 @@
 export type CartResponseState = "ready" | "empty" | "unavailable";
-export type CartErrorCategory = "authentication" | "server" | "invalid_response";
+export type CartErrorCategory =
+  | "authentication"
+  | "server"
+  | "invalid_response";
 
 export type CartApiSuccess<TCart = unknown> = {
   success: true;
@@ -60,6 +63,13 @@ export function computeUnavailableCourseIds(
   ].sort();
 }
 
+export function frontendUnavailableCourseIds(
+  status: CartResponseState,
+  unavailableCourseIds: string[],
+): string[] {
+  return status === "unavailable" ? unavailableCourseIds : [];
+}
+
 export function classifyCart<TCart>(
   carts: TCart[],
   unavailableCourseIds: string[],
@@ -103,6 +113,9 @@ export function parseCartResponse<TCart>(
     body.success !== true ||
     !Array.isArray(body.res) ||
     !Array.isArray(body.unavailableCourseIds) ||
+    !body.unavailableCourseIds.every(
+      (courseId) => typeof courseId === "string" && courseId.trim().length > 0,
+    ) ||
     !["ready", "empty", "unavailable"].includes(String(body.status))
   ) {
     throw new CartLoadError(
@@ -117,6 +130,13 @@ export function parseCartResponse<TCart>(
   }
 
   if (httpStatus !== 200 && httpStatus !== 409) {
+    throw new CartLoadError("invalid_response", httpStatus, requestId);
+  }
+
+  if (
+    (body.status === "unavailable" && body.unavailableCourseIds.length === 0) ||
+    (body.status !== "unavailable" && body.unavailableCourseIds.length > 0)
+  ) {
     throw new CartLoadError("invalid_response", httpStatus, requestId);
   }
 

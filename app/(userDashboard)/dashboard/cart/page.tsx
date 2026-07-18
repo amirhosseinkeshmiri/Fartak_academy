@@ -9,7 +9,11 @@ import { CartContainer } from "@/features/dashboard/cart/components/CartContaine
 import { CartLoading } from "@/features/dashboard/cart/components/CartLoading";
 import { EmptyCart } from "@/features/dashboard/cart/components/EmptyCart";
 import { toast } from "react-toastify";
-import { CartLoadError, type CartResponseState } from "@/lib/cartContract";
+import {
+  CartLoadError,
+  frontendUnavailableCourseIds,
+  type CartResponseState,
+} from "@/lib/cartContract";
 import { AlertTriangle, LogIn, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -22,7 +26,9 @@ export default function CartPage() {
   const [state, setState] = useState<
     CartResponseState | "loading" | "authentication" | "error"
   >("loading");
-  const [unavailableCourseIds, setUnavailableCourseIds] = useState<string[]>([]);
+  const [unavailableCourseIds, setUnavailableCourseIds] = useState<string[]>(
+    [],
+  );
   const [requestId, setRequestId] = useState<string>();
 
   useEffect(() => {
@@ -34,7 +40,10 @@ export default function CartPage() {
 
     const load = async () => {
       try {
-        const [cartResult, userData] = await Promise.all([getCart(), getUser()]);
+        const [cartResult, userData] = await Promise.all([
+          getCart(),
+          getUser(),
+        ]);
         if (!active) return;
         if (!userData) {
           setCart([]);
@@ -44,9 +53,18 @@ export default function CartPage() {
         }
         setUser(userData);
         setCart(cartResult.res);
-        setUnavailableCourseIds(cartResult.unavailableCourseIds);
+        const nextUnavailableCourseIds = frontendUnavailableCourseIds(
+          cartResult.status,
+          cartResult.unavailableCourseIds,
+        );
+        setUnavailableCourseIds(nextUnavailableCourseIds);
         setRequestId(cartResult.requestId);
         setState(cartResult.status);
+        console.info("cart_frontend_trace", {
+          requestId: cartResult.requestId,
+          parsedStatus: cartResult.status,
+          parsedUnavailableCount: nextUnavailableCourseIds.length,
+        });
       } catch (error) {
         if (!active) return;
         setCart([]);
@@ -104,7 +122,8 @@ export default function CartPage() {
         <AlertTriangle className="size-16 text-red-600" />
         <h2 className="text-2xl font-bold">بارگذاری سبد خرید انجام نشد</h2>
         <p className="text-muted-foreground">
-          لطفاً دوباره تلاش کنید. اگر مشکل ادامه داشت، شناسه پیگیری را به پشتیبانی اعلام کنید.
+          لطفاً دوباره تلاش کنید. اگر مشکل ادامه داشت، شناسه پیگیری را به
+          پشتیبانی اعلام کنید.
         </p>
         {requestId && <code dir="ltr">{requestId}</code>}
         <Button onClick={() => window.location.reload()}>

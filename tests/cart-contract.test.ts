@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   CartLoadError,
   classifyCart,
   computeUnavailableCourseIds,
+  frontendUnavailableCourseIds,
   parseCartResponse,
 } from "../lib/cartContract.ts";
 
@@ -29,6 +31,23 @@ test("only UUIDs absent from the courses table are unavailable", () => {
       ["1b336cb1-0a86-4711-81b8-5cfcff74a0d3"],
     ),
     ["aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"],
+  );
+});
+
+test("multiple existing course UUIDs keep the cart ready", () => {
+  const ids = [
+    "11111111-1111-1111-1111-111111111111",
+    "22222222-2222-2222-2222-222222222222",
+  ];
+  assert.deepEqual(computeUnavailableCourseIds(ids, ids), []);
+});
+
+test("a ready response resets stale frontend unavailable state", () => {
+  assert.deepEqual(
+    frontendUnavailableCourseIds("ready", [
+      "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+    ]),
+    [],
   );
 });
 
@@ -80,4 +99,28 @@ test("database error is never interpreted as an empty cart", () => {
       error.category === "server" &&
       error.requestId === "request-5",
   );
+});
+
+test("cart mutation responses cannot be mistaken for cart read responses", () => {
+  assert.throws(
+    () =>
+      parseCartResponse(200, {
+        success: true,
+        status: "added",
+        requestId: "request-6",
+      }),
+    (error) =>
+      error instanceof CartLoadError &&
+      error.category === "invalid_response" &&
+      error.requestId === "request-6",
+  );
+});
+
+test("cart mutations refresh state through the canonical read contract", () => {
+  const removalClient = readFileSync(
+    "data-layer/cart/removeCourseFromCart.ts",
+    "utf8",
+  );
+  assert.match(removalClient, /const cartResult = await getCart\(\)/);
+  assert.match(removalClient, /setCart\(cartResult\.res\)/);
 });

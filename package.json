@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:focused": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/cart-contract.test.ts tests/payment-receipt.test.ts tests/public-image-path.test.ts tests/sep-payment.test.ts",
+    "test:focused": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/cart-contract.test.ts tests/cart-pricing.test.ts tests/payment-receipt.test.ts tests/public-image-path.test.ts tests/sep-payment.test.ts",
     "audit:backup": "node scripts/audit-backup.cjs",
     "audit:public-images": "node scripts/verify-public-images.cjs",
     "restore:backup:local": "node scripts/restore-backup-local.cjs"

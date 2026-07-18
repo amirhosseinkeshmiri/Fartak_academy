@@ -6,14 +6,7 @@ import {
   SEP_SEND_TOKEN_URL,
   SEP_TOKEN_URL,
 } from "@/lib/sepPayment";
-
-// Returns the quantity-based discount percentage for a given course count.
-function quantityDiscountPercent(count: number): number {
-  if (count >= 4) return 15;
-  if (count === 3) return 10;
-  if (count === 2) return 5;
-  return 0;
-}
+import { calculateCartPricing } from "@/lib/cartPricing";
 
 export async function POST(request: NextRequest) {
   try {
@@ -40,14 +33,15 @@ export async function POST(request: NextRequest) {
       cartRows = await db.query(
         `
         SELECT
-          course_id,
-          c.id AS resolved_course_id,
-          c.price::float8 AS price,
-          c.status AS course_status,
+          cart_course.course_id::text,
+          c.id::text AS resolved_course_id,
+          c.price::text,
           ui.signup_model
         FROM cart ca
-        CROSS JOIN LATERAL unnest(ca.courses_id) AS course_id
-        LEFT JOIN courses c ON c.id = course_id
+        CROSS JOIN LATERAL
+          unnest(COALESCE(ca.courses_id, ARRAY[]::uuid[]))
+          AS cart_course(course_id)
+        LEFT JOIN courses c ON c.id = cart_course.course_id
         LEFT JOIN users_info ui ON ui.user_id = ca.user_id
         WHERE ca.uuid = $1
           AND ca.user_id = $2
@@ -81,26 +75,9 @@ export async function POST(request: NextRequest) {
       );
     }
     // ── STEP 4: Org-based discounts ───────────────────────────────────────────
-    let priceAfterOrgDiscount = 0;
-    for (const row of cartRows.rows) {
-      const price: number = row.price;
-      let orgDiscount = 0;
-      if (row.course_status === "soon") {
-        if (row.signup_model === "مرکز رشد، پیش رشد، کوآپ") {
-          orgDiscount = (price * 80) / 100;
-        } else if (row.signup_model === "شرکت های اراضی و استیجاری") {
-          orgDiscount = (price * 50) / 100;
-        }
-      }
-      priceAfterOrgDiscount += price - orgDiscount;
-    }
-    // ── STEP 5: Quantity discount ─────────────────────────────────────────────
-    const courseCount = cartRows.rows.length;
-    const qtyPct = quantityDiscountPercent(courseCount);
-    const qtyDiscountAmount = (priceAfterOrgDiscount * qtyPct) / 100;
-    let totalTomans = priceAfterOrgDiscount - qtyDiscountAmount;
-    // ── STEP 6: Discount code ─────────────────────────────────────────────────
+    // Automatic, quantity, and manual discounts historically stack in order.
     let appliedDiscountCode: string | null = null;
+    let manualDiscountPercent = 0;
 
     if (discountCode && typeof discountCode === "string") {
       let codeRow;
@@ -125,19 +102,22 @@ export async function POST(request: NextRequest) {
       }
 
       if (codeRow.rows.length > 0) {
-        const { value } = codeRow.rows[0];
-        const codeDiscount = Math.min((totalTomans * value) / 100, totalTomans);
-        totalTomans = Math.max(totalTomans - codeDiscount, 0);
-        appliedDiscountCode = discountCode.trim();
+        const value = Number(codeRow.rows[0].value);
+        if (Number.isSafeInteger(value) && value >= 0 && value <= 100) {
+          manualDiscountPercent = value;
+          appliedDiscountCode = discountCode.trim();
+        }
       }
     }
 
-    // ── STEP 6.5: Tax ────────────────────────────────────────────────────────
-    if (withTax === true) {
-      totalTomans = totalTomans * 1.1;
-    }
+    const pricing = calculateCartPricing({
+      pricesTomans: cartRows.rows.map((row) => Number(row.price)),
+      signupModel: cartRows.rows[0]?.signup_model ?? null,
+      manualDiscountPercent,
+      withTax: withTax === true,
+    });
 
-    if (totalTomans <= 0) {
+    if (pricing.finalPayableTomans <= 0) {
       console.warn("PAYMENT ERROR: Cart total is zero after discounts");
       return NextResponse.json(
         { error: "Cart total is zero" },
@@ -170,7 +150,7 @@ export async function POST(request: NextRequest) {
       );
     }
     // ── STEP 8: Call SEP gateway ──────────────────────────────────────────────
-    const amountRials = Math.round(totalTomans * 10);
+    const amountRials = pricing.amountRials;
     const terminalId = process.env.SEP_TERMINAL_ID;
 
     if (!terminalId) {

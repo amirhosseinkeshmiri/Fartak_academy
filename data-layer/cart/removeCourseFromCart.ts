@@ -1,10 +1,11 @@
 import { toast } from "react-toastify";
 import { cartType } from "@/features/dashboard/cart/cartType";
+import { getCart } from "@/data-layer/cart/getCart";
 
 export async function removeCourseFromCart(
   courseId: string,
   cart: cartType[],
-  setCart: (data: cartType[]) => void
+  setCart: (data: cartType[]) => void,
 ) {
   if (cart.length === 0) return;
   const cartId = cart[0].uuid;
@@ -20,10 +21,15 @@ export async function removeCourseFromCart(
       pending: "لطفا صبر کنید",
       success: "از سبد خرید حذف شذ",
       error: "لطفا صبر مشکلی رخ داده!",
-    }
+    },
   );
 
-  const data = (await res).json();
-  setCart(await data);
-  return data;
+  const response = await res;
+  if (!response.ok) {
+    throw new Error("Failed to remove course from cart");
+  }
+
+  const cartResult = await getCart();
+  setCart(cartResult.res);
+  return cartResult.res;
 }

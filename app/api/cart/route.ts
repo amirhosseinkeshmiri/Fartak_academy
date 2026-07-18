@@ -6,6 +6,7 @@ import {
   computeUnavailableCourseIds,
   type CartApiError,
 } from "@/lib/cartContract";
+import { calculateCartPricing } from "@/lib/cartPricing";
 import { randomUUID } from "crypto";
 
 function jsonWithRequestId(
@@ -15,7 +16,10 @@ function jsonWithRequestId(
 ) {
   return NextResponse.json(body, {
     status,
-    headers: { "X-Request-ID": requestId },
+    headers: {
+      "Cache-Control": "private, no-store, max-age=0",
+      "X-Request-ID": requestId,
+    },
   });
 }
 
@@ -59,6 +63,7 @@ export async function GET() {
       cart_course_ids: string[];
       available_course_ids: string[];
       locked_course_ids: string[];
+      signup_model: string | null;
     }>(
       `
       SELECT
@@ -94,7 +99,13 @@ export async function GET() {
            WHERE c.user_id = $1
              AND c.status = 'pending'
            ORDER BY locked_course.course_id::text
-        ) AS locked_course_ids
+        ) AS locked_course_ids,
+        (
+          SELECT ui.signup_model
+            FROM users_info ui
+           WHERE ui.user_id = $1
+           LIMIT 1
+        ) AS signup_model
       `,
       [session.user_id],
     );
@@ -119,11 +130,44 @@ export async function GET() {
       cartCourseIds,
       availableCourseIds,
     );
-    const body = classifyCart(data, unavailableCourseIds, requestId);
+    const pricedData = data.map((cart) => {
+      if (
+        typeof cart !== "object" ||
+        cart === null ||
+        !("courses" in cart) ||
+        !Array.isArray(cart.courses)
+      ) {
+        throw new Error("Cart result is missing its courses array");
+      }
+
+      const pricesTomans = cart.courses.map((course: unknown) => {
+        if (
+          typeof course !== "object" ||
+          course === null ||
+          !("price" in course)
+        ) {
+          throw new Error("Cart course is missing its price");
+        }
+        const price = Number(course.price);
+        if (!Number.isSafeInteger(price) || price < 0) {
+          throw new Error("Cart course has an invalid price");
+        }
+        return price;
+      });
+
+      return {
+        ...cart,
+        pricing: calculateCartPricing({
+          pricesTomans,
+          signupModel: result.rows[0]?.signup_model ?? null,
+        }),
+      };
+    });
+    const body = classifyCart(pricedData, unavailableCourseIds, requestId);
 
     console.info("cart_availability_trace", {
       requestId,
-      pendingCartIds: data.flatMap((cart) => {
+      pendingCartIds: pricedData.flatMap((cart) => {
         if (
           typeof cart === "object" &&
           cart !== null &&
