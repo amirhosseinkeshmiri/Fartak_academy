@@ -41,6 +41,25 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+function normalizeUuid(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+export function computeUnavailableCourseIds(
+  cartCourseIds: string[],
+  availableCourseIds: string[],
+): string[] {
+  const available = new Set(availableCourseIds.map(normalizeUuid));
+
+  return [
+    ...new Set(
+      cartCourseIds
+        .map(normalizeUuid)
+        .filter((courseId) => courseId && !available.has(courseId)),
+    ),
+  ].sort();
+}
+
 export function classifyCart<TCart>(
   carts: TCart[],
   unavailableCourseIds: string[],

@@ -3,10 +3,34 @@ import test from "node:test";
 import {
   CartLoadError,
   classifyCart,
+  computeUnavailableCourseIds,
   parseCartResponse,
 } from "../lib/cartContract.ts";
 
 const cart = [{ uuid: "cart-1", courses: [{ id: "course-1" }] }];
+
+test("existing course UUIDs are not classified as unavailable", () => {
+  assert.deepEqual(
+    computeUnavailableCourseIds(
+      ["1B336CB1-0A86-4711-81B8-5CFCFF74A0D3"],
+      ["1b336cb1-0a86-4711-81b8-5cfcff74a0d3"],
+    ),
+    [],
+  );
+});
+
+test("only UUIDs absent from the courses table are unavailable", () => {
+  assert.deepEqual(
+    computeUnavailableCourseIds(
+      [
+        "1b336cb1-0a86-4711-81b8-5cfcff74a0d3",
+        "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+      ],
+      ["1b336cb1-0a86-4711-81b8-5cfcff74a0d3"],
+    ),
+    ["aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"],
+  );
+});
 
 test("authenticated valid cart is ready", () => {
   const body = classifyCart(cart, [], "request-1");

@@ -1,7 +1,11 @@
 import { db } from "@/utils/db";
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/data-layer/user/getSession";
-import { classifyCart, type CartApiError } from "@/lib/cartContract";
+import {
+  classifyCart,
+  computeUnavailableCourseIds,
+  type CartApiError,
+} from "@/lib/cartContract";
 import { randomUUID } from "crypto";
 
 function jsonWithRequestId(
@@ -27,6 +31,12 @@ function databaseErrorCode(error: unknown): string | undefined {
   return undefined;
 }
 
+function maskIdentifier(value: string): string {
+  return value.length > 12
+    ? `${value.slice(0, 8)}…${value.slice(-4)}`
+    : "invalid";
+}
+
 export async function GET() {
   const requestId = randomUUID();
   const session = await getSession();
@@ -46,22 +56,45 @@ export async function GET() {
   try {
     const result = await db.query<{
       data: unknown;
-      unavailable_course_ids: string[];
+      cart_course_ids: string[];
+      available_course_ids: string[];
+      locked_course_ids: string[];
     }>(
       `
       SELECT
         get_pending_cart($1) AS data,
         ARRAY(
-          SELECT DISTINCT course_id::text
+          SELECT DISTINCT cart_course.course_id::text
             FROM cart c
             CROSS JOIN LATERAL
-              unnest(COALESCE(c.courses_id, ARRAY[]::uuid[])) course_id
-            LEFT JOIN courses course ON course.id = course_id
+              unnest(COALESCE(c.courses_id, ARRAY[]::uuid[]))
+              AS cart_course(course_id)
            WHERE c.user_id = $1
              AND c.status = 'pending'
-             AND course.id IS NULL
-           ORDER BY course_id::text
-        ) AS unavailable_course_ids
+           ORDER BY cart_course.course_id::text
+        ) AS cart_course_ids,
+        ARRAY(
+          SELECT DISTINCT available_course.id::text
+            FROM cart c
+            CROSS JOIN LATERAL
+              unnest(COALESCE(c.courses_id, ARRAY[]::uuid[]))
+              AS cart_course(course_id)
+            JOIN courses available_course
+              ON available_course.id = cart_course.course_id
+           WHERE c.user_id = $1
+             AND c.status = 'pending'
+           ORDER BY available_course.id::text
+        ) AS available_course_ids,
+        ARRAY(
+          SELECT DISTINCT locked_course.course_id::text
+            FROM cart c
+            CROSS JOIN LATERAL
+              unnest(COALESCE(c.locked_courses_id, ARRAY[]::uuid[]))
+              AS locked_course(course_id)
+           WHERE c.user_id = $1
+             AND c.status = 'pending'
+           ORDER BY locked_course.course_id::text
+        ) AS locked_course_ids
       `,
       [session.user_id],
     );
@@ -71,9 +104,48 @@ export async function GET() {
       throw new Error("get_pending_cart returned a non-array result");
     }
 
-    const unavailableCourseIds =
-      result.rows[0]?.unavailable_course_ids ?? [];
+    const cartCourseIds = result.rows[0]?.cart_course_ids;
+    const availableCourseIds = result.rows[0]?.available_course_ids;
+    const lockedCourseIds = result.rows[0]?.locked_course_ids;
+    if (
+      !Array.isArray(cartCourseIds) ||
+      !Array.isArray(availableCourseIds) ||
+      !Array.isArray(lockedCourseIds)
+    ) {
+      throw new Error("Cart availability query returned a non-array result");
+    }
+
+    const unavailableCourseIds = computeUnavailableCourseIds(
+      cartCourseIds,
+      availableCourseIds,
+    );
     const body = classifyCart(data, unavailableCourseIds, requestId);
+
+    console.info("cart_availability_trace", {
+      requestId,
+      pendingCartIds: data.flatMap((cart) => {
+        if (
+          typeof cart === "object" &&
+          cart !== null &&
+          "uuid" in cart &&
+          typeof cart.uuid === "string"
+        ) {
+          return [maskIdentifier(cart.uuid)];
+        }
+        return [];
+      }),
+      cartCourseIds: cartCourseIds.map(maskIdentifier),
+      availableCourseIds: availableCourseIds.map(maskIdentifier),
+      lockedCourseIds: lockedCourseIds.map(maskIdentifier),
+      unavailableCourseIds: unavailableCourseIds.map(maskIdentifier),
+      response: {
+        success: body.success,
+        status: body.status,
+        cartCount: body.res.length,
+        unavailableCourseIds: body.unavailableCourseIds.map(maskIdentifier),
+      },
+    });
+
     return jsonWithRequestId(
       body,
       body.status === "unavailable" ? 409 : 200,
