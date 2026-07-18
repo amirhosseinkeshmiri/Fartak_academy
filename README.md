@@ -57,8 +57,11 @@ The complete template is in [`.env.example`](.env.example).
 - `DATABASE_URL`, `JWT_SECRET`, and `SEP_TERMINAL_ID` are treated as required by
   the current environment validation.
 - `MELIPAYAMAK_OTP_TOKEN` is required for sending login OTP messages.
-- `SEP_CALLBACK_URL` is required by the payment route and must exactly match the
-  address registered with SEP.
+- `SEP_CALLBACK_URL` is server-only runtime configuration used when payment
+  initialization requests a SEP token. Production must set it to
+  `https://academy.fartaksfp.com/api/receipt`, exactly matching the address
+  registered with SEP. After changing it in Runflare, restart or redeploy the
+  service so new application processes receive the value.
 - `SPOTPLAYER_KEY` is required for SpotPlayer licence creation.
 - `NEXT_PUBLIC_LMS_ENABLED` controls LMS navigation and is public build-time
   configuration, not a secret.

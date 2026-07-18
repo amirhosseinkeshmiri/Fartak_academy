@@ -464,6 +464,17 @@ Required environment:
 - `NEXT_PUBLIC_LMS_ENABLED`
 - `NODE_ENV=production`
 
+Set the SEP callback exactly as registered in the SEP merchant portal:
+
+```text
+SEP_CALLBACK_URL=https://academy.fartaksfp.com/api/receipt
+```
+
+This is server-only runtime configuration read during payment initialization.
+It is not derived from request headers and is not embedded in the client build.
+Restart or redeploy the Runflare service after changing it so the running Node
+process receives the new value.
+
 Optional environment:
 
 - `PORT` (normally injected by Runflare)

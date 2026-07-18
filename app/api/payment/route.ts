@@ -3,6 +3,7 @@ import { db } from "@/utils/db";
 import { getSession } from "@/data-layer/user/getSession";
 import {
   createSepTokenPayload,
+  resolveSepCallbackUrl,
   SEP_SEND_TOKEN_URL,
   SEP_TOKEN_URL,
 } from "@/lib/sepPayment";
@@ -161,14 +162,24 @@ export async function POST(request: NextRequest) {
     // SEP_CALLBACK_URL must match EXACTLY the return URL registered for this
     // terminal in the Saman bank merchant portal. Even a single character
     // difference causes "آدرس سرور بازگشت نامعتبر است".
-    const callbackUrl = process.env.SEP_CALLBACK_URL;
-    if (!callbackUrl) {
-      console.error("PAYMENT ERROR: SEP_CALLBACK_URL env variable is not set");
+    const callbackResolution = resolveSepCallbackUrl(
+      process.env.SEP_CALLBACK_URL,
+      process.env.NODE_ENV,
+    );
+    if (!callbackResolution.ok) {
+      console.error(
+        "PAYMENT ERROR: SEP_CALLBACK_URL configuration is invalid:",
+        callbackResolution.reason,
+      );
       return NextResponse.json(
-        { error: "Payment callback URL not configured" },
+        {
+          error: "Payment callback URL not configured",
+          code: `SEP_CALLBACK_URL_${callbackResolution.reason.toUpperCase()}`,
+        },
         { status: 500 },
       );
     }
+    const callbackUrl = callbackResolution.url;
 
     const sepPayload = createSepTokenPayload({
       terminalId,
