@@ -44,6 +44,7 @@ export async function POST(request: NextRequest) {
         FROM cart ca
         JOIN courses c
           ON c.id = ANY(COALESCE(ca.courses_id, ARRAY[]::uuid[]))
+         AND c.is_listed = TRUE
         LEFT JOIN users_info ui ON ui.user_id = ca.user_id
         WHERE ca.uuid = $1
           AND ca.user_id = $2

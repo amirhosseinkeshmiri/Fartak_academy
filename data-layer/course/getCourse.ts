@@ -22,6 +22,7 @@ export const getCourse = cache(async (href: string): Promise<GetCourseResult> =>
         duration::int AS duration, href, sign_href, spot_license
       FROM courses
       WHERE href = $1
+        AND is_listed = TRUE
       LIMIT 1
       `,
       [href]

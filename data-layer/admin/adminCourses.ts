@@ -4,6 +4,17 @@ import { db } from "@/utils/db";
 import { requireAdmin } from "@/utils/authGuard";
 import { revalidatePath } from "next/cache";
 import type { AdminCourse } from "@/features/courses/types/course";
+import {
+  isValidCourseId,
+  shouldArchiveCourse,
+  type CourseDependencies,
+} from "@/lib/courseDeletion";
+
+export type AdminDeleteCourseResult = {
+  status: "idle" | "deleted" | "archived" | "error";
+  message: string;
+  code?: "INVALID_ID" | "UNAUTHORIZED" | "NOT_FOUND" | "DATABASE_ERROR";
+};
 
 // Returns null for empty/whitespace strings so they are stored as SQL NULL.
 // Returns the trimmed string for valid values.
@@ -191,24 +202,117 @@ export async function adminUpdateCourse(
   revalidatePath("/courses");
 }
 
-export async function adminDeleteCourse(id: string) {
-  await requireAdmin();
-  const cartReference = await db.query(
-    `
-    SELECT 1
-      FROM cart
-     WHERE $1::uuid = ANY(COALESCE(courses_id, ARRAY[]::uuid[]))
-        OR $1::uuid = ANY(COALESCE(locked_courses_id, ARRAY[]::uuid[]))
-     LIMIT 1
-    `,
-    [id],
-  );
-  if (cartReference.rows.length > 0) {
-    throw new Error(
-      "This course is referenced by cart or payment history and cannot be deleted",
-    );
+export async function adminDeleteCourse(
+  id: string,
+  previousState: AdminDeleteCourseResult,
+  formData: FormData,
+): Promise<AdminDeleteCourseResult> {
+  void previousState;
+  void formData;
+
+  if (!isValidCourseId(id)) {
+    return {
+      status: "error",
+      code: "INVALID_ID",
+      message: "شناسه دوره معتبر نیست.",
+    };
   }
-  await db.query(`DELETE FROM courses WHERE id = $1`, [id]);
-  revalidatePath("/admin/courses");
-  revalidatePath("/courses");
+
+  try {
+    await requireAdmin();
+  } catch {
+    return {
+      status: "error",
+      code: "UNAUTHORIZED",
+      message: "شما اجازه حذف یا آرشیو کردن دوره را ندارید.",
+    };
+  }
+
+  let client;
+  try {
+    client = await db.connect();
+    await client.query("BEGIN");
+
+    const course = await client.query<{ id: string }>(
+      `SELECT id FROM courses WHERE id = $1 FOR UPDATE`,
+      [id],
+    );
+    if (course.rowCount !== 1) {
+      await client.query("ROLLBACK");
+      return {
+        status: "error",
+        code: "NOT_FOUND",
+        message: "دوره موردنظر پیدا نشد.",
+      };
+    }
+
+    const dependencies = await client.query<CourseDependencies>(
+      `
+      SELECT
+        EXISTS (SELECT 1 FROM enrollments WHERE course_id = $1) AS has_enrollment,
+        EXISTS (SELECT 1 FROM certificates WHERE course_id = $1) AS has_certificate,
+        EXISTS (
+          SELECT 1
+            FROM cart
+           WHERE $1 = ANY(COALESCE(courses_id, ARRAY[]::uuid[]))
+              OR $1 = ANY(COALESCE(locked_courses_id, ARRAY[]::uuid[]))
+        ) AS has_cart_history,
+        EXISTS (
+          SELECT 1 FROM lms_courses WHERE commerce_course_id = $1
+        ) AS has_lms_course
+      `,
+      [id],
+    );
+
+    const mustArchive = shouldArchiveCourse(dependencies.rows[0]);
+
+    if (mustArchive) {
+      await client.query(
+        `
+        UPDATE courses
+           SET status = 'archived',
+               is_listed = FALSE
+         WHERE id = $1
+        `,
+        [id],
+      );
+    } else {
+      await client.query(`DELETE FROM courses WHERE id = $1`, [id]);
+    }
+
+    await client.query("COMMIT");
+    revalidatePath("/admin/courses");
+    revalidatePath("/courses");
+
+    return mustArchive
+      ? {
+          status: "archived",
+          message:
+            "این دوره سابقه خرید، ثبت‌نام، گواهی یا محتوای LMS دارد؛ برای حفظ سوابق آرشیو شد و دیگر قابل خرید نیست.",
+        }
+      : {
+          status: "deleted",
+          message: "دوره بدون سابقه با موفقیت حذف شد.",
+        };
+  } catch (error) {
+    await client?.query("ROLLBACK").catch(() => undefined);
+    console.error("admin_course_delete_failed", {
+      courseId: id,
+      databaseCode:
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        typeof error.code === "string"
+          ? error.code
+          : undefined,
+    });
+    return {
+      status: "error",
+      code: "DATABASE_ERROR",
+      message:
+        "حذف یا آرشیو دوره انجام نشد. لطفاً دوباره تلاش کنید یا گزارش سرور را بررسی کنید.",
+    };
+  } finally {
+    client?.release();
+  }
 }
