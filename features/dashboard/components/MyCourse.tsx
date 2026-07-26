@@ -63,6 +63,7 @@ export default function MyCourse({ item }: { item: UserCourse }) {
               src={item.courses.thumbnail_url}
               alt={item.courses.title}
               className="object-cover"
+              sizes="200px"
             />
           </div>
           <h2 className="text-lg font-semibold">

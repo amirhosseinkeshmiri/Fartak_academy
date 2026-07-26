@@ -38,7 +38,12 @@ export default async function UserLmsCoursesPage() {
               <div className="border rounded-xl overflow-hidden hover:shadow-md transition-shadow">
                 {c.image && (
                   <div className="relative w-full h-40">
-                    <LmsCourseImage src={c.image} alt={c.title} className="object-cover" />
+                    <LmsCourseImage
+                      src={c.image}
+                      alt={c.title}
+                      className="object-cover"
+                      sizes="(max-width: 767px) calc(100vw - 5.125rem), calc((100vw - 19.5rem) / 2)"
+                    />
                   </div>
                 )}
                 <div className="p-4 flex flex-col gap-3">

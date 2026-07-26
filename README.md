@@ -106,6 +106,7 @@ For an existing legacy database, use this order:
 8. `017_lms_program_key.sql`
 9. `018_course_display_information.sql`
 10. `019_production_schema_recovery.sql`
+11. `020_lms_course_teacher_chat.sql`
 
 Migration `004` does not exist in the repository. Migration `015` intentionally
 consolidates `007`–`014`; it is not an additional migration to run after them.
@@ -116,10 +117,14 @@ their own transactions:
 ```bash
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/018_course_display_information.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/019_production_schema_recovery.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/020_lms_course_teacher_chat.sql
 ```
 
 Always take and verify an external database backup first. Apply required
 migrations before deploying application code that depends on their columns.
+Migration 020 is the deployment gate for course-level teacher assignment and
+mentor/teacher chat; it is additive, performs no inferred assignment backfill,
+and must be applied after migration 019.
 For the production schema represented by `backup2`, migration 018 is the
 mandatory deployment gate; migration 019 is the recommended reconciliation
 step and must run only after 018. Neither migration is run automatically.

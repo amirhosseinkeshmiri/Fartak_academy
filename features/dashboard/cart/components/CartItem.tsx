@@ -24,6 +24,7 @@ export function CartItem({ course, cart, setCart }: CartItemProps) {
           src={course.image}
           alt={course.title}
           className="w-full h-full object-cover"
+          sizes="(max-width: 639px) calc(100vw - 7.25rem), 120px"
         />
       </div>
 

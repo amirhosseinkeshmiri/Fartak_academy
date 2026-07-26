@@ -77,7 +77,12 @@ export function LmsCourseNewForm({ createAction }: Props) {
           <label className="text-sm font-medium">تصویر بنر</label>
           {imageUrl && (
             <div className="relative w-full h-48 rounded-lg overflow-hidden border">
-              <LmsCourseImage src={imageUrl} alt="پیش‌نمایش" className="object-cover" />
+              <LmsCourseImage
+                src={imageUrl}
+                alt="پیش‌نمایش"
+                className="object-cover"
+                sizes="(max-width: 767px) calc(100vw - 8.125rem), (max-width: 959px) calc(100vw - 21.125rem), 622px"
+              />
             </div>
           )}
           <div className="flex gap-2 items-center">
@@ -141,4 +146,3 @@ export function LmsCourseNewForm({ createAction }: Props) {
     </div>
   );
 }
-

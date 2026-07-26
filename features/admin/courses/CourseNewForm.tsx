@@ -131,7 +131,12 @@ export function CourseNewForm({ createAction }: Props) {
 
           {imageUrl && (
             <div className="relative w-full h-48 rounded-lg overflow-hidden border">
-              <CourseImage src={imageUrl} alt="پیش‌نمایش تصویر" className="object-cover" />
+              <CourseImage
+                src={imageUrl}
+                alt="پیش‌نمایش تصویر"
+                className="object-cover"
+                sizes="(max-width: 767px) calc(100vw - 8.125rem), (max-width: 959px) calc(100vw - 21.125rem), 622px"
+              />
             </div>
           )}
 

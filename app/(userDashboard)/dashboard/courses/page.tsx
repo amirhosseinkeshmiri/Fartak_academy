@@ -3,6 +3,9 @@ import { courseType } from "@/features/courses/types/course";
 import { getCourses } from "@/data-layer/course/getCourses";
 import React from "react";
 
+const DASHBOARD_CATALOG_IMAGE_SIZES =
+  "(max-width: 767px) calc(100vw - 7rem), (max-width: 1023px) calc((100vw - 21.5rem) / 2), calc((100vw - 24.5rem) / 4)";
+
 export const metadata = {
   title: "پنل کاربری | دوره‌ها",
   description: "صفحه دوره‌ها در پنل کاربری",
@@ -27,7 +30,11 @@ async function page() {
         <div className="flex-1 lg:order-1">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {courses.map((course: courseType, index: number) => (
-              <CourseCard key={index} course={course} />
+              <CourseCard
+                key={index}
+                course={course}
+                imageSizes={DASHBOARD_CATALOG_IMAGE_SIZES}
+              />
             ))}
           </div>
         </div>

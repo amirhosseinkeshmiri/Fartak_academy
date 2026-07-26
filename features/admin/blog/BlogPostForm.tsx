@@ -98,7 +98,12 @@ export function BlogPostForm({ mode, action, initial }: Props) {
 
           {imageUrl && (
             <div className="relative w-full h-48 rounded-lg overflow-hidden border">
-              <BlogImage src={imageUrl} alt="پیش‌نمایش تصویر" className="object-cover" />
+              <BlogImage
+                src={imageUrl}
+                alt="پیش‌نمایش تصویر"
+                className="object-cover"
+                sizes="(max-width: 767px) calc(100vw - 8.125rem), (max-width: 959px) calc(100vw - 21.125rem), 622px"
+              />
             </div>
           )}
 

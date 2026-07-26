@@ -31,7 +31,13 @@ async function page({ params }: { params: Promise<{ href: string }> }) {
       <Suspense fallback={<div className="flex items-center justify-center min-h-[60vh]"><p className="text-xl">در حال بارگذاری...</p></div>}>
         <div className="grid mt-10 grid-cols-1 border-2 dark:border-gray-500 gap-6 rounded-xl shadow-lg p-4 lg:grid-cols-3 lg:gap-8 lg:p-6">
           <div className="lg:col-span-1 relative w-full rounded-xl overflow-hidden aspect-square">
-            <CourseImage src={course.image} alt={course.title + " تصویر"} className="object-cover" priority />
+            <CourseImage
+              src={course.image}
+              alt={course.title + " تصویر"}
+              className="object-cover"
+              priority
+              sizes="(max-width: 639px) calc(100vw - 4.25rem), (max-width: 767px) 444px, (max-width: 1023px) 572px, (max-width: 1279px) 249px, (max-width: 1535px) 335px, 420px"
+            />
           </div>
 
           <div className="lg:col-span-2 flex flex-col justify-between space-y-4">

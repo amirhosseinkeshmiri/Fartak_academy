@@ -6,6 +6,10 @@ import React from "react";
 import { courseType } from "@/features/courses/types/course";
 import { getCourses } from "@/data-layer/course/getCourses";
 
+const FEATURED_IMAGE_SIZES =
+  "(max-width: 639px) 90vw, " +
+  "(max-width: 1023px) 80vw, calc(20vw - 15px)";
+
 async function FeaturedCourses() {
   const data = await getCourses(4);
   const courses = data.coursesdata ?? [];
@@ -20,7 +24,11 @@ async function FeaturedCourses() {
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-5">
         {courses.map((course: courseType, index: number) => (
-          <CourseCard key={index} course={course} />
+          <CourseCard
+            key={index}
+            course={course}
+            imageSizes={FEATURED_IMAGE_SIZES}
+          />
         ))}
       </div>
       <div>

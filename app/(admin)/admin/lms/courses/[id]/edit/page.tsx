@@ -1,5 +1,10 @@
 import { adminGetLmsCourseById, adminUpdateLmsCourse } from "@/data-layer/lms/courses/adminLmsCourses";
+import {
+  adminGetCourseTeacher,
+  adminGetCourseTeacherCandidates,
+} from "@/data-layer/lms/assignments/courseTeacherAssignments";
 import { LmsCourseEditForm } from "@/features/lms/admin/courses/LmsCourseEditForm";
+import { CourseTeacherAssignment } from "@/features/lms/admin/courses/CourseTeacherAssignment";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 
@@ -12,7 +17,11 @@ export default async function EditLmsCoursePage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const course = await adminGetLmsCourseById(id);
+  const [course, courseTeacher, teacherCandidates] = await Promise.all([
+    adminGetLmsCourseById(id),
+    adminGetCourseTeacher(id),
+    adminGetCourseTeacherCandidates(),
+  ]);
   if (!course) notFound();
 
   async function updateAction(formData: FormData) {
@@ -31,5 +40,14 @@ export default async function EditLmsCoursePage({
     redirect("/admin/lms/courses");
   }
 
-  return <LmsCourseEditForm course={course} updateAction={updateAction} />;
+  return (
+    <div className="flex max-w-2xl flex-col gap-6">
+      <LmsCourseEditForm course={course} updateAction={updateAction} />
+      <CourseTeacherAssignment
+        courseId={id}
+        initialAssignment={courseTeacher}
+        candidates={teacherCandidates}
+      />
+    </div>
+  );
 }

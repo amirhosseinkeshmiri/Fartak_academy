@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LayoutDashboard, BookOpen, ClipboardList, BarChart2, Home } from "lucide-react";
+import { LayoutDashboard, BookOpen, ClipboardList, BarChart2, Home, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { usePathname } from "next/navigation";
 
@@ -10,6 +10,7 @@ const teacherNavItems = [
   { name: "فصل‌های من",      href: "/lms/teacher/chapters",     icon: BookOpen },
   { name: "تکالیف در انتظار", href: "/lms/teacher/submissions",  icon: ClipboardList },
   { name: "کارنامه",          href: "/lms/teacher/gradebook",    icon: BarChart2 },
+  { name: "پیام‌های منتورها", href: "/lms/teacher/chat",         icon: MessageCircle },
   { name: "بازگشت به سایت",  href: "/",                         icon: Home },
 ] as const;
 

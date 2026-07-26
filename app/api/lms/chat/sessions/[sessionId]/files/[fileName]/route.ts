@@ -6,6 +6,14 @@ import {
   privateLmsStoragePath,
   resolvePrivateLmsFile,
 } from "@/utils/lmsPrivateStorage";
+import { isCanonicalUuid } from "@/lib/lmsCommunication";
+
+function apiError(status: number, code: string, message: string) {
+  return NextResponse.json(
+    { success: false, error: { code, message } },
+    { status },
+  );
+}
 
 export async function GET(
   _req: Request,
@@ -13,12 +21,15 @@ export async function GET(
 ) {
   try {
     const { sessionId, fileName } = await params;
+    if (!isCanonicalUuid(sessionId)) {
+      return apiError(400, "INVALID_SESSION_ID", "شناسه گفتگو نامعتبر است.");
+    }
     await assertChatAccess(sessionId);
 
     const baseDir = privateLmsStoragePath("chat", sessionId);
     const resolved = resolvePrivateLmsFile(baseDir, fileName);
     if (!resolved) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      return apiError(403, "FORBIDDEN", "دسترسی به فایل مجاز نیست.");
     }
 
     const buffer = await readFile(resolved);
@@ -26,6 +37,14 @@ export async function GET(
   } catch (error) {
     const message = error instanceof Error ? error.message : "File not found";
     const status = message.includes("Forbidden") ? 403 : message.includes("Unauthorized") ? 401 : 404;
-    return NextResponse.json({ error: message }, { status });
+    return apiError(
+      status,
+      status === 401
+        ? "UNAUTHENTICATED"
+        : status === 403
+          ? "FORBIDDEN"
+          : "FILE_NOT_FOUND",
+      status === 404 ? "فایل یافت نشد." : message,
+    );
   }
 }

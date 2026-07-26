@@ -23,6 +23,7 @@ export default async function StudentChatPage({
   let chatMeta: { mentorId: string; studentId: string; courseId: string };
   try {
     const r = await assertChatAccess(sessionId);
+    if (r.conversationType !== "mentor_student" || !r.studentId) notFound();
     chatMeta = { mentorId: r.mentorId, studentId: r.studentId, courseId: r.courseId };
   } catch {
     notFound();

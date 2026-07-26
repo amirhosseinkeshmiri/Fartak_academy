@@ -19,7 +19,7 @@ export function BlogImage({ src, alt, className, priority, sizes }: BlogImagePro
       fill
       className={className}
       priority={priority}
-      sizes={sizes ?? "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"}
+      sizes={sizes ?? "100vw"}
     />
   );
 }

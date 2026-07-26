@@ -44,7 +44,13 @@ export default async function BlogPostPage({
       </Link>
 
       <div className="relative w-full h-64 mb-8 rounded-xl overflow-hidden">
-        <BlogImage src={post.image} alt={post.title} className="object-cover" priority />
+        <BlogImage
+          src={post.image}
+          alt={post.title}
+          className="object-cover"
+          priority
+          sizes="(max-width: 639px) calc(100vw - 2rem), (max-width: 767px) 608px, 736px"
+        />
       </div>
 
       <span className="text-sm text-blue-600 font-medium">{post.category}</span>

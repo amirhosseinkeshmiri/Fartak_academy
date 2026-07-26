@@ -1,6 +1,11 @@
 import { db } from "@/utils/db";
 import { requireAuth } from "@/utils/authGuard";
 import { SessionPayload } from "@/data-layer/user/getSession";
+import {
+  canAccessLmsChat,
+  type LmsConversationType,
+  type LmsRole,
+} from "@/lib/lmsCommunication";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -201,26 +206,70 @@ export async function assertTaskAccess(
  */
 export async function assertChatAccess(
   sessionId: string
-): Promise<{ session: SessionPayload; mentorId: string; studentId: string; courseId: string }> {
+): Promise<{
+  session: SessionPayload;
+  mentorId: string;
+  studentId: string | null;
+  teacherId: string | null;
+  courseId: string;
+  conversationType: LmsConversationType;
+}> {
   const session = await requireAuth();
 
-  const row = await db.query<{ mentor_id: string; student_id: string; course_id: string }>(
-    `SELECT mentor_id, student_id, course_id FROM lms_chat_sessions WHERE id = $1`,
+  const row = await db.query<{
+    mentor_id: string;
+    student_id: string | null;
+    teacher_id: string | null;
+    course_id: string;
+    conversation_type: LmsConversationType;
+    mentor_currently_assigned: boolean;
+    teacher_currently_assigned: boolean;
+  }>(
+    `SELECT
+       s.mentor_id,
+       s.student_id,
+       s.teacher_id,
+       s.course_id,
+       s.conversation_type,
+       EXISTS (
+         SELECT 1
+           FROM lms_mentor_student_assignments msa
+          WHERE msa.mentor_id = s.mentor_id
+            AND msa.course_id = s.course_id
+       ) AS mentor_currently_assigned,
+       EXISTS (
+         SELECT 1
+           FROM lms_course_teacher_assignments cta
+          WHERE cta.teacher_id = s.teacher_id
+            AND cta.course_id = s.course_id
+       ) AS teacher_currently_assigned
+     FROM lms_chat_sessions s
+     WHERE s.id = $1`,
     [sessionId]
   );
   const chat = row.rows[0];
   if (!chat) throw new Error("Chat session not found");
 
-  if (session.role === "admin") {
-    return { session, mentorId: chat.mentor_id, studentId: chat.student_id, courseId: chat.course_id };
-  }
-
-  const isMentor  = session.role === "mentor"  && chat.mentor_id  === session.user_id;
-  const isStudent = session.role === "user"     && chat.student_id === session.user_id;
-
-  if (!isMentor && !isStudent) {
+  const allowed = canAccessLmsChat({
+    role: session.role as LmsRole,
+    userId: session.user_id,
+    conversationType: chat.conversation_type,
+    mentorId: chat.mentor_id,
+    studentId: chat.student_id,
+    teacherId: chat.teacher_id,
+    mentorCurrentlyAssigned: chat.mentor_currently_assigned,
+    teacherCurrentlyAssigned: chat.teacher_currently_assigned,
+  });
+  if (!allowed) {
     throw new Error("Forbidden: not a participant in this chat session");
   }
 
-  return { session, mentorId: chat.mentor_id, studentId: chat.student_id, courseId: chat.course_id };
+  return {
+    session,
+    mentorId: chat.mentor_id,
+    studentId: chat.student_id,
+    teacherId: chat.teacher_id,
+    courseId: chat.course_id,
+    conversationType: chat.conversation_type,
+  };
 }

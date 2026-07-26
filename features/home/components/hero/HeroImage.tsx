@@ -11,30 +11,87 @@ const heroSlides = [
   "/images/heroSlides/slide6.jpg",
 ];
 
+const ROTATION_MS = 3000;
+const TRANSITION_MS = 1000;
+
+type CarouselState = {
+  activeIndex: number;
+  previousIndex: number | null;
+  transitionReady: boolean;
+  hasAdvanced: boolean;
+};
+
 function HeroImage() {
-  const [imageIndex, setimageIndex] = useState(0);
+  const [carousel, setCarousel] = useState<CarouselState>({
+    activeIndex: 0,
+    previousIndex: null,
+    transitionReady: false,
+    hasAdvanced: false,
+  });
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setimageIndex((prev) => (prev + 1) % heroSlides.length);
-    }, 3000);
+      setCarousel((current) => {
+        if (current.previousIndex !== null) return current;
+        return {
+          activeIndex: (current.activeIndex + 1) % heroSlides.length,
+          previousIndex: current.activeIndex,
+          transitionReady: false,
+          hasAdvanced: true,
+        };
+      });
+    }, ROTATION_MS);
 
     return () => clearInterval(interval);
   }, []);
 
+  useEffect(() => {
+    if (!carousel.transitionReady || carousel.previousIndex === null) return;
+
+    const timeout = window.setTimeout(() => {
+      setCarousel((current) => ({
+        ...current,
+        previousIndex: null,
+        transitionReady: false,
+      }));
+    }, TRANSITION_MS);
+
+    return () => window.clearTimeout(timeout);
+  }, [carousel.previousIndex, carousel.transitionReady]);
+
+  const renderedSlides = [
+    { index: carousel.activeIndex, active: true },
+    ...(carousel.previousIndex === null
+      ? []
+      : [{ index: carousel.previousIndex, active: false }]),
+  ];
+
   return (
     <>
-      {heroSlides.map((src, index) => (
+      {renderedSlides.map(({ index, active }) => (
         <Image
-          key={index}
-          src={src}
-          alt={`Hero Slide ${index + 1}`}
+          key={heroSlides[index]}
+          src={heroSlides[index]}
+          alt={active ? `Hero Slide ${index + 1}` : ""}
+          aria-hidden={!active}
           fill
-          priority={index === 0}
+          priority={active && !carousel.hasAdvanced && index === 0}
           sizes="100vw"
           unoptimized={process.env.NODE_ENV === "development"}
+          onLoad={() => {
+            if (!active) return;
+            setCarousel((current) =>
+              current.previousIndex !== null &&
+              current.activeIndex === index &&
+              !current.transitionReady
+                ? { ...current, transitionReady: true }
+                : current,
+            );
+          }}
           className={`object-cover transition-opacity duration-1000 ${
-            index === imageIndex ? "opacity-100" : "opacity-0"
+            active || !carousel.transitionReady
+              ? "opacity-100"
+              : "opacity-0"
           }`}
         />
       ))}

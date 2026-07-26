@@ -1,38 +1,100 @@
 import { NextResponse } from "next/server";
-import { getChatSessions, getOrCreateChatSession } from "@/data-layer/lms/chat/getChatSessions";
+import {
+  getChatSessions,
+  getOrCreateChatSession,
+  getOrCreateMentorTeacherChatSession,
+} from "@/data-layer/lms/chat/getChatSessions";
 import { assertMentorForStudent } from "@/utils/lmsRbac";
 import { requireAuth } from "@/utils/authGuard";
+import { isCanonicalUuid } from "@/lib/lmsCommunication";
+
+function apiError(status: number, code: string, message: string) {
+  return NextResponse.json(
+    { success: false, error: { code, message } },
+    { status },
+  );
+}
 
 // GET /api/lms/chat/sessions — list sessions for the caller
 export async function GET() {
   try {
     const sessions = await getChatSessions();
-    return NextResponse.json({ sessions });
+    return NextResponse.json({ success: true, sessions });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Unauthorized";
-    return NextResponse.json({ error: msg }, { status: 401 });
+    const status = msg.includes("Unauthorized") ? 401 : 403;
+    return apiError(
+      status,
+      status === 401 ? "UNAUTHENTICATED" : "FORBIDDEN",
+      msg,
+    );
   }
 }
 
-// POST /api/lms/chat/sessions — mentor or admin creates (or retrieves) a session
-// Body: { studentId, courseId }
+// POST /api/lms/chat/sessions
+// Existing body: { studentId, courseId }
+// Course-teacher body: { conversationType: "mentor_teacher", courseId }
 export async function POST(req: Request) {
+  const body = await req.json().catch(() => null);
+  if (!body || typeof body !== "object") {
+    return apiError(400, "INVALID_PAYLOAD", "بدنه درخواست نامعتبر است.");
+  }
+
   try {
-    const { studentId, courseId } = await req.json();
-    if (!studentId || !courseId) {
-      return NextResponse.json({ error: "studentId and courseId required" }, { status: 400 });
+    const session = await requireAuth();
+    const conversationType =
+      body.conversationType === "mentor_teacher"
+        ? "mentor_teacher"
+        : "mentor_student";
+
+    if (!isCanonicalUuid(body.courseId)) {
+      return apiError(400, "INVALID_COURSE_ID", "شناسه دوره نامعتبر است.");
     }
 
-    const session = await requireAuth();
-    const mentorId = session.user_id;
+    if (conversationType === "mentor_teacher") {
+      if (session.role !== "mentor") {
+        return apiError(
+          403,
+          "FORBIDDEN",
+          "فقط منتور مرتبط با دوره می‌تواند گفتگو را آغاز کند.",
+        );
+      }
+      const sessionId = await getOrCreateMentorTeacherChatSession(
+        body.courseId,
+      );
+      return NextResponse.json({ success: true, sessionId });
+    }
 
-    // Ensure caller is assigned mentor or admin
-    await assertMentorForStudent(studentId, courseId);
+    if (!isCanonicalUuid(body.studentId)) {
+      return apiError(400, "INVALID_STUDENT_ID", "شناسه دانشجو نامعتبر است.");
+    }
 
-    const sessionId = await getOrCreateChatSession(mentorId, studentId, courseId);
-    return NextResponse.json({ sessionId });
+    await assertMentorForStudent(body.studentId, body.courseId);
+    const sessionId = await getOrCreateChatSession(
+      session.user_id,
+      body.studentId,
+      body.courseId,
+    );
+    return NextResponse.json({ success: true, sessionId });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Forbidden";
-    return NextResponse.json({ error: msg }, { status: 403 });
+    const status = msg.includes("Unauthorized")
+      ? 401
+      : msg.includes("Invalid")
+        ? 400
+        : msg.includes("not found")
+          ? 404
+          : 403;
+    return apiError(
+      status,
+      status === 401
+        ? "UNAUTHENTICATED"
+        : status === 400
+          ? "INVALID_REQUEST"
+          : status === 404
+            ? "NOT_FOUND"
+            : "FORBIDDEN",
+      msg,
+    );
   }
 }

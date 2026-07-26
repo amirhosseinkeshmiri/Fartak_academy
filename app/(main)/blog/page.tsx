@@ -25,7 +25,12 @@ async function page() {
               className="bg-white dark:bg-slate-950 rounded-lg shadow hover:shadow-xl transition overflow-hidden"
             >
               <div className="relative w-full h-48">
-                <BlogImage src={post.image} alt={post.title} className="object-cover" />
+                <BlogImage
+                  src={post.image}
+                  alt={post.title}
+                  className="object-cover"
+                  sizes="(max-width: 639px) calc(100vw - 2rem), (max-width: 767px) 608px, (max-width: 1023px) 352px, (max-width: 1279px) 309px, (max-width: 1535px) 395px, 480px"
+                />
               </div>
               <div className="p-6">
                 <span className="text-sm text-blue-600 font-medium">{post.category}</span>

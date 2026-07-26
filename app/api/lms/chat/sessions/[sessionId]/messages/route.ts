@@ -3,6 +3,14 @@ import { getChatMessages } from "@/data-layer/lms/chat/getChatMessages";
 import { sendChatMessage } from "@/data-layer/lms/chat/sendChatMessage";
 import { markChatRead } from "@/data-layer/lms/chat/markChatRead";
 import { assertChatAccess } from "@/utils/lmsRbac";
+import { isCanonicalUuid } from "@/lib/lmsCommunication";
+
+function apiError(status: number, code: string, message: string) {
+  return NextResponse.json(
+    { success: false, error: { code, message } },
+    { status },
+  );
+}
 
 // GET /api/lms/chat/sessions/[sessionId]/messages
 // Query params: since=<ISO timestamp> (optional, for polling new messages only)
@@ -12,10 +20,16 @@ export async function GET(
 ) {
   try {
     const { sessionId } = await params;
+    if (!isCanonicalUuid(sessionId)) {
+      return apiError(400, "INVALID_SESSION_ID", "شناسه گفتگو نامعتبر است.");
+    }
     const { session } = await assertChatAccess(sessionId);
 
     const url = new URL(req.url);
     const since = url.searchParams.get("since") ?? undefined;
+    if (since && Number.isNaN(Date.parse(since))) {
+      return apiError(400, "INVALID_SINCE", "زمان دریافت پیام نامعتبر است.");
+    }
     const initial = !since;
 
     const messages = await getChatMessages(sessionId, { since });
@@ -25,11 +39,23 @@ export async function GET(
       await markChatRead(sessionId, session.user_id);
     }
 
-    return NextResponse.json({ messages });
+    return NextResponse.json({ success: true, messages });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Forbidden";
-    const status = msg.includes("Not found") ? 404 : 403;
-    return NextResponse.json({ error: msg }, { status });
+    const status = msg.includes("Unauthorized")
+      ? 401
+      : msg.includes("not found")
+        ? 404
+        : 403;
+    return apiError(
+      status,
+      status === 401
+        ? "UNAUTHENTICATED"
+        : status === 404
+          ? "NOT_FOUND"
+          : "FORBIDDEN",
+      msg,
+    );
   }
 }
 
@@ -41,31 +67,57 @@ export async function POST(
 ) {
   try {
     const { sessionId } = await params;
+    if (!isCanonicalUuid(sessionId)) {
+      return apiError(400, "INVALID_SESSION_ID", "شناسه گفتگو نامعتبر است.");
+    }
     const { session } = await assertChatAccess(sessionId);
 
-    const body = await req.json();
-    const content  = (body.content  as string | null) ?? null;
-    const fileUrl  = (body.fileUrl  as string | null) ?? null;
-    const fileName = (body.fileName as string | null) ?? null;
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return apiError(400, "INVALID_PAYLOAD", "بدنه درخواست نامعتبر است.");
+    }
+    const content = typeof body.content === "string" ? body.content.trim() : null;
+    const fileUrl = typeof body.fileUrl === "string" ? body.fileUrl : null;
+    const fileName = typeof body.fileName === "string" ? body.fileName : null;
 
-    if (!content?.trim() && !fileUrl) {
-      return NextResponse.json({ error: "Message must have content or a file" }, { status: 400 });
+    if (!content && !fileUrl) {
+      return apiError(
+        400,
+        "MESSAGE_REQUIRED",
+        "پیام باید متن یا فایل داشته باشد.",
+      );
+    }
+    if (content && content.length > 10_000) {
+      return apiError(400, "MESSAGE_TOO_LONG", "متن پیام بیش از حد طولانی است.");
     }
     if (fileUrl && !fileUrl.startsWith(`/api/lms/chat/sessions/${sessionId}/files/`)) {
-      return NextResponse.json({ error: "Invalid file URL" }, { status: 400 });
+      return apiError(400, "INVALID_FILE_URL", "آدرس فایل نامعتبر است.");
     }
 
     const messageId = await sendChatMessage(
       sessionId,
       session.user_id,
-      content?.trim() || null,
+      content,
       fileUrl,
       fileName
     );
 
-    return NextResponse.json({ messageId });
+    return NextResponse.json({ success: true, messageId });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Forbidden";
-    return NextResponse.json({ error: msg }, { status: 403 });
+    const status = msg.includes("Unauthorized")
+      ? 401
+      : msg.includes("not found")
+        ? 404
+        : 403;
+    return apiError(
+      status,
+      status === 401
+        ? "UNAUTHENTICATED"
+        : status === 404
+          ? "NOT_FOUND"
+          : "FORBIDDEN",
+      msg,
+    );
   }
 }

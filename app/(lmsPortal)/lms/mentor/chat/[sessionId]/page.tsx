@@ -20,13 +20,31 @@ export default async function MentorChatPage({
   const authSession = await getSession();
   if (!authSession) redirect("/login");
 
-  let chatMeta: { mentorId: string; studentId: string; courseId: string };
+  let chatMeta: {
+    mentorId: string;
+    studentId: string | null;
+    teacherId: string | null;
+    courseId: string;
+    conversationType: "mentor_student" | "mentor_teacher";
+  };
   try {
     const r = await assertChatAccess(sessionId);
-    chatMeta = { mentorId: r.mentorId, studentId: r.studentId, courseId: r.courseId };
+    chatMeta = {
+      mentorId: r.mentorId,
+      studentId: r.studentId,
+      teacherId: r.teacherId,
+      courseId: r.courseId,
+      conversationType: r.conversationType,
+    };
   } catch {
     notFound();
   }
+
+  const otherUserId =
+    chatMeta.conversationType === "mentor_teacher"
+      ? chatMeta.teacherId
+      : chatMeta.studentId;
+  if (!otherUserId) notFound();
 
   const [messages, course, otherUser] = await Promise.all([
     getChatMessages(sessionId),
@@ -35,19 +53,21 @@ export default async function MentorChatPage({
       `SELECT u.phone, ui.first_name, ui.last_name
          FROM users u LEFT JOIN users_info ui ON ui.user_id = u.id
         WHERE u.id = $1`,
-      [chatMeta.studentId]
+      [otherUserId]
     ),
   ]);
 
   // Mark incoming messages as read
   await markChatRead(sessionId, authSession.user_id);
 
-  const student = otherUser.rows[0];
-  const studentName = student
-    ? (student.first_name || student.last_name
-        ? `${student.first_name ?? ""} ${student.last_name ?? ""}`.trim()
-        : student.phone)
-    : "دانشجو";
+  const other = otherUser.rows[0];
+  const otherName = other
+    ? (other.first_name || other.last_name
+        ? `${other.first_name ?? ""} ${other.last_name ?? ""}`.trim()
+        : other.phone)
+    : chatMeta.conversationType === "mentor_teacher"
+      ? "استاد"
+      : "دانشجو";
 
   const myName = authSession.role === "admin" ? "ادمین" : "منتور";
 
@@ -60,7 +80,7 @@ export default async function MentorChatPage({
             پیام‌ها
           </Link>
           <ChevronLeft className="w-4 h-4" />
-          <span className="text-foreground font-medium">{studentName}</span>
+          <span className="text-foreground font-medium">{otherName}</span>
         </div>
         <span className="text-xs text-muted-foreground">— {course.rows[0]?.title}</span>
       </div>

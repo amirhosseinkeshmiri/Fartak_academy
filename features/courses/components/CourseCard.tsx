@@ -5,7 +5,13 @@ import { ChevronLeft, Clock, Users } from "lucide-react";
 import Link from "next/link";
 import React from "react";
 
-function CourseCard({ course }: { course: courseType }) {
+function CourseCard({
+  course,
+  imageSizes,
+}: {
+  course: courseType;
+  imageSizes: string;
+}) {
   return (
     <Link href={`courses/${course.href}`}>
       <div className="rounded-t-3xl shadow-lg hover:shadow-2xl overflow-hidden">
@@ -14,6 +20,7 @@ function CourseCard({ course }: { course: courseType }) {
             src={course.image}
             alt={course.title}
             className="object-cover object-top-left"
+            sizes={imageSizes}
           />
         </div>
         <div className="p-4 sm:p-6 flex flex-col gap-4">

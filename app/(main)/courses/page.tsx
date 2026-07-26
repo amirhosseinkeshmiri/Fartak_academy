@@ -6,6 +6,13 @@ import { getCourses } from "@/data-layer/course/getCourses";
 
 export const dynamic = "force-dynamic";
 
+const CATALOG_IMAGE_SIZES =
+  "(max-width: 639px) calc(100vw - 2rem), " +
+  "(max-width: 767px) 608px, " +
+  "(max-width: 1023px) 356px, " +
+  "(max-width: 1279px) 230px, " +
+  "(max-width: 1535px) 294px, 358px";
+
 export const metadata: Metadata = {
   title: "فرتاک - دوره‌های آموزشی برتر",
   description:
@@ -35,7 +42,11 @@ async function Page() {
         <div className="flex-1 lg:order-1">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {courses.map((course: courseType, index: number) => (
-              <CourseCard key={index} course={course} />
+              <CourseCard
+                key={index}
+                course={course}
+                imageSizes={CATALOG_IMAGE_SIZES}
+              />
             ))}
           </div>
         </div>

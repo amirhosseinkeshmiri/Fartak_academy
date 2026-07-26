@@ -31,7 +31,13 @@ async function page({ params }: { params: Promise<{ href: string }> }) {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 border-2 dark:border-gray-500 rounded-xl shadow-lg py-6 lg:py-10 px-4 lg:px-6">
           <div className="lg:col-span-1">
             <div className="relative aspect-square overflow-hidden rounded-xl">
-              <CourseImage src={course.image} alt={course.title + " تصویر"} className="object-cover" priority />
+              <CourseImage
+                src={course.image}
+                alt={course.title + " تصویر"}
+                className="object-cover"
+                priority
+                sizes="(max-width: 639px) calc(100vw - 7.25rem), (max-width: 767px) calc(100vw - 10.25rem), (max-width: 1023px) calc(100vw - 23.25rem), calc((100vw - 29.25rem) / 3)"
+              />
             </div>
           </div>
 

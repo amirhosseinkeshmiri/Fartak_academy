@@ -29,6 +29,26 @@ export function ChatInterface({
     initialMessages.at(-1)?.created_at ?? null
   );
 
+  function responseError(body: unknown, fallback: string): string {
+    if (
+      typeof body === "object" &&
+      body !== null &&
+      "error" in body
+    ) {
+      const apiError = body.error;
+      if (typeof apiError === "string") return apiError;
+      if (
+        typeof apiError === "object" &&
+        apiError !== null &&
+        "message" in apiError &&
+        typeof apiError.message === "string"
+      ) {
+        return apiError.message;
+      }
+    }
+    return fallback;
+  }
+
   const scrollToBottom = useCallback(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, []);
@@ -68,7 +88,10 @@ export function ChatInterface({
         const fd = new FormData();
         fd.append("file", fileUpload);
         const up = await fetch(`/api/lms/chat/sessions/${sessionId}/files`, { method: "POST", body: fd });
-        if (!up.ok) { const j = await up.json(); throw new Error(j.error ?? "خطا در آپلود فایل"); }
+        if (!up.ok) {
+          const j: unknown = await up.json();
+          throw new Error(responseError(j, "خطا در آپلود فایل"));
+        }
         const j: { url: string; fileName: string } = await up.json();
         fileUrl  = j.url;
         fileName = j.fileName;
@@ -80,7 +103,10 @@ export function ChatInterface({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      if (!r.ok) { const j = await r.json(); throw new Error(j.error ?? "خطا در ارسال"); }
+      if (!r.ok) {
+        const j: unknown = await r.json();
+        throw new Error(responseError(j, "خطا در ارسال"));
+      }
 
       // Optimistic add
       const optimistic: ChatMessage = {
