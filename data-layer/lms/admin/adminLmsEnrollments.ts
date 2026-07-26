@@ -58,6 +58,7 @@ export async function adminEnrollUser(phone: string, courseId: string): Promise<
       [userRow.rows[0].id, courseId]
     );
     revalidatePath("/admin/lms/enrollments");
+    revalidatePath("/admin/lms/assignments/mentor");
     return {};
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Unknown error" };

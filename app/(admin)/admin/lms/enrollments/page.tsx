@@ -59,6 +59,7 @@ export default async function AdminLmsEnrollmentsPage({
           <select
             name="courseId"
             required
+            defaultValue={courseId ?? ""}
             className="border rounded-lg px-3 py-2 bg-background text-sm"
           >
             <option value="">انتخاب دوره...</option>

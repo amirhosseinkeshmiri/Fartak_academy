@@ -1,6 +1,12 @@
 ﻿import { assignMentorToStudent } from "@/data-layer/lms/assignments/assignMentorToStudent";
 import { requireAdmin } from "@/utils/authGuard";
 import { db } from "@/utils/db";
+import {
+  MentorAssignmentForm,
+  type MentorCourseOption,
+  type MentorStudentOption,
+  type MentorUserOption,
+} from "@/features/lms/admin/assignments/MentorAssignmentForm";
 import type { Metadata } from "next";
 import { revalidatePath } from "next/cache";
 
@@ -20,28 +26,6 @@ type AssignmentRow = {
   student_last_name: string | null;
   course_title: string;
   assigned_at: string;
-};
-
-type UserOption = {
-  id: string;
-  phone: string;
-  role: string;
-  first_name: string | null;
-  last_name: string | null;
-};
-
-type StudentOption = {
-  user_id: string;
-  course_id: string;
-  phone: string;
-  first_name: string | null;
-  last_name: string | null;
-  course_title: string;
-};
-
-type CourseOption = {
-  id: string;
-  title: string;
 };
 
 function displayName(first: string | null, last: string | null, phone: string): string {
@@ -84,7 +68,7 @@ export default async function MentorAssignmentsPage() {
         WHERE lc.program_key = 'tavana'
         ORDER BY lc.title, msa.assigned_at DESC`,
     ),
-    db.query<UserOption>(
+    db.query<MentorUserOption>(
       `SELECT u.id, u.phone, u.role, ui.first_name, ui.last_name
          FROM users u
     LEFT JOIN users_info ui ON ui.user_id = u.id
@@ -93,7 +77,7 @@ export default async function MentorAssignmentsPage() {
                  ui.first_name ASC NULLS LAST,
                  u.phone ASC`,
     ),
-    db.query<StudentOption>(
+    db.query<MentorStudentOption>(
       `SELECT e.user_id, e.course_id, u.phone, ui.first_name, ui.last_name, lc.title AS course_title
          FROM lms_enrollments e
          JOIN lms_courses lc ON lc.id = e.course_id
@@ -103,7 +87,7 @@ export default async function MentorAssignmentsPage() {
           AND lc.status = 'published'
         ORDER BY lc.title, ui.first_name ASC NULLS LAST, u.phone ASC`,
     ),
-    db.query<CourseOption>(
+    db.query<MentorCourseOption>(
       `SELECT id, title
          FROM lms_courses
         WHERE program_key = 'tavana'
@@ -133,54 +117,12 @@ export default async function MentorAssignmentsPage() {
         </p>
       </div>
 
-      <form action={assignMentorAction} className="rounded-md border bg-background p-5">
-        <div className="mb-4">
-          <h2 className="text-lg font-semibold">تخصیص یا تغییر منتور</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            کاربر انتخاب شده در صورت نیاز به نقش منتور ارتقا داده می شود. دانشجو باید قبلا در دوره توانا ثبت نام شده باشد.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <label className="flex flex-col gap-2 text-sm font-medium">
-            منتور
-            <select name="mentorId" required className="h-11 rounded-md border bg-background px-3">
-              <option value="">انتخاب منتور</option>
-              {users.map((user) => (
-                <option key={user.id} value={user.id}>
-                  {displayName(user.first_name, user.last_name, user.phone)} - {user.role === "mentor" ? "منتور" : "کاربر"}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="flex flex-col gap-2 text-sm font-medium">
-            دانشجوی توانا
-            <select name="studentId" required className="h-11 rounded-md border bg-background px-3">
-              <option value="">انتخاب دانشجو</option>
-              {students.map((student) => (
-                <option key={`${student.user_id}-${student.course_id}`} value={student.user_id}>
-                  {displayName(student.first_name, student.last_name, student.phone)} - {student.course_title}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="flex flex-col gap-2 text-sm font-medium">
-            دوره توانا
-            <select name="courseId" required className="h-11 rounded-md border bg-background px-3">
-              <option value="">انتخاب دوره</option>
-              {courses.map((course) => (
-                <option key={course.id} value={course.id}>{course.title}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <button type="submit" className="mt-5 h-11 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90">
-          ثبت تخصیص
-        </button>
-      </form>
+      <MentorAssignmentForm
+        action={assignMentorAction}
+        users={users}
+        students={students}
+        courses={courses}
+      />
 
       <section className="rounded-md border">
         <div className="border-b px-5 py-4">

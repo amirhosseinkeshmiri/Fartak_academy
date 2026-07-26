@@ -16,6 +16,16 @@ export async function assignMentorToStudent(
 ): Promise<AssignMentorResult> {
   const session = await requireAdmin();
 
+  // Reject an invalid student/course pair before changing the selected
+  // account's role.
+  const enrollCheck = await db.query(
+    `SELECT 1 FROM lms_enrollments WHERE user_id = $1 AND course_id = $2 LIMIT 1`,
+    [studentId, courseId]
+  );
+  if (enrollCheck.rowCount === 0) {
+    return { error: "Student is not enrolled in this course", status: 400 };
+  }
+
   // Verify the selected account exists, then promote it to mentor when needed.
   // The platform has a single role column, so admin accounts are left unchanged.
   const mentorCheck = await db.query<{ role: string }>(
@@ -28,15 +38,6 @@ export async function assignMentorToStudent(
   }
   if (mentorRole !== "mentor" && mentorRole !== "admin") {
     await db.query(`UPDATE users SET role = 'mentor' WHERE id = $1`, [mentorId]);
-  }
-
-  // Verify student is enrolled in the LMS course.
-  const enrollCheck = await db.query(
-    `SELECT 1 FROM lms_enrollments WHERE user_id = $1 AND course_id = $2 LIMIT 1`,
-    [studentId, courseId]
-  );
-  if (enrollCheck.rowCount === 0) {
-    return { error: "Student is not enrolled in this course", status: 400 };
   }
 
   try {
