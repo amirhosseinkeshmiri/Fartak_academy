@@ -1,4 +1,4 @@
-import { getAllEnrollmentsReport } from "@/data-layer/admin/getEnrollmentReport";
+import { getEnrollmentsReportPage } from "@/data-layer/admin/getEnrollmentReport";
 import { Button } from "@/components/ui/button";
 import { toShamsi } from "@/helper/toShamsi";
 import type { Metadata } from "next";
@@ -8,19 +8,28 @@ import {
   AdminPageHeader,
   AdminTableContainer,
 } from "@/features/admin/ui/AdminPage";
+import { AdminPagination } from "@/features/admin/ui/AdminPagination";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "فرتاک ادمین | گزارش ثبت‌نام‌ها" };
 
-export default async function EnrollmentsPage() {
-  const rows = await getAllEnrollmentsReport();
+export default async function EnrollmentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page } = await searchParams;
+  const result = await getEnrollmentsReportPage(page);
+  const rows = result.items;
+  const isMissingPage =
+    result.total > 0 && result.page > result.totalPages;
 
   return (
     <AdminPage>
       <AdminPageHeader
         breadcrumbs={[{ label: "ثبت‌نام‌ها" }, { label: "خریدها" }]}
         title="خریدهای دوره"
-        description={`${rows.length.toLocaleString("fa-IR")} ثبت‌نام حاصل از خرید یا ثبت‌نام دستی دوره‌های فروش`}
+        description={`${result.total.toLocaleString("fa-IR")} ثبت‌نام حاصل از خرید یا ثبت‌نام دستی دوره‌های فروش`}
         actions={
         <a href="/api/admin/export/enrollments" download>
           <Button size="sm">
@@ -52,9 +61,25 @@ export default async function EnrollmentsPage() {
           </tbody>
         </table>
         {rows.length === 0 && (
-          <AdminEmptyState title="هیچ خریدی یافت نشد" />
+          <AdminEmptyState
+            title={
+              isMissingPage
+                ? "این صفحه از خریدها وجود ندارد"
+                : "هیچ خریدی یافت نشد"
+            }
+            description={
+              isMissingPage
+                ? "با دکمه قبلی به آخرین صفحه موجود برگردید."
+                : undefined
+            }
+          />
         )}
       </AdminTableContainer>
+      <AdminPagination
+        page={result.page}
+        totalPages={result.totalPages}
+        pathname="/admin/enrollments"
+      />
     </AdminPage>
   );
 }

@@ -7,6 +7,10 @@ import {
   adminRemoveCourseTeacher,
 } from "@/data-layer/lms/assignments/courseTeacherAssignments";
 import { isCanonicalUuid } from "@/lib/lmsCommunication";
+import {
+  hasOnlyObjectKeys,
+  isTrustedSameOriginMutation,
+} from "@/lib/adminRequestSecurity";
 
 function errorResponse(
   status: number,
@@ -40,7 +44,10 @@ export async function GET(req: NextRequest) {
       return errorResponse(400, "INVALID_SEARCH", "عبارت جستجو نامعتبر است.");
     }
     const candidates = await adminGetCourseTeacherCandidates(search);
-    return NextResponse.json({ success: true, candidates });
+    return NextResponse.json(
+      { success: true, candidates },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
   }
 
   const courseId = req.nextUrl.searchParams.get("courseId");
@@ -49,16 +56,22 @@ export async function GET(req: NextRequest) {
   }
 
   const assignment = await adminGetCourseTeacher(courseId);
-  return NextResponse.json({ success: true, assignment });
+  return NextResponse.json(
+    { success: true, assignment },
+    { headers: { "Cache-Control": "private, no-store" } },
+  );
 }
 
 export async function POST(req: NextRequest) {
   const authError = await authorizeAdmin();
   if (authError) return authError;
+  if (!isTrustedSameOriginMutation(req)) {
+    return errorResponse(403, "UNTRUSTED_ORIGIN", "مبدأ درخواست معتبر نیست.");
+  }
 
   const body = await req.json().catch(() => null);
   if (
-    !body ||
+    !hasOnlyObjectKeys(body, ["courseId", "teacherId"]) ||
     !isCanonicalUuid(body.courseId) ||
     !isCanonicalUuid(body.teacherId)
   ) {
@@ -79,6 +92,9 @@ export async function POST(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const authError = await authorizeAdmin();
   if (authError) return authError;
+  if (!isTrustedSameOriginMutation(req)) {
+    return errorResponse(403, "UNTRUSTED_ORIGIN", "مبدأ درخواست معتبر نیست.");
+  }
 
   const courseId = req.nextUrl.searchParams.get("courseId");
   if (!isCanonicalUuid(courseId)) {

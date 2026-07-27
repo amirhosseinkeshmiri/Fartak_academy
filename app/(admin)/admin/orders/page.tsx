@@ -10,6 +10,7 @@ import {
   AdminStatusBadge,
   AdminTableContainer,
 } from "@/features/admin/ui/AdminPage";
+import { AdminPagination } from "@/features/admin/ui/AdminPagination";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "فرتاک ادمین | سفارشات" };
@@ -17,14 +18,13 @@ export const metadata: Metadata = { title: "فرتاک ادمین | سفارشا
 export default async function OrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; page?: string }>;
 }) {
-  const { status } = await searchParams;
-  const orders = await getAllOrders(status);
-
-  const totalRevenue = orders
-    .filter((o) => o.status === "completed")
-    .reduce((sum, o) => sum + Number(o.pay ?? 0), 0);
+  const { status, page } = await searchParams;
+  const result = await getAllOrders(status, page);
+  const orders = result.items;
+  const isMissingPage =
+    result.total > 0 && result.page > result.totalPages;
 
   return (
     <AdminPage>
@@ -33,11 +33,11 @@ export default async function OrdersPage({
         title="سفارش‌ها"
         description="پیگیری سفارش‌های پرداخت‌شده و در انتظار"
         actions={<div className="text-sm text-muted-foreground">
-          درآمد کل: <span className="font-bold text-green-600">{totalRevenue.toLocaleString()} تومان</span>
+          درآمد کل: <span className="font-bold text-green-600">{result.totalRevenue.toLocaleString()} تومان</span>
         </div>}
       />
 
-      <AdminFilterBar summary={`${orders.length.toLocaleString("fa-IR")} سفارش`}>
+      <AdminFilterBar summary={`${result.total.toLocaleString("fa-IR")} سفارش`}>
         {[
           { href: "/admin/orders", label: "همه", active: !status },
           {
@@ -104,11 +104,25 @@ export default async function OrdersPage({
         </table>
         {orders.length === 0 && (
           <AdminEmptyState
-            title="سفارشی در این وضعیت وجود ندارد"
-            description="فیلتر دیگری را انتخاب کنید یا پس از ثبت سفارش‌های جدید دوباره این بخش را بررسی کنید."
+            title={
+              isMissingPage
+                ? "این صفحه از سفارش‌ها وجود ندارد"
+                : "سفارشی در این وضعیت وجود ندارد"
+            }
+            description={
+              isMissingPage
+                ? "با دکمه قبلی به آخرین صفحه موجود برگردید."
+                : "فیلتر دیگری را انتخاب کنید یا پس از ثبت سفارش‌های جدید دوباره این بخش را بررسی کنید."
+            }
           />
         )}
       </AdminTableContainer>
+      <AdminPagination
+        page={result.page}
+        totalPages={result.totalPages}
+        pathname="/admin/orders"
+        query={{ status }}
+      />
     </AdminPage>
   );
 }

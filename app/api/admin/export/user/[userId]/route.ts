@@ -3,6 +3,8 @@ import { requireAdmin } from "@/utils/authGuard";
 import { getUserEnrollmentReport } from "@/data-layer/admin/getEnrollmentReport";
 import { toShamsi } from "@/helper/toShamsi";
 import * as XLSX from "xlsx";
+import { isCanonicalUuid } from "@/lib/lmsCommunication";
+import { neutralizeSpreadsheetCell } from "@/lib/spreadsheetSecurity";
 
 export async function GET(
   _req: Request,
@@ -15,6 +17,9 @@ export async function GET(
   }
 
   const { userId } = await params;
+  if (!isCanonicalUuid(userId)) {
+    return NextResponse.json({ error: "شناسه کاربر معتبر نیست." }, { status: 400 });
+  }
   const report = await getUserEnrollmentReport(userId);
 
   if (!report) {
@@ -41,7 +46,7 @@ export async function GET(
     e.course_price,
     e.amount_paid_tomans ?? "رایگان",
     toShamsi(e.enrolled_at),
-  ]);
+  ].map(neutralizeSpreadsheetCell));
 
   const wsData = [header, ...dataRows];
 
@@ -69,6 +74,8 @@ export async function GET(
     headers: {
       "Content-Type": mimeType,
       "Content-Disposition": `attachment; filename="${filename}"`,
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }

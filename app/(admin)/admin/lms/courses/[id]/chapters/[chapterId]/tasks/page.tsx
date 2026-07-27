@@ -1,5 +1,4 @@
 import { getTasksForChapter } from "@/data-layer/lms/tasks/getTasksForChapter";
-import { getSubmissionsForTask } from "@/data-layer/lms/tasks/getSubmissions";
 import { db } from "@/utils/db";
 import { Button } from "@/components/ui/button";
 import { DeleteTaskButton } from "@/features/lms/tasks/DeleteTaskButton";
@@ -18,26 +17,18 @@ export default async function AdminChapterTasksPage({
 }) {
   const { id: courseId, chapterId } = await params;
 
-  const chapterRow = await db.query(
-    `SELECT ch.id, ch.title, lc.title AS course_title
-       FROM lms_chapters ch
-       JOIN lms_courses  lc ON lc.id = ch.course_id
-      WHERE ch.id = $1 AND ch.course_id = $2`,
-    [chapterId, courseId]
-  );
+  const [chapterRow, tasks] = await Promise.all([
+    db.query(
+      `SELECT ch.id, ch.title, lc.title AS course_title
+         FROM lms_chapters ch
+         JOIN lms_courses  lc ON lc.id = ch.course_id
+        WHERE ch.id = $1 AND ch.course_id = $2`,
+      [chapterId, courseId]
+    ),
+    getTasksForChapter(chapterId),
+  ]);
   const chapter = chapterRow.rows[0];
   if (!chapter) notFound();
-
-  const tasks = await getTasksForChapter(chapterId);
-
-  // For each task load submission count
-  const counts = await Promise.all(
-    tasks.map(async (t) => {
-      const subs = await getSubmissionsForTask(t.id);
-      return { taskId: t.id, count: subs.length };
-    })
-  );
-  const countMap = Object.fromEntries(counts.map((c) => [c.taskId, c.count]));
 
   return (
     <div className="flex flex-col gap-6">
@@ -70,12 +61,12 @@ export default async function AdminChapterTasksPage({
                   </p>
                 )}
                 <p className="text-xs text-muted-foreground">
-                  {countMap[t.id] ?? 0} پاسخ — نمره کامل: {t.max_score}
+                  {t.submission_count} پاسخ — نمره کامل: {t.max_score}
                 </p>
               </div>
               <div className="flex gap-2 shrink-0">
                 <Link href={`/admin/lms/courses/${courseId}/chapters/${chapterId}/tasks/${t.id}/submissions`}>
-                  <Button size="sm" variant="outline">پاسخ‌ها ({countMap[t.id] ?? 0})</Button>
+                  <Button size="sm" variant="outline">پاسخ‌ها ({t.submission_count})</Button>
                 </Link>
                 <Link href={`/admin/lms/courses/${courseId}/chapters/${chapterId}/tasks/${t.id}/edit`}>
                   <Button size="sm" variant="outline">

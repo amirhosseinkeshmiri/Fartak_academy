@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/utils/authGuard";
 import { db } from "@/utils/db";
 import { assignMentorToStudent } from "@/data-layer/lms/assignments/assignMentorToStudent";
+import { isCanonicalUuid } from "@/lib/lmsCommunication";
+import {
+  hasOnlyObjectKeys,
+  isTrustedSameOriginMutation,
+} from "@/lib/adminRequestSecurity";
 
 // GET /api/lms/admin/assignments/mentor?courseId=<uuid>
 export async function GET(req: NextRequest) {
@@ -12,6 +17,12 @@ export async function GET(req: NextRequest) {
   }
 
   const courseId = req.nextUrl.searchParams.get("courseId");
+  if (courseId && !isCanonicalUuid(courseId)) {
+    return NextResponse.json(
+      { success: false, message: "شناسه دوره معتبر نیست.", code: "VALIDATION_ERROR" },
+      { status: 400, headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
   let courseFilter = "";
   const params: string[] = [];
 
@@ -42,7 +53,10 @@ export async function GET(req: NextRequest) {
       params
     );
 
-    return NextResponse.json({ assignments: result.rows, status: 200 });
+    return NextResponse.json(
+      { assignments: result.rows, status: 200 },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
   } catch (error) {
     console.error(
       "admin_mentor_assignments_read_failed",
@@ -68,9 +82,20 @@ export async function POST(req: NextRequest) {
   } catch {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!isTrustedSameOriginMutation(req)) {
+    return NextResponse.json(
+      { success: false, message: "مبدأ درخواست معتبر نیست.", code: "FORBIDDEN" },
+      { status: 403 },
+    );
+  }
 
   const body = await req.json().catch(() => null);
-  if (!body?.mentorId || !body?.studentId || !body?.courseId) {
+  if (
+    !hasOnlyObjectKeys(body, ["mentorId", "studentId", "courseId"]) ||
+    !isCanonicalUuid(body.mentorId) ||
+    !isCanonicalUuid(body.studentId) ||
+    !isCanonicalUuid(body.courseId)
+  ) {
     return NextResponse.json(
       {
         success: false,

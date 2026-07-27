@@ -11,12 +11,21 @@ import {
   AdminStatusBadge,
   AdminTableContainer,
 } from "@/features/admin/ui/AdminPage";
+import { AdminPagination } from "@/features/admin/ui/AdminPagination";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "فرتاک ادمین | مقالات" };
 
-export default async function AdminBlogPage() {
-  const posts = await adminGetAllPosts();
+export default async function AdminBlogPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page } = await searchParams;
+  const result = await adminGetAllPosts(page);
+  const posts = result.items;
+  const isMissingPage =
+    result.total > 0 && result.page > result.totalPages;
 
   return (
     <AdminPage>
@@ -57,7 +66,7 @@ export default async function AdminBlogPage() {
                 <td className="p-3">
                   <div className="flex gap-2">
                     <Button asChild size="sm" variant="outline">
-                      <Link href={`/blog/${post.id}`} target="_blank">مشاهده</Link>
+                      <Link href={`/blog/${post.id}`} target="_blank" rel="noopener noreferrer">مشاهده</Link>
                     </Button>
                     <Button asChild size="sm" variant="outline">
                       <Link href={`/admin/blog/${post.id}/edit`}>ویرایش</Link>
@@ -71,16 +80,29 @@ export default async function AdminBlogPage() {
         </table>
         {posts.length === 0 && (
           <AdminEmptyState
-            title="هنوز نوشته‌ای ایجاد نشده است"
-            description="نخستین نوشته وبلاگ را ایجاد و برای انتشار آماده کنید."
-            action={
+            title={
+              isMissingPage
+                ? "این صفحه از نوشته‌ها وجود ندارد"
+                : "هنوز نوشته‌ای ایجاد نشده است"
+            }
+            description={
+              isMissingPage
+                ? "با دکمه قبلی به آخرین صفحه موجود برگردید."
+                : "نخستین نوشته وبلاگ را ایجاد و برای انتشار آماده کنید."
+            }
+            action={!isMissingPage ? (
               <Button asChild>
                 <Link href="/admin/blog/new">ایجاد نوشته</Link>
               </Button>
-            }
+            ) : undefined}
           />
         )}
       </AdminTableContainer>
+      <AdminPagination
+        page={result.page}
+        totalPages={result.totalPages}
+        pathname="/admin/blog"
+      />
     </AdminPage>
   );
 }

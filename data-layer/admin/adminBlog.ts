@@ -7,6 +7,11 @@ import {
   validateRequiredText,
   type AdminMutationResult,
 } from "@/lib/adminMutation";
+import {
+  parseAdminPagination,
+  toAdminPaginatedResult,
+  type AdminPaginatedResult,
+} from "@/lib/adminPagination";
 
 export type AdminBlogPost = {
   id: number;
@@ -39,16 +44,30 @@ function nullify(value: string | null | undefined): string | null {
 // ---------------------------------------------------------------------------
 // Posts
 // ---------------------------------------------------------------------------
-export async function adminGetAllPosts(): Promise<AdminBlogPost[]> {
+export async function adminGetAllPosts(
+  page?: string | number,
+): Promise<AdminPaginatedResult<Omit<AdminBlogPost, "content">>> {
   await requireAdmin();
-  const result = await db.query(
-    `
-    SELECT id, title, excerpt, content, category, image, status, created_at
-    FROM blog_posts
-    ORDER BY created_at DESC
-    `
+  const pagination = parseAdminPagination(page);
+  const [rowsResult, countResult] = await Promise.all([
+    db.query<Omit<AdminBlogPost, "content">>(
+      `
+      SELECT id, title, excerpt, category, image, status, created_at
+      FROM blog_posts
+      ORDER BY created_at DESC, id DESC
+      LIMIT $1 OFFSET $2
+      `,
+      [pagination.pageSize, pagination.offset],
+    ),
+    db.query<{ total: number }>(
+      `SELECT COUNT(*)::int AS total FROM blog_posts`,
+    ),
+  ]);
+  return toAdminPaginatedResult(
+    rowsResult.rows,
+    countResult.rows[0].total,
+    pagination,
   );
-  return result.rows as AdminBlogPost[];
 }
 
 export async function adminGetPostById(id: string): Promise<AdminBlogPost | null> {
@@ -247,22 +266,39 @@ export async function adminDeletePostAction(
 // ---------------------------------------------------------------------------
 // Reviews moderation
 // ---------------------------------------------------------------------------
-export async function adminGetAllReviews(status?: string): Promise<AdminBlogReview[]> {
+export async function adminGetAllReviews(
+  status?: string,
+  page?: string | number,
+): Promise<AdminPaginatedResult<AdminBlogReview>> {
   await requireAdmin();
+  const pagination = parseAdminPagination(page);
   const filter = status && status !== "all" ? `WHERE r.status = $1` : "";
-  const params = status && status !== "all" ? [status] : [];
-  const result = await db.query(
-    `
-    SELECT r.id, r.post_id, p.title AS post_title, r.name, r.rating,
-           r.comment, r.status, r.created_at
-    FROM blog_reviews r
-    JOIN blog_posts p ON p.id = r.post_id
-    ${filter}
-    ORDER BY r.created_at DESC
-    `,
-    params
+  const filterParams = status && status !== "all" ? [status] : [];
+  const limitIndex = filterParams.length + 1;
+  const offsetIndex = filterParams.length + 2;
+  const [rowsResult, countResult] = await Promise.all([
+    db.query<AdminBlogReview>(
+      `
+      SELECT r.id, r.post_id, p.title AS post_title, r.name, r.rating,
+             r.comment, r.status, r.created_at
+      FROM blog_reviews r
+      JOIN blog_posts p ON p.id = r.post_id
+      ${filter}
+      ORDER BY r.created_at DESC, r.id DESC
+      LIMIT $${limitIndex} OFFSET $${offsetIndex}
+      `,
+      [...filterParams, pagination.pageSize, pagination.offset],
+    ),
+    db.query<{ total: number }>(
+      `SELECT COUNT(*)::int AS total FROM blog_reviews r ${filter}`,
+      filterParams,
+    ),
+  ]);
+  return toAdminPaginatedResult(
+    rowsResult.rows,
+    countResult.rows[0].total,
+    pagination,
   );
-  return result.rows as AdminBlogReview[];
 }
 
 export async function adminSetReviewStatus(
@@ -271,7 +307,11 @@ export async function adminSetReviewStatus(
 ): Promise<AdminMutationResult> {
   await requireAdmin();
   const reviewId = Number(id);
-  if (!Number.isSafeInteger(reviewId) || reviewId <= 0) {
+  if (
+    !Number.isSafeInteger(reviewId) ||
+    reviewId <= 0 ||
+    !["approved", "rejected", "pending"].includes(status)
+  ) {
     return {
       success: false,
       code: "VALIDATION_ERROR",

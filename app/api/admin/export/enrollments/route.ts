@@ -3,6 +3,7 @@ import { requireAdmin } from "@/utils/authGuard";
 import { getAllEnrollmentsReport } from "@/data-layer/admin/getEnrollmentReport";
 import { toShamsi } from "@/helper/toShamsi";
 import * as XLSX from "xlsx";
+import { neutralizeSpreadsheetCell } from "@/lib/spreadsheetSecurity";
 
 export async function GET() {
   try {
@@ -33,7 +34,7 @@ export async function GET() {
     r.course_price,
     r.amount_paid_tomans ?? "رایگان",
     toShamsi(r.enrolled_at),
-  ]);
+  ].map(neutralizeSpreadsheetCell));
 
   const wsData = [header, ...dataRows];
 
@@ -61,6 +62,8 @@ export async function GET() {
     headers: {
       "Content-Type": mimeType,
       "Content-Disposition": `attachment; filename="${filename}"`,
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }

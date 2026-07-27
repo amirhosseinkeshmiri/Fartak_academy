@@ -9,6 +9,11 @@ import {
   normalizeIranianPhone,
   type AdminMutationResult,
 } from "@/lib/adminMutation";
+import {
+  parseAdminPagination,
+  toAdminPaginatedResult,
+  type AdminPaginatedResult,
+} from "@/lib/adminPagination";
 
 export type LmsEnrollmentRow = {
   id: string;
@@ -22,29 +27,48 @@ export type LmsEnrollmentRow = {
   course_slug: string;
 };
 
-export async function adminGetLmsEnrollments(courseId?: string): Promise<LmsEnrollmentRow[]> {
+export async function adminGetLmsEnrollments(
+  courseId?: string,
+  page?: string | number,
+): Promise<AdminPaginatedResult<LmsEnrollmentRow>> {
   await requireAdmin();
+  const pagination = parseAdminPagination(page);
 
-  const params: string[] = [];
+  const filterParams: string[] = [];
   let filter = "";
   if (courseId) {
-    params.push(courseId);
-    filter = `AND e.course_id = $${params.length}`;
+    filterParams.push(courseId);
+    filter = `AND e.course_id = $1`;
   }
 
-  const result = await db.query<LmsEnrollmentRow>(
-    `SELECT e.id, e.user_id, e.course_id, e.enrolled_at,
-            u.phone, ui.first_name, ui.last_name,
-            c.title AS course_title, c.slug AS course_slug
-       FROM lms_enrollments e
-       JOIN users       u  ON u.id  = e.user_id::uuid
-  LEFT JOIN users_info  ui ON ui.user_id = e.user_id::uuid
-       JOIN lms_courses c  ON c.id  = e.course_id
-      WHERE 1=1 ${filter}
-      ORDER BY e.enrolled_at DESC`,
-    params
+  const limitIndex = filterParams.length + 1;
+  const offsetIndex = filterParams.length + 2;
+  const [rowsResult, countResult] = await Promise.all([
+    db.query<LmsEnrollmentRow>(
+      `SELECT e.id, e.user_id, e.course_id, e.enrolled_at,
+              u.phone, ui.first_name, ui.last_name,
+              c.title AS course_title, c.slug AS course_slug
+         FROM lms_enrollments e
+         JOIN users       u  ON u.id  = e.user_id::uuid
+    LEFT JOIN users_info  ui ON ui.user_id = e.user_id::uuid
+         JOIN lms_courses c  ON c.id  = e.course_id
+        WHERE 1=1 ${filter}
+        ORDER BY e.enrolled_at DESC, e.id DESC
+        LIMIT $${limitIndex} OFFSET $${offsetIndex}`,
+      [...filterParams, pagination.pageSize, pagination.offset],
+    ),
+    db.query<{ total: number }>(
+      `SELECT COUNT(*)::int AS total
+         FROM lms_enrollments e
+        WHERE 1=1 ${filter}`,
+      filterParams,
+    ),
+  ]);
+  return toAdminPaginatedResult(
+    rowsResult.rows,
+    countResult.rows[0].total,
+    pagination,
   );
-  return result.rows;
 }
 
 export type EnrollmentMutationResult = AdminMutationResult<{

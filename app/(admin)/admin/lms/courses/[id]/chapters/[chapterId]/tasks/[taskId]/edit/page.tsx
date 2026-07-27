@@ -14,7 +14,11 @@ export default async function AdminEditTaskPage({
   const { id: courseId, chapterId, taskId } = await params;
 
   const task = await adminGetTaskById(taskId);
-  if (!task || task.chapter_id !== chapterId) notFound();
+  if (
+    !task ||
+    task.chapter_id !== chapterId ||
+    task.course_id !== courseId
+  ) notFound();
 
   async function updateTask(fd: FormData) {
     "use server";

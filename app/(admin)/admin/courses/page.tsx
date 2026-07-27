@@ -62,7 +62,7 @@ export default async function AdminCoursesPage() {
                       <Link href={`/admin/courses/${course.id}`}>مدیریت دوره</Link>
                     </Button>
                     <Button asChild size="sm" variant="outline">
-                      <Link href={`/courses/${course.href}`} target="_blank">مشاهده</Link>
+                      <Link href={`/courses/${course.href}`} target="_blank" rel="noopener noreferrer">مشاهده</Link>
                     </Button>
                     <Button asChild size="sm" variant="ghost">
                       <Link href={`/admin/courses/${course.id}/edit`}>ویرایش</Link>

@@ -12,6 +12,7 @@ import {
   AdminStatusBadge,
   AdminTableContainer,
 } from "@/features/admin/ui/AdminPage";
+import { AdminPagination } from "@/features/admin/ui/AdminPagination";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "فرتاک ادمین | نظرات مقالات" };
@@ -26,11 +27,14 @@ const FILTERS = [
 export default async function AdminReviewsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; page?: string }>;
 }) {
-  const { status } = await searchParams;
+  const { status, page } = await searchParams;
   const active = status ?? "pending";
-  const reviews = await adminGetAllReviews(active);
+  const result = await adminGetAllReviews(active, page);
+  const reviews = result.items;
+  const isMissingPage =
+    result.total > 0 && result.page > result.totalPages;
 
   return (
     <AdminPage>
@@ -45,7 +49,7 @@ export default async function AdminReviewsPage({
         }
       />
 
-      <AdminFilterBar summary={`${reviews.length.toLocaleString("fa-IR")} دیدگاه`}>
+      <AdminFilterBar summary={`${result.total.toLocaleString("fa-IR")} دیدگاه`}>
         {FILTERS.map((f) => (
           <Button
             key={f.key}
@@ -80,7 +84,7 @@ export default async function AdminReviewsPage({
             {reviews.map((r) => (
               <tr key={r.id} className="border-t hover:bg-muted/30 transition-colors align-top">
                 <td className="p-3">
-                  <Link href={`/blog/${r.post_id}`} target="_blank" className="text-blue-600 hover:underline">
+                  <Link href={`/blog/${r.post_id}`} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
                     {r.post_title}
                   </Link>
                 </td>
@@ -100,11 +104,25 @@ export default async function AdminReviewsPage({
         </table>
         {reviews.length === 0 && (
           <AdminEmptyState
-            title="دیدگاهی با این وضعیت وجود ندارد"
-            description="فیلتر دیگری را انتخاب کنید یا پس از دریافت دیدگاه‌های جدید دوباره این بخش را بررسی کنید."
+            title={
+              isMissingPage
+                ? "این صفحه از دیدگاه‌ها وجود ندارد"
+                : "دیدگاهی با این وضعیت وجود ندارد"
+            }
+            description={
+              isMissingPage
+                ? "با دکمه قبلی به آخرین صفحه موجود برگردید."
+                : "فیلتر دیگری را انتخاب کنید یا پس از دریافت دیدگاه‌های جدید دوباره این بخش را بررسی کنید."
+            }
           />
         )}
       </AdminTableContainer>
+      <AdminPagination
+        page={result.page}
+        totalPages={result.totalPages}
+        pathname="/admin/blog/reviews"
+        query={{ status: active }}
+      />
     </AdminPage>
   );
 }

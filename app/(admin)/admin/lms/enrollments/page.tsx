@@ -22,6 +22,7 @@ import {
   AdminTableContainer,
 } from "@/features/admin/ui/AdminPage";
 import { ConfirmMutationForm } from "@/features/admin/ui/ConfirmMutationForm";
+import { AdminPagination } from "@/features/admin/ui/AdminPagination";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "فرتاک ادمین | دسترسی آموزشی" };
@@ -29,13 +30,17 @@ export const metadata: Metadata = { title: "فرتاک ادمین | دسترسی
 export default async function AdminLmsEnrollmentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ courseId?: string }>;
+  searchParams: Promise<{ courseId?: string; page?: string }>;
 }) {
-  const { courseId } = await searchParams;
-  const [enrollments, courses] = await Promise.all([
-    adminGetLmsEnrollments(courseId),
+  const { courseId, page } = await searchParams;
+  const [enrollmentResult, courses] = await Promise.all([
+    adminGetLmsEnrollments(courseId, page),
     adminGetAllLmsCourses(),
   ]);
+  const enrollments = enrollmentResult.items;
+  const isMissingPage =
+    enrollmentResult.total > 0 &&
+    enrollmentResult.page > enrollmentResult.totalPages;
 
   async function enrollAction(
     previousState: EnrollmentAccessState,
@@ -84,7 +89,7 @@ export default async function AdminLmsEnrollmentsPage({
 
       {/* Filter bar */}
       <AdminFilterBar
-        summary={`${enrollments.length.toLocaleString("fa-IR")} دسترسی`}
+        summary={`${enrollmentResult.total.toLocaleString("fa-IR")} دسترسی`}
       >
         <CourseFilter courses={courses} currentCourseId={courseId} />
         {courseId && (
@@ -143,15 +148,27 @@ export default async function AdminLmsEnrollmentsPage({
         </table>
         {enrollments.length === 0 && (
           <AdminEmptyState
-            title="دسترسی آموزشی در این فهرست وجود ندارد"
+            title={
+              isMissingPage
+                ? "این صفحه از دسترسی‌های آموزشی وجود ندارد"
+                : "دسترسی آموزشی در این فهرست وجود ندارد"
+            }
             description={
-              courseId
+              isMissingPage
+                ? "با دکمه قبلی به آخرین صفحه موجود برگردید."
+                : courseId
                 ? "برای این دوره هنوز دانشجویی ثبت نشده است. می‌توانید از فرم بالا دسترسی اضافه کنید یا فیلتر را پاک کنید."
                 : "با فرم بالا شماره موبایل و دوره را انتخاب کنید تا نخستین دسترسی آموزشی ثبت شود."
             }
           />
         )}
       </AdminTableContainer>
+      <AdminPagination
+        page={enrollmentResult.page}
+        totalPages={enrollmentResult.totalPages}
+        pathname="/admin/lms/enrollments"
+        query={{ courseId }}
+      />
     </AdminPage>
   );
 }

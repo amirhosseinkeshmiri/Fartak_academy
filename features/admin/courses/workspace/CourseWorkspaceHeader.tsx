@@ -34,7 +34,7 @@ export function CourseWorkspaceHeader({
       actions={
         <>
           <Button asChild variant="outline">
-            <Link href={`/courses/${workspace.identity.pageAddress}`} target="_blank">
+            <Link href={`/courses/${workspace.identity.pageAddress}`} target="_blank" rel="noopener noreferrer">
               مشاهده صفحه
               <ExternalLink className="size-4" aria-hidden="true" />
             </Link>
