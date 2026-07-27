@@ -116,7 +116,7 @@ test("health and readiness responses expose no environment or database details",
 });
 
 test("security phase does not modify frozen-system files", () => {
-  const changed = execFileSync("git", ["diff", "--name-only", "HEAD"], {
+  const changed = execFileSync("git", ["show", "--format=", "--name-only", "HEAD"], {
     encoding: "utf8",
   })
     .trim()

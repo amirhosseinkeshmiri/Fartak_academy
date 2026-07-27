@@ -71,7 +71,7 @@ export function TavanaRegistrationButton({
       className={className}
     >
       {isPending ? <Loader2 className="animate-spin" /> : <ArrowLeft />}
-      {commerceCourseId ? "ثبت نام دوره" : "ثبت نام به زودی"}
+      ثبت‌نام دوره مقدماتی
     </Button>
   );
 }

@@ -2,38 +2,175 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import {
-  ArrowDown,
+  ArrowLeft,
   Award,
-  BookOpen,
+  BarChart3,
+  BookOpenCheck,
+  BriefcaseBusiness,
+  Building2,
   CalendarDays,
   CheckCircle2,
-  Clock3,
+  FileCheck2,
   GraduationCap,
-  Lightbulb,
+  Handshake,
+  MapPin,
   MessageCircle,
+  Network,
+  Phone,
   Presentation,
+  Scale,
+  Target,
+  UserRoundCheck,
   UsersRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getPublicToanaCourses } from "@/data-layer/lms/courses/getPublicToanaCourses";
 import { TavanaRegistrationButton } from "./TavanaRegistrationButton";
+import {
+  TavanaFaq,
+  TavanaSyllabus,
+  type TavanaFaqItem,
+  type TavanaLearningItem,
+} from "./TavanaInteractiveSections";
 
-const programFacts = [
-  { label: "مدت آموزش", value: "۴۵ ساعت", icon: Clock3 },
-  { label: "طول برنامه", value: "۸ هفته", icon: CalendarDays },
-  { label: "شیوه یادگیری", value: "کارگاه های عملی", icon: Presentation },
-  { label: "دستاورد", value: "گواهینامه پایان دوره", icon: Award },
+const quickFacts = [
+  {
+    label: "دستاورد دوره",
+    value: "گواهی پایان دوره",
+    icon: Award,
+  },
+  {
+    label: "نوع برگزاری",
+    value: "آنلاین و آفلاین",
+    icon: Presentation,
+  },
+  {
+    label: "طول دوره",
+    value: "۸ هفته",
+    icon: CalendarDays,
+  },
+] as const;
+
+const learningItems: TavanaLearningItem[] = [
+  {
+    title: "آشنایی با مدل‌های کسب‌وکار",
+    description:
+      "شناخت اجزای اصلی مدل کسب‌وکار و بررسی ارتباط میان ارزش پیشنهادی، مشتری، منابع و جریان درآمد.",
+    icon: BriefcaseBusiness,
+  },
+  {
+    title: "تدوین طرح کسب‌وکار",
+    description:
+      "آشنایی با ساختار یک طرح کسب‌وکار منسجم و شیوه ارائه اطلاعات کلیدی برای تحلیل و تصمیم‌گیری.",
+    icon: FileCheck2,
+  },
+  {
+    title: "آشنایی با صندوق‌های پژوهش و فناوری",
+    description:
+      "مروری بر جایگاه صندوق‌ها در زیست‌بوم نوآوری و نقش آن‌ها در ارزیابی و پشتیبانی از کسب‌وکارهای فناورانه.",
+    icon: Building2,
+  },
+  {
+    title: "آشنایی با ارزیابی تسهیلات",
+    description:
+      "شناخت مؤلفه‌های اصلی بررسی درخواست تسهیلات و تحلیل منسجم اطلاعات متقاضی.",
+    icon: BookOpenCheck,
+  },
+  {
+    title: "روش‌های تأمین مالی",
+    description:
+      "آشنایی با گزینه‌های متداول تأمین مالی و تناسب هر روش با مرحله رشد و نیاز کسب‌وکار.",
+    icon: Handshake,
+  },
+  {
+    title: "مطالعات بازار",
+    description:
+      "بررسی اندازه و ساختار بازار، مشتریان، رقبا و شواهد موردنیاز برای ارزیابی فرصت کسب‌وکار.",
+    icon: Target,
+  },
+  {
+    title: "امکان‌سنجی مالی و اقتصادی با استفاده از Excel",
+    description:
+      "آشنایی کاربردی با سامان‌دهی داده‌ها و تحلیل مفروضات مالی و اقتصادی برای ارزیابی طرح‌ها.",
+    icon: BarChart3,
+  },
+  {
+    title: "اصول حقوقی قراردادها و شرکت‌ها",
+    description:
+      "شناخت ملاحظات پایه حقوقی شرکت‌ها و قراردادها که در فرایند ارزیابی حرفه‌ای اهمیت دارند.",
+    icon: Scale,
+  },
+  {
+    title: "تاب‌آوری کسب‌وکار در شرایط بحران",
+    description:
+      "بررسی عوامل اثرگذار بر پایداری کسب‌وکار و توان سازگاری آن در مواجهه با عدم‌قطعیت و بحران.",
+    icon: Network,
+  },
 ];
 
-const audiences = [
-  "مدیران و بنیان گذاران کسب و کار",
-  "کارشناسان توسعه و سرمایه گذاری",
-  "فعالان مراکز رشد و زیست بوم نوآوری",
+const faqItems: TavanaFaqItem[] = [
+  {
+    question: "دوره توانا برای چه افرادی مناسب است؟",
+    answer:
+      "این دوره برای کارشناسان و مدیران ارزیابی صندوق‌های پژوهش و فناوری طراحی شده است که می‌خواهند ارزیابی کسب‌وکارهای فناورانه را منسجم‌تر و حرفه‌ای‌تر انجام دهند.",
+  },
+  {
+    question: "دوره به چه صورت برگزار می‌شود؟",
+    answer:
+      "محتوای دوره به‌صورت آنلاین و آفلاین ارائه می‌شود تا شرکت‌کنندگان بتوانند در یک مسیر آموزشی ساختاریافته پیش بروند.",
+  },
+  {
+    question: "مدت دوره چقدر است؟",
+    answer:
+      "مسیر اصلی دوره ۸ هفته است. آموزش مقدماتی ۴۸ ساعت و آموزش پیشرفته ۴۵ ساعت زمان دارد؛ این دو بخش در مجموع ۹۳ ساعت آموزش را تشکیل می‌دهند.",
+  },
+  {
+    question: "منتورینگ در دوره چگونه انجام می‌شود؟",
+    answer:
+      "پس از بخش‌های آموزشی، شرکت‌کنندگان در یک دوره ۲ ماهه کارورزی و منتورینگ همراهی می‌شوند تا پرسش‌ها و چالش‌های واقعی ارزیابی را با راهنمایی منتور پیگیری کنند.",
+  },
+  {
+    question: "آیا در پایان دوره گواهی ارائه می‌شود؟",
+    answer: "بله، برای این برنامه گواهی پایان دوره در نظر گرفته شده است.",
+  },
+  {
+    question: "چگونه برای دوره ثبت‌نام کنیم؟",
+    answer:
+      "از دکمه «ثبت‌نام دوره مقدماتی» در همین صفحه استفاده کنید. ثبت‌نام از مسیر فعلی و امن فرتاک انجام می‌شود.",
+  },
+  {
+    question: "چگونه مشاوره دریافت کنیم؟",
+    answer:
+      "با انتخاب گزینه «دریافت مشاوره» به صفحه ارتباط با ما هدایت می‌شوید و می‌توانید از مسیرهای رسمی موجود با فرتاک در تماس باشید.",
+  },
 ];
+
+const benefits = [
+  {
+    title: "مسیر آموزشی یکپارچه",
+    description: "موضوعات ضروری ارزیابی در یک برنامه منسجم و مرحله‌به‌مرحله.",
+    icon: Network,
+  },
+  {
+    title: "آموزش کاربردی و تخصصی",
+    description: "پیوند دانش تخصصی با ابزارها و موقعیت‌های واقعی ارزیابی.",
+    icon: GraduationCap,
+  },
+  {
+    title: "منتور اختصاصی",
+    description: "همراهی برای رفع اشکال و پاسخ به پرسش‌های تخصصی دوره.",
+    icon: UserRoundCheck,
+  },
+  {
+    title: "تمرکز بر چالش‌های واقعی ارزیابی",
+    description: "نگاه تحلیلی به مسائل کسب‌وکار، بازار، مالی، ریسک و حقوق.",
+    icon: CheckCircle2,
+  },
+] as const;
 
 function formatPrice(price: string | number | null | undefined) {
   const numericPrice = Number(price ?? 0);
-  if (!Number.isFinite(numericPrice) || numericPrice <= 0) return "رایگان";
+  if (!Number.isFinite(numericPrice) || numericPrice <= 0) return null;
   return `${new Intl.NumberFormat("fa-IR").format(numericPrice)} تومان`;
 }
 
@@ -48,7 +185,7 @@ function RegistrationButton({
     <Suspense
       fallback={
         <Button size="lg" disabled className={className}>
-          در حال آماده سازی
+          در حال آماده‌سازی
         </Button>
       }
     >
@@ -63,264 +200,426 @@ function RegistrationButton({
 export default async function TavanaLandingPage() {
   const { course, syllabus } = await getPublicToanaCourses();
   const commerceCourseId = course?.commerce_course_id ?? null;
-  const displayedPrice = course?.commerce_price ?? course?.price;
+  const displayedPrice = formatPrice(
+    course?.commerce_price ?? course?.price,
+  );
 
   return (
     <main
       dir="rtl"
-      className="overflow-hidden bg-white text-slate-950 dark:bg-slate-950 dark:text-white"
+      className="overflow-x-clip bg-white text-slate-950 dark:bg-slate-950 dark:text-white"
     >
-      <section className="relative isolate h-[78vh] min-h-[650px] max-h-[820px] overflow-hidden bg-[#017FF0]">
-        <Image
-          src="/images/tavana/tavana-hero.png"
-          alt="برنامه آموزشی و توسعه کسب و کار توانا"
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover object-center"
+      <section
+        id="intro"
+        className="relative isolate min-h-[760px] overflow-hidden bg-[#0165bd] pt-24 text-white sm:min-h-[720px] lg:min-h-[760px]"
+      >
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(255,148,23,0.22),transparent_28%),linear-gradient(135deg,#004e94_0%,#017FF0_58%,#005cac_100%)]" />
+        <div
+          aria-hidden="true"
+          className="absolute -left-24 top-28 h-72 w-72 rounded-full border border-white/15"
         />
-        <div className="absolute inset-0 bg-[#013f78]/55 lg:bg-transparent" />
-        <div className="absolute inset-y-0 right-0 hidden w-[58%] bg-[#075ca8]/90 lg:block" />
-        <div className="container relative z-10 mx-auto flex h-full items-center px-5 pt-20 sm:px-8 lg:px-12">
-          <div className="max-w-2xl text-right text-white">
-            <div className="mb-6 flex items-center gap-3 text-sm font-semibold text-white/85">
-              <span className="h-px w-10 bg-[#FF9417]" />
-              برنامه تخصصی توسعه در زیست بوم نوآوری
-            </div>
-            <h1 className="text-4xl font-extrabold leading-[1.35] sm:text-5xl lg:text-6xl">
-              توانمند برای ساختن،
-              <br />
-              آماده برای رشد
+        <div
+          aria-hidden="true"
+          className="absolute -right-20 bottom-10 h-80 w-80 rounded-full bg-white/5"
+        />
+
+        <div className="container relative mx-auto grid min-h-[660px] items-center gap-12 px-5 py-14 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:px-12">
+          <div className="max-w-3xl">
+            <p className="inline-flex items-center gap-3 text-sm font-semibold text-white sm:text-base">
+              <span className="h-px w-9 bg-[#FF9417]" aria-hidden="true" />
+              صندوق نوآوری و شکوفایی برگزار می‌نماید
+            </p>
+            <h1 className="mt-6 text-5xl font-extrabold leading-[1.3] sm:text-6xl lg:text-7xl">
+              دوره <span className="text-[#FF9B28]">توانا</span>
             </h1>
-            <p className="mt-6 max-w-xl text-base leading-8 text-white/85 sm:text-lg sm:leading-9">
-              توانا یک مسیر منسجم و کاربردی برای افرادی است که می خواهند کسب و
-              کار را حرفه ای تر تحلیل کنند، منابع رشد را بشناسند و برای تصمیم
-              های بزرگ آماده شوند.
+            <p className="mt-5 max-w-3xl text-xl font-semibold leading-9 text-white sm:text-2xl sm:leading-10 xl:whitespace-nowrap xl:text-xl">
+              توانمندسازی کارشناسان ارزیاب صندوق‌های پژوهش و فناوری کشور
+            </p>
+            <p className="mt-6 max-w-2xl text-base leading-8 text-white/78 sm:text-lg">
+              یک برنامه حرفه‌ای و یکپارچه برای توسعه دانش و مهارت‌های موردنیاز
+              در ارزیابی کسب‌وکارهای فناورانه، از تحلیل بازار و مدل کسب‌وکار تا
+              امکان‌سنجی مالی و تصمیم‌گیری کارشناسی.
             </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
               <RegistrationButton
                 commerceCourseId={commerceCourseId}
-                className="h-12 bg-[#FF9417] px-7 text-white hover:bg-[#e87d00]"
+                className="min-h-12 bg-[#FF9417] px-7 text-base font-bold text-white shadow-lg shadow-orange-950/15 hover:bg-[#e9840b]"
               />
               <Button
                 asChild
                 size="lg"
                 variant="outline"
-                className="h-12 border-white/60 bg-white/10 px-7 text-white hover:bg-white hover:text-[#017FF0]"
+                className="min-h-12 border-white/60 bg-white/8 px-7 text-base text-white hover:bg-white hover:text-[#0165bd]"
               >
                 <Link href="/contact">
-                  <MessageCircle />
-                  مشاوره رایگان
+                  <MessageCircle aria-hidden="true" />
+                  مشاوره
                 </Link>
               </Button>
             </div>
-            <p className="mt-5 text-sm text-white/70">
-              {course
-                ? `هزینه ثبت نام: ${formatPrice(displayedPrice)}`
-                : "اطلاعات ثبت نام برنامه در حال تکمیل است."}
+            <p className="mt-5 text-sm leading-7 text-white/72">
+              با بهره‌مندی از یارانه آموزشی صندوق نوآوری و شکوفایی
             </p>
+            {displayedPrice && (
+              <p className="mt-1 text-sm font-semibold text-white">
+                هزینه ثبت‌نام: {displayedPrice}
+              </p>
+            )}
+          </div>
+
+          <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
+            <div className="relative aspect-[1.12/1] overflow-hidden rounded-[2rem] border border-white/25 bg-white/12 p-3 shadow-2xl shadow-blue-950/30">
+              <Image
+                src="/images/tavana/tavana-hero.png"
+                alt="تصویری از تحلیل حرفه‌ای کسب‌وکار و فرایند ارزیابی"
+                fill
+                priority
+                sizes="(max-width: 1024px) 90vw, 45vw"
+                className="object-cover"
+              />
+            </div>
+            <div className="absolute -bottom-5 right-5 flex items-center gap-3 rounded-2xl border border-white/30 bg-white px-4 py-3 text-slate-900 shadow-xl sm:right-8">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#017FF0]/10 text-[#017FF0]">
+                <FileCheck2 aria-hidden="true" className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">مسیر حرفه‌ای</p>
+                <p className="text-sm font-bold">تحلیل، ارزیابی و تصمیم‌سازی</p>
+              </div>
+            </div>
           </div>
         </div>
-        <ArrowDown className="absolute bottom-5 left-1/2 z-10 h-6 w-6 -translate-x-1/2 animate-bounce text-white/75" />
       </section>
 
-      <section className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
-        <div className="container mx-auto grid grid-cols-2 px-5 sm:px-8 lg:grid-cols-4 lg:px-12">
-          {programFacts.map(({ label, value, icon: Icon }, index) => (
-            <div
+      <section
+        aria-label="اطلاعات سریع دوره"
+        className="relative z-10 -mt-1 border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 lg:-mt-12 lg:bg-transparent lg:dark:bg-transparent"
+      >
+        <div className="container mx-auto grid gap-3 px-5 py-6 sm:grid-cols-3 sm:px-8 lg:px-12 lg:py-0">
+          {quickFacts.map(({ label, value, icon: Icon }) => (
+            <article
               key={label}
-              className={`flex min-h-32 items-center gap-4 py-6 ${index > 0 ? "lg:border-r lg:border-slate-200 lg:pr-7 dark:lg:border-slate-800" : ""}`}
+              className="flex min-h-28 items-center gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
             >
-              <Icon className="h-7 w-7 shrink-0 text-[#017FF0]" />
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#017FF0]/10 text-[#017FF0]">
+                <Icon aria-hidden="true" className="h-6 w-6" />
+              </div>
               <div>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   {label}
                 </p>
                 <p className="mt-1 font-bold">{value}</p>
               </div>
-            </div>
+            </article>
           ))}
         </div>
       </section>
 
-      <section className="container mx-auto grid gap-12 px-5 py-24 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:px-12">
-        <div>
-          <p className="text-sm font-bold text-[#017FF0]">چرا توانا؟</p>
-          <h2 className="mt-4 text-3xl font-extrabold leading-[1.5] sm:text-4xl">
-            از دانش پراکنده تا یک نقشه قابل اجرا
-          </h2>
-        </div>
-        <div className="space-y-8 text-base leading-9 text-slate-600 dark:text-slate-300">
-          <p>
-            این برنامه مفاهیم کسب و کار، بازار، مالی، حقوق و تامین سرمایه را در
-            یک مسیر پیوسته کنار هم قرار می دهد؛ مسیری که از شناخت مسئله آغاز می
-            شود و به تصمیم سازی و آمادگی برای رشد می رسد.
-          </p>
-          <div className="border-r-4 border-[#FF9417] pr-6">
-            <p className="font-bold text-slate-900 dark:text-white">
-              مناسب برای
-            </p>
-            <div className="mt-4 space-y-3">
-              {audiences.map((audience) => (
-                <div key={audience} className="flex items-center gap-3">
-                  <CheckCircle2 className="h-5 w-5 shrink-0 text-[#017FF0]" />
-                  <span>{audience}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
+      <nav
+        aria-label="دسترسی سریع به بخش‌های دوره"
+        className="sticky top-[73px] z-20 hidden border-b border-slate-200 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95 lg:block"
+      >
+        <ul className="container mx-auto flex items-center justify-center gap-8 px-12 py-4 text-sm font-semibold">
+          {[
+            ["معرفی دوره", "#why-tavana"],
+            ["مسیر آموزشی", "#learning-path"],
+            ["سرفصل‌ها", "#syllabus"],
+            ["سؤالات متداول", "#faq"],
+            ["ثبت‌نام", "#registration"],
+            ["ارتباط با ما", "#contact"],
+          ].map(([label, href]) => (
+            <li key={href}>
+              <Link
+                href={href}
+                className="rounded-md text-slate-600 transition-colors hover:text-[#017FF0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#017FF0] focus-visible:ring-offset-4 dark:text-slate-300"
+              >
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
-      <section className="bg-[#eef7ff] py-24 dark:bg-slate-900">
+      <section
+        id="learning-path"
+        className="scroll-mt-36 bg-slate-50 py-20 dark:bg-slate-900/60 sm:py-24"
+      >
         <div className="container mx-auto px-5 sm:px-8 lg:px-12">
-          <div className="max-w-3xl">
-            <p className="text-sm font-bold text-[#017FF0]">نقشه یادگیری</p>
-            <h2 className="mt-4 text-3xl font-extrabold sm:text-4xl">
-              مسیر شما در برنامه توانا
+          <div className="mx-auto max-w-3xl text-center">
+            <p className="text-sm font-bold text-[#017FF0]">ساختار برنامه</p>
+            <h2 className="mt-3 text-3xl font-extrabold leading-[1.5] sm:text-4xl">
+              مسیر کامل آموزش تا تجربه عملی
             </h2>
-            <p className="mt-5 leading-8 text-slate-600 dark:text-slate-300">
-              این مسیر مستقیما از فصل های منتشرشده در LMS ساخته می شود و همواره
-              با برنامه آموزشی به روز می ماند.
+            <p className="mt-4 leading-8 text-slate-600 dark:text-slate-300">
+              سه مرحله به‌هم‌پیوسته که آموزش تخصصی را به تمرین و همراهی منتور
+              متصل می‌کند.
             </p>
           </div>
-          {syllabus.length === 0 ? (
-            <div className="mt-14 border-y border-dashed border-[#017FF0]/35 py-12 text-center">
-              <Lightbulb className="mx-auto h-10 w-10 text-[#017FF0]" />
-              <h3 className="mt-4 text-xl font-bold">
-                نقشه آموزشی در حال تکمیل است
-              </h3>
-              <p className="mt-2 text-slate-600 dark:text-slate-300">
-                فصل های منتشرشده به صورت خودکار در این مسیر نمایش داده خواهند
-                شد.
+
+          <ol className="relative mt-14 grid gap-5 lg:grid-cols-3">
+            <div
+              aria-hidden="true"
+              className="absolute left-[16%] right-[16%] top-12 hidden h-px bg-[#017FF0]/25 lg:block"
+            />
+            {[
+              {
+                step: "مرحله اول",
+                title: "آموزش مقدماتی",
+                value: "۴۸ ساعت",
+                icon: BookOpenCheck,
+              },
+              {
+                step: "مرحله دوم",
+                title: "آموزش پیشرفته",
+                value: "۴۵ ساعت",
+                icon: GraduationCap,
+              },
+              {
+                step: "مرحله سوم",
+                title: "کارورزی و منتورینگ",
+                value: "۲ ماه",
+                icon: UsersRound,
+              },
+            ].map(({ step, title, value, icon: Icon }, index) => (
+              <li
+                key={title}
+                className="relative rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm dark:border-slate-800 dark:bg-slate-950"
+              >
+                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#017FF0] text-white shadow-lg shadow-blue-500/20">
+                  <Icon aria-hidden="true" className="h-7 w-7" />
+                </div>
+                <p className="mt-5 text-xs font-bold text-[#017FF0]">
+                  {step} · {new Intl.NumberFormat("fa-IR").format(index + 1)}
+                </p>
+                <h3 className="mt-2 text-xl font-extrabold">{title}</h3>
+                <p className="mt-3 text-2xl font-extrabold text-[#d76d00]">
+                  {value}
+                </p>
+              </li>
+            ))}
+          </ol>
+
+          <div className="mx-auto mt-6 flex max-w-2xl flex-col items-center justify-between gap-4 rounded-2xl border border-[#017FF0]/20 bg-[#017FF0]/6 px-6 py-5 text-center sm:flex-row sm:text-right">
+            <div>
+              <p className="text-sm text-slate-600 dark:text-slate-300">
+                مجموع بخش‌های مقدماتی و پیشرفته
+              </p>
+              <p className="mt-1 text-xl font-extrabold text-[#017FF0]">
+                ۹۳ ساعت آموزش مقدماتی و پیشرفته
               </p>
             </div>
-          ) : (
-            <>
-              <div className="relative mt-16 hidden lg:block">
-                <div className="absolute left-8 right-8 top-8 h-1 bg-[#017FF0]/20" />
-                <div className="relative flex gap-8 overflow-x-auto pb-6">
-                  {syllabus.map((chapter, index) => (
-                    <div
-                      key={chapter.id}
-                      className="min-w-52 flex-1 text-center"
-                    >
-                      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-8 border-[#eef7ff] bg-[#017FF0] text-lg font-extrabold text-white dark:border-slate-900">
-                        {new Intl.NumberFormat("fa-IR", {
-                          minimumIntegerDigits: 2,
-                        }).format(index + 1)}
-                      </div>
-                      <h3 className="mt-5 text-base font-bold leading-7">
-                        {chapter.title}
-                      </h3>
-                      <p className="mt-2 text-sm text-slate-500">
-                        {chapter.lesson_count} درس
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="relative mt-12 lg:hidden">
-                {syllabus.map((chapter, index) => (
-                  <div key={chapter.id} className="relative flex gap-5 pb-10">
-                    {index < syllabus.length - 1 && (
-                      <div className="absolute right-6 top-12 h-full w-px bg-[#017FF0]/30" />
-                    )}
-                    <div className="relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#017FF0] font-bold text-white">
-                      {new Intl.NumberFormat("fa-IR").format(index + 1)}
-                    </div>
-                    <div className="pt-2">
-                      <h3 className="font-bold">{chapter.title}</h3>
-                      <p className="mt-1 text-sm text-slate-500">
-                        {chapter.lesson_count} درس
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
+            <p className="max-w-56 text-xs leading-6 text-slate-500 dark:text-slate-400">
+              دوره ۲ ماهه کارورزی و منتورینگ، مرحله‌ای جدا از مجموع ۹۳ ساعت
+              آموزش است.
+            </p>
+          </div>
         </div>
       </section>
 
-      <section className="container mx-auto px-5 py-24 sm:px-8 lg:px-12">
-        <div className="grid gap-12 lg:grid-cols-[0.75fr_1.25fr]">
+      <section
+        id="why-tavana"
+        className="scroll-mt-36 py-20 sm:py-24"
+      >
+        <div className="container mx-auto grid gap-12 px-5 sm:px-8 lg:grid-cols-[0.9fr_1.1fr] lg:px-12">
           <div>
-            <p className="text-sm font-bold text-[#017FF0]">سرفصل های دوره</p>
-            <h2 className="mt-4 text-3xl font-extrabold leading-[1.5] sm:text-4xl">
-              برنامه ای زنده، متصل به LMS
+            <p className="text-sm font-bold text-[#017FF0]">چرا توانا؟</p>
+            <h2 className="mt-3 text-3xl font-extrabold leading-[1.5] sm:text-4xl">
+              یک مسیر منسجم برای ارزیابی حرفه‌ای
             </h2>
-            <p className="mt-5 leading-8 text-slate-600 dark:text-slate-300">
-              شرح فصل ها و تعداد درس ها مستقیما از ساختار رسمی دوره خوانده می
-              شود.
-            </p>
+            <div className="mt-7 space-y-5 text-base leading-9 text-slate-600 dark:text-slate-300">
+              <p>
+                دوره جامع «توانا» ویژه کارشناسان و مدیران ارزیابی صندوق‌های
+                پژوهش و فناوری طراحی شده است. در این دوره، دانش تخصصی، مهارت‌های
+                کاربردی و ابزارهای نرم‌افزاری موردنیاز برای ارزیابی حرفه‌ای
+                کسب‌وکارهای فناورانه، در مسیری هدفمند و منسجم ارائه می‌شود.
+              </p>
+              <p>
+                مزیت اصلی «توانا»، جامعیت آموزش‌ها و همراهی منتور اختصاصی برای
+                هر شرکت‌کننده است. به‌جای حضور در دوره‌های متعدد و پراکنده، تمام
+                موضوعات ضروری ــ از شناخت مدل کسب‌وکار و تحلیل بازار تا
+                امکان‌سنجی مالی و اقتصادی، ارزیابی تسهیلات، تحلیل ریسک، روش‌های
+                تأمین مالی و اصول حقوقی قراردادها ــ در یک برنامه آموزشی
+                یکپارچه پوشش داده می‌شود.
+              </p>
+              <p>
+                همچنین منتور اختصاصی در طول دوره، برای رفع اشکال، پاسخ به
+                پرسش‌های تخصصی و ارائه راهنمایی‌های کاربردی درباره چالش‌های
+                واقعی ارزیابی، همراه شرکت‌کننده خواهد بود.
+              </p>
+            </div>
           </div>
-          <div className="border-t border-slate-200 dark:border-slate-800">
-            {syllabus.length === 0 ? (
-              <div className="border-b border-slate-200 py-12 text-center dark:border-slate-800">
-                <BookOpen className="mx-auto h-9 w-9 text-slate-400" />
-                <p className="mt-4 font-bold">هنوز سرفصلی منتشر نشده است</p>
-              </div>
-            ) : (
-              syllabus.map((chapter, index) => (
-                <article
-                  key={chapter.id}
-                  className="grid gap-4 border-b border-slate-200 py-7 dark:border-slate-800 sm:grid-cols-[70px_1fr_auto] sm:items-start"
-                >
-                  <span className="text-2xl font-extrabold text-[#017FF0]/55">
-                    {new Intl.NumberFormat("fa-IR", {
-                      minimumIntegerDigits: 2,
-                    }).format(index + 1)}
-                  </span>
-                  <div>
-                    <h3 className="text-lg font-bold">{chapter.title}</h3>
-                    <p className="mt-2 leading-8 text-slate-600 dark:text-slate-300">
-                      {chapter.description ||
-                        "توضیحات این فصل به زودی در LMS تکمیل می شود."}
-                    </p>
-                  </div>
-                  <span className="flex items-center gap-2 whitespace-nowrap text-sm font-semibold text-[#b86600]">
-                    <BookOpen className="h-4 w-4" />
-                    {chapter.lesson_count} درس
-                  </span>
-                </article>
-              ))
-            )}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            {benefits.map(({ title, description, icon: Icon }) => (
+              <article
+                key={title}
+                className="rounded-3xl border border-slate-200 p-6 transition-colors hover:border-[#017FF0]/45 dark:border-slate-800"
+              >
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#FF9417]/12 text-[#c96500]">
+                  <Icon aria-hidden="true" className="h-6 w-6" />
+                </div>
+                <h3 className="mt-5 text-lg font-extrabold">{title}</h3>
+                <p className="mt-3 leading-8 text-slate-600 dark:text-slate-300">
+                  {description}
+                </p>
+              </article>
+            ))}
           </div>
         </div>
       </section>
 
-      <section className="relative overflow-hidden bg-[#017FF0] py-20 text-white">
-        <div className="absolute inset-y-0 left-0 w-1/3 bg-[#FF9417]" />
-        <div className="container relative mx-auto flex flex-col items-start justify-between gap-10 px-5 sm:px-8 lg:flex-row lg:items-center lg:px-12">
-          <div className="max-w-2xl">
-            <div className="flex items-center gap-3 text-white/75">
-              <GraduationCap />
-              <span className="text-sm font-bold">شروع یک مسیر حرفه ای</span>
-            </div>
-            <h2 className="mt-4 text-3xl font-extrabold leading-[1.5] sm:text-4xl">
-              برای قدم بعدی آماده اید؟
+      <section
+        id="syllabus"
+        className="scroll-mt-36 bg-[#eef7ff] py-20 dark:bg-slate-900 sm:py-24"
+      >
+        <div className="container mx-auto px-5 sm:px-8 lg:px-12">
+          <div className="mx-auto max-w-3xl text-center">
+            <p className="text-sm font-bold text-[#017FF0]">محتوای آموزشی</p>
+            <h2 className="mt-3 text-3xl font-extrabold leading-[1.5] sm:text-4xl">
+              آنچه در توانا می‌آموزید
             </h2>
-            <p className="mt-4 leading-8 text-white/80">
-              ثبت نام از مسیر امن و فعلی فرتاک انجام می شود و پس از پرداخت موفق،
-              دسترسی LMS شما به صورت خودکار فعال خواهد شد.
+            <p className="mt-4 leading-8 text-slate-600 dark:text-slate-300">
+              هر یک از عناوین شامل سرفصل‌های اختصاصی است که با قرار دادن نشانگر
+              ماوس یا انتخاب عنوان، جزئیات آن نمایش داده می‌شود.
             </p>
           </div>
-          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <RegistrationButton
-              commerceCourseId={commerceCourseId}
-              className="h-12 bg-white px-7 text-[#017FF0] hover:bg-slate-100"
-            />
+          <TavanaSyllabus
+            items={learningItems}
+            publishedChapters={syllabus.map((chapter) => ({
+              id: chapter.id,
+              title: chapter.title,
+              description: chapter.description,
+              lessonCount: chapter.lesson_count,
+            }))}
+          />
+        </div>
+      </section>
+
+      <section
+        id="registration"
+        className="scroll-mt-36 px-5 py-20 sm:px-8 sm:py-24"
+      >
+        <div className="container relative mx-auto overflow-hidden rounded-[2rem] bg-[#0168c3] px-6 py-12 text-white sm:px-10 lg:px-14">
+          <div
+            aria-hidden="true"
+            className="absolute -left-16 -top-16 h-52 w-52 rounded-full border-[38px] border-white/7"
+          />
+          <div className="relative flex flex-col items-start justify-between gap-9 lg:flex-row lg:items-center">
+            <div className="max-w-2xl">
+              <p className="flex items-center gap-2 text-sm font-bold text-white/75">
+                <GraduationCap aria-hidden="true" className="h-5 w-5" />
+                آغاز مسیر تخصصی ارزیابی
+              </p>
+              <h2 className="mt-4 text-3xl font-extrabold leading-[1.5] sm:text-4xl">
+                برای حضور در دوره توانا آماده‌اید؟
+              </h2>
+              <p className="mt-4 max-w-xl leading-8 text-white/80">
+                ثبت‌نام از مسیر فعلی فرتاک انجام می‌شود. برای انتخاب آگاهانه‌تر
+                نیز می‌توانید پیش از ثبت‌نام، درخواست مشاوره ثبت کنید.
+              </p>
+              <p className="mt-4 text-sm font-semibold text-white">
+                با بهره‌مندی از یارانه آموزشی صندوق نوآوری و شکوفایی
+              </p>
+              {displayedPrice && (
+                <p className="mt-2 text-sm text-white/75">
+                  هزینه ثبت‌نام: {displayedPrice}
+                </p>
+              )}
+            </div>
+            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+              <RegistrationButton
+                commerceCourseId={commerceCourseId}
+                className="min-h-12 bg-[#FF9417] px-7 font-bold text-white hover:bg-[#e9840b]"
+              />
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="min-h-12 border-white/55 bg-transparent px-7 text-white hover:bg-white hover:text-[#0168c3]"
+              >
+                <Link href="/contact">
+                  <MessageCircle aria-hidden="true" />
+                  دریافت مشاوره
+                </Link>
+              </Button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq" className="scroll-mt-36 py-20 sm:py-24">
+        <div className="container mx-auto grid gap-12 px-5 sm:px-8 lg:grid-cols-[0.7fr_1.3fr] lg:px-12">
+          <div>
+            <p className="text-sm font-bold text-[#017FF0]">پاسخ‌های کوتاه</p>
+            <h2 className="mt-3 text-3xl font-extrabold leading-[1.5] sm:text-4xl">
+              سؤالات متداول
+            </h2>
+            <p className="mt-4 leading-8 text-slate-600 dark:text-slate-300">
+              اگر پاسخ پرسش شما در این بخش نیست، از مسیر رسمی مشاوره با ما در
+              ارتباط باشید.
+            </p>
             <Button
               asChild
-              size="lg"
-              className="h-12 border border-white/60 bg-transparent px-7 text-white hover:bg-white/10"
+              variant="outline"
+              className="mt-6 border-[#017FF0]/35 text-[#017FF0]"
             >
+              <Link href="/contact">طرح پرسش برای مشاور</Link>
+            </Button>
+          </div>
+          <TavanaFaq items={faqItems} />
+        </div>
+      </section>
+
+      <section
+        id="contact"
+        className="scroll-mt-36 border-t border-slate-200 bg-slate-50 py-20 dark:border-slate-800 dark:bg-slate-900/60"
+      >
+        <div className="container mx-auto px-5 sm:px-8 lg:px-12">
+          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+            <div>
+              <p className="text-sm font-bold text-[#017FF0]">همراه شما هستیم</p>
+              <h2 className="mt-3 text-3xl font-extrabold sm:text-4xl">
+                راه‌های ارتباطی
+              </h2>
+              <p className="mt-4 max-w-2xl leading-8 text-slate-600 dark:text-slate-300">
+                برای دریافت راهنمایی درباره دوره، از اطلاعات رسمی ارتباط با
+                فرتاک استفاده کنید.
+              </p>
+            </div>
+            <Button asChild size="lg" className="bg-[#017FF0] hover:bg-[#006dcc]">
               <Link href="/contact">
-                <UsersRound />
-                مشاوره رایگان
+                مشاهده همه راه‌های ارتباطی
+                <ArrowLeft aria-hidden="true" />
               </Link>
             </Button>
+          </div>
+
+          <div className="mt-10 grid gap-4 md:grid-cols-2">
+            <a
+              href="tel:09050948319"
+              className="flex min-h-28 items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition-colors hover:border-[#017FF0]/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#017FF0] dark:border-slate-800 dark:bg-slate-950"
+            >
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#017FF0]/10 text-[#017FF0]">
+                <Phone aria-hidden="true" />
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">تلفن</p>
+                <p dir="ltr" className="mt-1 font-bold">
+                  ۰۹۰۵ ۰۹۴ ۸۳۱۹
+                </p>
+              </div>
+            </a>
+            <div className="flex min-h-28 items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#FF9417]/12 text-[#c96500]">
+                <MapPin aria-hidden="true" />
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">نشانی</p>
+                <p className="mt-1 font-bold leading-7">
+                  پارک فناوری پردیس، کوچه دانش ۴، ساختمان فناوران، طبقه ۲
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </section>

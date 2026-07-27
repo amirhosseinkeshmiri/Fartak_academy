@@ -1,0 +1,123 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const landing = readFileSync(
+  "features/toana/TavanaLandingPage.tsx",
+  "utf8",
+);
+const interactions = readFileSync(
+  "features/toana/TavanaInteractiveSections.tsx",
+  "utf8",
+);
+const registration = readFileSync(
+  "features/toana/TavanaRegistrationButton.tsx",
+  "utf8",
+);
+
+test("Tavana landing includes the approved headline and program facts", () => {
+  for (const copy of [
+    "صندوق نوآوری و شکوفایی برگزار می‌نماید",
+    "دوره <span className=\"text-[#FF9B28]\">توانا</span>",
+    "توانمندسازی کارشناسان ارزیاب صندوق‌های پژوهش و فناوری کشور",
+    "گواهی پایان دوره",
+    "آنلاین و آفلاین",
+    "۸ هفته",
+    "۴۸ ساعت",
+    "۴۵ ساعت",
+    "۲ ماه",
+    "۹۳ ساعت آموزش مقدماتی و پیشرفته",
+    "با بهره‌مندی از یارانه آموزشی صندوق نوآوری و شکوفایی",
+  ]) {
+    assert.match(landing, new RegExp(copy.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  }
+  assert.match(landing, /مرحله‌ای جدا از مجموع ۹۳ ساعت/);
+  assert.doesNotMatch(landing, /تخفیف صندوق|حمایت مالی صندوق|تضمینی|صددرصد/);
+});
+
+test("Tavana learning section contains all nine approved subjects", () => {
+  const subjects = [
+    "آشنایی با مدل‌های کسب‌وکار",
+    "تدوین طرح کسب‌وکار",
+    "آشنایی با صندوق‌های پژوهش و فناوری",
+    "آشنایی با ارزیابی تسهیلات",
+    "روش‌های تأمین مالی",
+    "مطالعات بازار",
+    "امکان‌سنجی مالی و اقتصادی با استفاده از Excel",
+    "اصول حقوقی قراردادها و شرکت‌ها",
+    "تاب‌آوری کسب‌وکار در شرایط بحران",
+  ];
+  for (const subject of subjects) assert.match(landing, new RegExp(subject));
+});
+
+test("syllabus and FAQ work with pointer, tap, focus, and keyboard semantics", () => {
+  assert.match(interactions, /onMouseEnter=/);
+  assert.match(interactions, /onClick=/);
+  assert.match(interactions, /onFocus=/);
+  assert.match(interactions, /aria-expanded=\{isOpen\}/g);
+  assert.match(interactions, /aria-controls=\{panelId\}/g);
+  assert.match(interactions, /role="region"/g);
+  assert.match(interactions, /motion-reduce:transition-none/g);
+  assert.doesNotMatch(interactions, /<div[^>]+onClick=/);
+});
+
+test("Tavana anchors and public shell destinations remain stable", () => {
+  for (const id of [
+    "intro",
+    "learning-path",
+    "why-tavana",
+    "syllabus",
+    "registration",
+    "faq",
+    "contact",
+  ]) {
+    assert.match(landing, new RegExp(`id="${id}"`));
+  }
+  assert.match(landing, /href="\/contact"/);
+  assert.match(registration, /fetch\("\/api\/cart"/);
+  assert.match(registration, /router\.push\("\/dashboard\/cart"\)/);
+  assert.match(registration, /ثبت‌نام دوره مقدماتی/);
+});
+
+test("Tavana contact content is reused and no unsupported price is hardcoded", () => {
+  assert.match(landing, /09050948319/);
+  assert.match(
+    landing,
+    /پارک فناوری پردیس، کوچه دانش ۴، ساختمان فناوران، طبقه ۲/,
+  );
+  assert.match(landing, /formatPrice/);
+  assert.doesNotMatch(landing, /قیمت.*[۰-۹0-9]{4,}/);
+  assert.doesNotMatch(landing, /mailto:/);
+});
+
+test("Tavana links that open new tabs remain safely related", () => {
+  const unsafe = landing.match(/target="_blank"(?![^>]*rel="noopener noreferrer")/g);
+  assert.equal(unsafe, null);
+});
+
+test("landing-page work does not touch frozen or administrator files", () => {
+  const changed = execFileSync("git", ["diff", "--name-only", "HEAD"], {
+    encoding: "utf8",
+  })
+    .trim()
+    .split("\n")
+    .filter(Boolean);
+  const allowed = new Set([
+    "app/(main)/toana/page.tsx",
+    "features/toana/TavanaInteractiveSections.tsx",
+    "features/toana/TavanaLandingPage.tsx",
+    "features/toana/TavanaRegistrationButton.tsx",
+    "package.json",
+    "tests/admin-performance.test.ts",
+    "tests/admin-security.test.ts",
+  ]);
+
+  for (const file of changed) {
+    assert.equal(
+      allowed.has(file),
+      true,
+      `${file} is outside the Tavana landing-page scope`,
+    );
+  }
+});
