@@ -15,9 +15,10 @@ export function DeleteLmsCourseButton({
       <Button
         type="submit"
         size="sm"
-        variant="destructive"
+        variant="outline"
+        className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
         onClick={(e) => {
-          if (!confirm(`آیا از حذف دوره "${courseTitle}" مطمئنید؟\nتمام فصل‌ها و درس‌های آن نیز حذف می‌شوند.`)) {
+          if (!confirm(`دوره آموزشی «${courseTitle}» برای همیشه حذف شود؟\nتمام فصل‌ها، درس‌ها، فایل‌ها، تکالیف و پاسخ‌های دانشجویان آن نیز حذف می‌شوند و این عملیات برگشت‌پذیر نیست.`)) {
             e.preventDefault();
           }
         }}

@@ -4,6 +4,13 @@ import { Button } from "@/components/ui/button";
 import { toShamsi } from "@/helper/toShamsi";
 import Link from "next/link";
 import type { Metadata } from "next";
+import {
+  AdminEmptyState,
+  AdminPage,
+  AdminPageHeader,
+  AdminStatusBadge,
+  AdminTableContainer,
+} from "@/features/admin/ui/AdminPage";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "فرتاک ادمین | نظرات مقالات" };
@@ -31,13 +38,17 @@ export default async function AdminReviewsPage({
   const reviews = await adminGetAllReviews(active);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">مدیریت نظرات</h1>
+    <AdminPage>
+      <AdminPageHeader
+        breadcrumbs={[{ label: "وبلاگ", href: "/admin/blog" }, { label: "دیدگاه‌ها" }]}
+        title="دیدگاه‌های وبلاگ"
+        description="بررسی و مدیریت دیدگاه‌های ارسال‌شده برای نوشته‌ها"
+        actions={
         <Link href="/admin/blog">
-          <Button variant="outline">بازگشت به مقالات</Button>
+          <Button variant="outline">نوشته‌ها</Button>
         </Link>
-      </div>
+        }
+      />
 
       <div className="flex gap-2 flex-wrap">
         {FILTERS.map((f) => (
@@ -49,7 +60,7 @@ export default async function AdminReviewsPage({
         ))}
       </div>
 
-      <div className="overflow-x-auto rounded-xl border">
+      <AdminTableContainer>
         <table className="w-full text-sm">
           <thead className="bg-muted text-muted-foreground">
             <tr>
@@ -73,7 +84,11 @@ export default async function AdminReviewsPage({
                 <td className="p-3 font-medium">{r.name}</td>
                 <td className="p-3">{"★".repeat(r.rating)}</td>
                 <td className="p-3 max-w-xs whitespace-pre-line">{r.comment}</td>
-                <td className="p-3">{STATUS_LABEL[r.status] ?? r.status}</td>
+                <td className="p-3">
+                  <AdminStatusBadge status={r.status}>
+                    {STATUS_LABEL[r.status] ?? r.status}
+                  </AdminStatusBadge>
+                </td>
                 <td className="p-3 text-muted-foreground">{toShamsi(r.created_at)}</td>
                 <td className="p-3">
                   <ReviewModeration reviewId={String(r.id)} status={r.status} />
@@ -83,9 +98,9 @@ export default async function AdminReviewsPage({
           </tbody>
         </table>
         {reviews.length === 0 && (
-          <p className="text-center text-muted-foreground py-10">نظری یافت نشد</p>
+          <AdminEmptyState title="دیدگاهی با این وضعیت یافت نشد" />
         )}
-      </div>
-    </div>
+      </AdminTableContainer>
+    </AdminPage>
   );
 }

@@ -9,7 +9,7 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "فرتاک ادمین | ویرایش دوره LMS" };
+export const metadata: Metadata = { title: "فرتاک ادمین | ویرایش دوره آموزشی" };
 
 export default async function EditLmsCoursePage({
   params,

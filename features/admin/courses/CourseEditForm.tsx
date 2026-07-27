@@ -11,7 +11,7 @@ const TEXT_FIELDS = [
   { name: "title",    label: "عنوان دوره (فارسی)",   type: "text",   required: true },
   { name: "title_en", label: "عنوان دوره (انگلیسی)", type: "text",   required: true },
   { name: "teacher",  label: "نام مدرس",              type: "text",   required: true },
-  { name: "href",     label: "آدرس (slug)",            type: "text",   required: true },
+  { name: "href",     label: "آدرس صفحه",              type: "text",   required: true },
   { name: "price",    label: "قیمت (تومان)",           type: "number", required: true },
   { name: "duration", label: "مدت زمان (ساعت)",        type: "number", required: true },
   { name: "spot_license", label: "شناسه دوره اسپات پلیر (Course ID)", type: "text", required: false },

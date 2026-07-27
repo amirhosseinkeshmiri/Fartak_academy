@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Paperclip, Trash2, Upload } from "lucide-react";
 
@@ -23,13 +23,20 @@ export function ChapterFileManager({ chapterId }: { chapterId: string }) {
   const [error, setError]         = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
-  async function loadFiles() {
-    const res = await fetch(`/api/lms/admin/chapters/${chapterId}/files`);
-    const json = await res.json();
-    setFiles(json.files ?? []);
-  }
+  const loadFiles = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/lms/admin/chapters/${chapterId}/files`);
+      if (!res.ok) throw new Error("request failed");
+      const json = await res.json();
+      setFiles(json.files ?? []);
+    } catch {
+      setError("دریافت فهرست فایل‌ها انجام نشد. دوباره تلاش کنید.");
+    }
+  }, [chapterId]);
 
-  useEffect(() => { loadFiles(); }, [chapterId]);
+  useEffect(() => {
+    void loadFiles();
+  }, [loadFiles]);
 
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -39,15 +46,14 @@ export function ChapterFileManager({ chapterId }: { chapterId: string }) {
     const fd = new FormData();
     fd.append("file", file);
     const res = await fetch(`/api/lms/admin/chapters/${chapterId}/files`, { method: "POST", body: fd });
-    const json = await res.json();
-    if (!res.ok) setError(json.error ?? "خطا در آپلود");
+    if (!res.ok) setError("بارگذاری فایل انجام نشد. دوباره تلاش کنید.");
     else await loadFiles();
     setUploading(false);
     if (fileRef.current) fileRef.current.value = "";
   }
 
   async function handleDelete(fileId: string, name: string) {
-    if (!confirm(`حذف فایل "${name}"؟`)) return;
+    if (!confirm(`فایل «${name}» برای همیشه حذف شود؟ این عملیات برگشت‌پذیر نیست.`)) return;
     await fetch(`/api/lms/admin/chapters/${chapterId}/files?fileId=${fileId}`, { method: "DELETE" });
     await loadFiles();
   }
@@ -80,7 +86,8 @@ export function ChapterFileManager({ chapterId }: { chapterId: string }) {
                   type="button"
                   onClick={() => handleDelete(f.id, f.name)}
                   className="text-red-500 hover:text-red-700"
-                  title="حذف"
+                  aria-label={`حذف فایل ${f.name}`}
+                  title="حذف فایل"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>

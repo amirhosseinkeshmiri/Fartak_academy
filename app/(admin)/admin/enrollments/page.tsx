@@ -2,6 +2,12 @@ import { getAllEnrollmentsReport } from "@/data-layer/admin/getEnrollmentReport"
 import { Button } from "@/components/ui/button";
 import { toShamsi } from "@/helper/toShamsi";
 import type { Metadata } from "next";
+import {
+  AdminEmptyState,
+  AdminPage,
+  AdminPageHeader,
+  AdminTableContainer,
+} from "@/features/admin/ui/AdminPage";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "فرتاک ادمین | گزارش ثبت‌نام‌ها" };
@@ -10,22 +16,21 @@ export default async function EnrollmentsPage() {
   const rows = await getAllEnrollmentsReport();
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">گزارش ثبت‌نام‌ها</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {rows.length} ردیف ثبت‌نام
-          </p>
-        </div>
+    <AdminPage>
+      <AdminPageHeader
+        breadcrumbs={[{ label: "ثبت‌نام‌ها" }, { label: "خریدها" }]}
+        title="خریدهای دوره"
+        description={`${rows.length.toLocaleString("fa-IR")} ثبت‌نام حاصل از خرید یا ثبت‌نام دستی دوره‌های فروش`}
+        actions={
         <a href="/api/admin/export/enrollments" download>
           <Button size="sm">
             خروجی اکسل (همه)
           </Button>
         </a>
-      </div>
+        }
+      />
 
-      <div className="overflow-x-auto rounded-xl border">
+      <AdminTableContainer>
         <table className="w-full text-sm">
           <thead className="bg-muted text-muted-foreground">
             <tr>
@@ -47,11 +52,9 @@ export default async function EnrollmentsPage() {
           </tbody>
         </table>
         {rows.length === 0 && (
-          <p className="text-center text-muted-foreground py-10">
-            هیچ ثبت‌نامی یافت نشد.
-          </p>
+          <AdminEmptyState title="هیچ خریدی یافت نشد" />
         )}
-      </div>
-    </div>
+      </AdminTableContainer>
+    </AdminPage>
   );
 }

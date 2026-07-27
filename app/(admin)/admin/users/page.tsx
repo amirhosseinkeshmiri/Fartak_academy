@@ -5,6 +5,16 @@ import { adminGetAllCourses } from "@/data-layer/admin/adminCourses";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import type { Metadata } from "next";
+import {
+  AdminPage,
+  AdminPageHeader,
+  AdminStatusBadge,
+  AdminTableContainer,
+} from "@/features/admin/ui/AdminPage";
+import {
+  adminRoleLabel,
+  canUseLegacyAdminToggle,
+} from "@/lib/adminUserRoles";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "فرتاک ادمین | کاربران" };
@@ -21,13 +31,12 @@ export default async function UsersPage({
   const totalPages = Math.ceil(total / 20);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">مدیریت کاربران</h1>
-        <span className="text-muted-foreground text-sm">
-          {total} کاربر
-        </span>
-      </div>
+    <AdminPage>
+      <AdminPageHeader
+        breadcrumbs={[{ label: "کاربران" }]}
+        title="همه کاربران"
+        description={`جست‌وجو و مشاهده اطلاعات ${total.toLocaleString("fa-IR")} کاربر فرتاک`}
+      />
 
       <form method="GET" className="flex gap-2">
         <input
@@ -44,7 +53,7 @@ export default async function UsersPage({
         )}
       </form>
 
-      <div className="overflow-x-auto rounded-xl border">
+      <AdminTableContainer>
         <table className="w-full text-sm">
           <thead className="bg-muted text-muted-foreground">
             <tr>
@@ -68,13 +77,9 @@ export default async function UsersPage({
                 <td className="p-3">{user.company_name ?? <span className="text-muted-foreground">—</span>}</td>
                 <td className="p-3">{user.enrolled_courses}</td>
                 <td className="p-3">
-                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                    user.role === "admin"
-                      ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
-                      : "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
-                  }`}>
-                    {user.role === "admin" ? "ادمین" : "کاربر"}
-                  </span>
+                  <AdminStatusBadge status={`role-${user.role}`}>
+                    {adminRoleLabel(user.role)}
+                  </AdminStatusBadge>
                 </td>
                 <td className="p-3">
                   <div className="flex gap-2 flex-wrap">
@@ -83,15 +88,24 @@ export default async function UsersPage({
                         جزئیات
                       </Button>
                     </Link>
-                    <form action={updateUserRole.bind(null, user.id, user.role === "admin" ? "user" : "admin")}>
-                      <Button
-                        type="submit"
-                        size="sm"
-                        variant={user.role === "admin" ? "destructive" : "outline"}
+                    {canUseLegacyAdminToggle(user.role) ? (
+                      <form action={updateUserRole.bind(null, user.id, user.role === "admin" ? "user" : "admin")}>
+                        <Button
+                          type="submit"
+                          size="sm"
+                          variant={user.role === "admin" ? "destructive" : "outline"}
+                        >
+                          {user.role === "admin" ? "حذف دسترسی مدیریت" : "افزودن دسترسی مدیریت"}
+                        </Button>
+                      </form>
+                    ) : (
+                      <span
+                        className="inline-flex min-h-9 items-center rounded-md border border-amber-300 bg-amber-50 px-3 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200"
+                        title="برای جلوگیری از حذف ناخواسته نقش عملیاتی، تغییر این نقش در این مرحله غیرفعال است."
                       >
-                        {user.role === "admin" ? "حذف ادمین" : "ادمین کن"}
-                      </Button>
-                    </form>
+                        تغییر نقش پس از تکمیل مدیریت نقش‌ها
+                      </span>
+                    )}
 
                     {courses.length > 0 && (
                       <details className="relative">
@@ -123,7 +137,7 @@ export default async function UsersPage({
             ))}
           </tbody>
         </table>
-      </div>
+      </AdminTableContainer>
 
       {totalPages > 1 && (
         <div className="flex gap-2 justify-center">
@@ -139,6 +153,6 @@ export default async function UsersPage({
           ))}
         </div>
       )}
-    </div>
+    </AdminPage>
   );
 }

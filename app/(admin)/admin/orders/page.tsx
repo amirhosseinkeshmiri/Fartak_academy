@@ -1,13 +1,20 @@
 import { getAllOrders } from "@/data-layer/admin/getAllOrders";
 import { Button } from "@/components/ui/button";
 import type { Metadata } from "next";
+import {
+  AdminEmptyState,
+  AdminPage,
+  AdminPageHeader,
+  AdminStatusBadge,
+  AdminTableContainer,
+} from "@/features/admin/ui/AdminPage";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "فرتاک ادمین | سفارشات" };
 
-const STATUS_MAP: Record<string, { label: string; class: string }> = {
-  completed: { label: "پرداخت شده", class: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" },
-  pending:   { label: "در انتظار",   class: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400" },
+const STATUS_MAP: Record<string, string> = {
+  completed: "پرداخت شده",
+  pending: "در انتظار",
 };
 
 export default async function OrdersPage({
@@ -23,13 +30,15 @@ export default async function OrdersPage({
     .reduce((sum, o) => sum + Number(o.pay ?? 0), 0);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-2xl font-bold">سفارشات</h1>
-        <div className="text-sm text-muted-foreground">
+    <AdminPage>
+      <AdminPageHeader
+        breadcrumbs={[{ label: "فروش" }, { label: "سفارش‌ها" }]}
+        title="سفارش‌ها"
+        description="پیگیری سفارش‌های پرداخت‌شده و در انتظار"
+        actions={<div className="text-sm text-muted-foreground">
           درآمد کل: <span className="font-bold text-green-600">{totalRevenue.toLocaleString()} تومان</span>
-        </div>
-      </div>
+        </div>}
+      />
 
       <div className="flex gap-2">
         <a href="/admin/orders">
@@ -47,7 +56,7 @@ export default async function OrdersPage({
         </a>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border">
+      <AdminTableContainer>
         <table className="w-full text-sm">
           <thead className="bg-muted text-muted-foreground">
             <tr>
@@ -61,10 +70,7 @@ export default async function OrdersPage({
           </thead>
           <tbody>
             {orders.map((order) => {
-              const statusInfo = STATUS_MAP[order.status] ?? {
-                label: order.status,
-                class: "bg-gray-100 text-gray-700",
-              };
+              const statusLabel = STATUS_MAP[order.status] ?? order.status;
               return (
                 <tr key={order.uuid} className="border-t hover:bg-muted/30 transition-colors">
                   <td className="p-3 font-mono text-xs">{order.uuid.slice(0, 8)}…</td>
@@ -78,9 +84,9 @@ export default async function OrdersPage({
                     {order.pay ? Number(order.pay).toLocaleString() : <span className="text-muted-foreground">—</span>}
                   </td>
                   <td className="p-3">
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusInfo.class}`}>
-                      {statusInfo.label}
-                    </span>
+                    <AdminStatusBadge status={order.status}>
+                      {statusLabel}
+                    </AdminStatusBadge>
                   </td>
                   <td className="p-3">
                     {Array.isArray(order.courses_id) ? order.courses_id.length : 1}
@@ -91,9 +97,9 @@ export default async function OrdersPage({
           </tbody>
         </table>
         {orders.length === 0 && (
-          <p className="text-center text-muted-foreground py-10">هیچ سفارشی یافت نشد</p>
+          <AdminEmptyState title="هیچ سفارشی یافت نشد" />
         )}
-      </div>
-    </div>
+      </AdminTableContainer>
+    </AdminPage>
   );
 }

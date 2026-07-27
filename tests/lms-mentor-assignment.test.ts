@@ -43,7 +43,11 @@ test("student choices follow the selected LMS course and explain an empty course
     mentorForm,
     /\/admin\/lms\/enrollments\?courseId=\$\{encodeURIComponent\(courseId\)\}/,
   );
-  assert.match(mentorForm, /disabled=\{!courseId \|\| !studentId\}/);
+  assert.match(
+    mentorForm,
+    /disabled=\{pending \|\| !mentorId \|\| !courseId \|\| !studentId\}/,
+  );
+  assert.match(mentorForm, /<AdminAlert tone=\{state\.status\}/);
 });
 
 test("invalid enrollment cannot promote a mentor account", () => {
@@ -59,5 +63,10 @@ test("invalid enrollment cannot promote a mentor account", () => {
 });
 
 test("the enrollment handoff preserves the selected LMS course", () => {
-  assert.match(enrollmentPage, /defaultValue=\{courseId \?\? ""\}/);
+  assert.match(enrollmentPage, /initialCourseId=\{courseId\}/);
+  const enrollmentForm = readFileSync(
+    "features/lms/admin/enrollments/EnrollmentAccessForm.tsx",
+    "utf8",
+  );
+  assert.match(enrollmentForm, /useState\(initialCourseId\)/);
 });

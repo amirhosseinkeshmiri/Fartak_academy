@@ -1,8 +1,16 @@
 import { getAllDiscounts } from "@/data-layer/admin/getAllDiscounts";
-import { createDiscount, deleteDiscount } from "@/data-layer/admin/createDiscount";
+import { createDiscount } from "@/data-layer/admin/createDiscount";
 import { Button } from "@/components/ui/button";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
+import {
+  AdminCard,
+  AdminEmptyState,
+  AdminPage,
+  AdminPageHeader,
+  AdminTableContainer,
+} from "@/features/admin/ui/AdminPage";
+import { DeleteDiscountButton } from "@/features/admin/discounts/DeleteDiscountButton";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "فرتاک ادمین | کدهای تخفیف" };
@@ -26,10 +34,14 @@ export default async function DiscountsPage() {
   const discounts = await getAllDiscounts();
 
   return (
-    <div className="flex flex-col gap-8">
-      <h1 className="text-2xl font-bold">کدهای تخفیف</h1>
+    <AdminPage>
+      <AdminPageHeader
+        breadcrumbs={[{ label: "فروش" }, { label: "تخفیف‌ها" }]}
+        title="کدهای تخفیف"
+        description="ایجاد و مدیریت کدهای تخفیف فروش دوره‌ها"
+      />
 
-      <div className="border rounded-xl p-6 max-w-lg flex flex-col gap-4">
+      <AdminCard className="flex max-w-lg flex-col gap-4">
         <h2 className="font-bold text-lg">ایجاد کد جدید</h2>
         <form action={createDiscountAction} className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
@@ -86,9 +98,9 @@ export default async function DiscountsPage() {
 
           <Button type="submit" className="mt-1">ذخیره کد</Button>
         </form>
-      </div>
+      </AdminCard>
 
-      <div className="overflow-x-auto rounded-xl border">
+      <AdminTableContainer>
         <table className="w-full text-sm">
           <thead className="bg-muted text-muted-foreground">
             <tr>
@@ -120,9 +132,10 @@ export default async function DiscountsPage() {
                 </td>
                 <td className="p-3">
                   {d.id && (
-                    <form action={deleteDiscount.bind(null, d.id)}>
-                      <Button type="submit" size="sm" variant="destructive">حذف</Button>
-                    </form>
+                    <DeleteDiscountButton
+                      discountId={d.id}
+                      discountName={d.name}
+                    />
                   )}
                 </td>
               </tr>
@@ -130,9 +143,9 @@ export default async function DiscountsPage() {
           </tbody>
         </table>
         {discounts.length === 0 && (
-          <p className="text-center text-muted-foreground py-10">هیچ کد تخفیفی وجود ندارد</p>
+          <AdminEmptyState title="هنوز کد تخفیفی ایجاد نشده است" />
         )}
-      </div>
-    </div>
+      </AdminTableContainer>
+    </AdminPage>
   );
 }

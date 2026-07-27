@@ -9,9 +9,20 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import type { Metadata } from "next";
+import {
+  EnrollmentAccessForm,
+  type EnrollmentAccessState,
+} from "@/features/lms/admin/enrollments/EnrollmentAccessForm";
+import {
+  AdminCard,
+  AdminEmptyState,
+  AdminPage,
+  AdminPageHeader,
+  AdminTableContainer,
+} from "@/features/admin/ui/AdminPage";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "فرتاک ادمین | ثبت‌نام LMS" };
+export const metadata: Metadata = { title: "فرتاک ادمین | دسترسی آموزشی" };
 
 export default async function AdminLmsEnrollmentsPage({
   searchParams,
@@ -24,54 +35,53 @@ export default async function AdminLmsEnrollmentsPage({
     adminGetAllLmsCourses(),
   ]);
 
-  async function enrollAction(formData: FormData) {
+  async function enrollAction(
+    previousState: EnrollmentAccessState,
+    formData: FormData,
+  ): Promise<EnrollmentAccessState> {
     "use server";
+    void previousState;
     const phone    = (formData.get("phone")    as string)?.trim();
     const cId      = (formData.get("courseId") as string)?.trim();
-    if (!phone || !cId) return;
-    await adminEnrollUser(phone, cId);
+    if (!phone || !cId) {
+      return {
+        status: "error",
+        message: "شماره موبایل و دوره آموزشی را انتخاب کنید.",
+      };
+    }
+    const result = await adminEnrollUser(phone, cId);
+    if (result.error) {
+      return {
+        status: "error",
+        message:
+          result.error === "کاربری با این شماره یافت نشد"
+            ? result.error
+            : "افزودن دسترسی انجام نشد. لطفاً دوباره تلاش کنید.",
+      };
+    }
     revalidatePath("/admin/lms/enrollments");
+    return {
+      status: "success",
+      message: "دسترسی آموزشی کاربر با موفقیت ثبت شد.",
+    };
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold">ثبت‌نام LMS</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          ثبت‌نام دستی کاربران در دوره‌های LMS
-        </p>
-      </div>
+    <AdminPage>
+      <AdminPageHeader
+        breadcrumbs={[{ label: "ثبت‌نام‌ها" }, { label: "دسترسی آموزشی" }]}
+        title="دسترسی آموزشی"
+        description="افزودن دانشجو به دوره آموزشی و مدیریت دسترسی‌های فعلی"
+      />
 
       {/* Enroll form */}
-      <form action={enrollAction} className="border rounded-xl p-5 flex flex-col sm:flex-row gap-3">
-        <div className="flex flex-col gap-1 flex-1">
-          <label className="text-xs font-medium text-muted-foreground">شماره موبایل کاربر</label>
-          <input
-            name="phone"
-            type="text"
-            placeholder="+989..."
-            required
-            className="border rounded-lg px-3 py-2 bg-background text-sm"
-          />
-        </div>
-        <div className="flex flex-col gap-1 flex-1">
-          <label className="text-xs font-medium text-muted-foreground">دوره</label>
-          <select
-            name="courseId"
-            required
-            defaultValue={courseId ?? ""}
-            className="border rounded-lg px-3 py-2 bg-background text-sm"
-          >
-            <option value="">انتخاب دوره...</option>
-            {courses.map((c) => (
-              <option key={c.id} value={c.id}>{c.title}</option>
-            ))}
-          </select>
-        </div>
-        <div className="flex items-end">
-          <Button type="submit">ثبت‌نام</Button>
-        </div>
-      </form>
+      <AdminCard>
+        <EnrollmentAccessForm
+          action={enrollAction}
+          courses={courses}
+          initialCourseId={courseId}
+        />
+      </AdminCard>
 
       {/* Filter bar */}
       <div className="flex items-center gap-3">
@@ -80,7 +90,7 @@ export default async function AdminLmsEnrollmentsPage({
       </div>
 
       {/* Enrollment table */}
-      <div className="overflow-x-auto rounded-xl border">
+      <AdminTableContainer>
         <table className="w-full text-sm">
           <thead className="bg-muted text-muted-foreground">
             <tr>
@@ -115,7 +125,7 @@ export default async function AdminLmsEnrollmentsPage({
                         size="sm"
                         variant="destructive"
                         onClick={(ev) => {
-                          if (!confirm("آیا از لغو ثبت‌نام مطمئنید؟")) ev.preventDefault();
+                          if (!confirm("دسترسی آموزشی این دانشجو لغو شود؟ دانشجو دیگر به محتوای دوره دسترسی نخواهد داشت.")) ev.preventDefault();
                         }}
                       >
                         لغو ثبت‌نام
@@ -128,9 +138,9 @@ export default async function AdminLmsEnrollmentsPage({
           </tbody>
         </table>
         {enrollments.length === 0 && (
-          <p className="text-center text-muted-foreground py-10">هیچ ثبت‌نامی یافت نشد</p>
+          <AdminEmptyState title="هیچ دسترسی آموزشی یافت نشد" />
         )}
-      </div>
-    </div>
+      </AdminTableContainer>
+    </AdminPage>
   );
 }

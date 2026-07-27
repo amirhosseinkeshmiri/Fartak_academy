@@ -3,6 +3,13 @@ import { DeleteCourseButton } from "@/features/admin/courses/DeleteCourseButton"
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import type { Metadata } from "next";
+import {
+  AdminEmptyState,
+  AdminPage,
+  AdminPageHeader,
+  AdminStatusBadge,
+  AdminTableContainer,
+} from "@/features/admin/ui/AdminPage";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "فرتاک ادمین | دوره‌ها" };
@@ -11,15 +18,19 @@ export default async function AdminCoursesPage() {
   const courses = await adminGetAllCourses();
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">مدیریت دوره‌ها</h1>
+    <AdminPage>
+      <AdminPageHeader
+        breadcrumbs={[{ label: "دوره‌ها" }, { label: "دوره‌های فروش" }]}
+        title="دوره‌های فروش"
+        description="مدیریت اطلاعات عمومی، قیمت و وضعیت عرضه دوره‌ها"
+        actions={
         <Link href="/admin/courses/new">
           <Button>+ افزودن دوره</Button>
         </Link>
-      </div>
+        }
+      />
 
-      <div className="overflow-x-auto rounded-xl border">
+      <AdminTableContainer>
         <table className="w-full text-sm">
           <thead className="bg-muted text-muted-foreground">
             <tr>
@@ -39,13 +50,9 @@ export default async function AdminCoursesPage() {
                 <td className="p-3 text-muted-foreground">{course.teacher}</td>
                 <td className="p-3">{course.price.toLocaleString()} تومان</td>
                 <td className="p-3">
-                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                    course.status === "active"
-                      ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
-                      : "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400"
-                  }`}>
+                  <AdminStatusBadge status={course.status}>
                     {course.status === "active" ? "فعال" : course.status}
-                  </span>
+                  </AdminStatusBadge>
                 </td>
                 <td className="p-3">{course.actual_student_count}</td>
                 <td className="p-3">{course.display_student_count}</td>
@@ -68,9 +75,17 @@ export default async function AdminCoursesPage() {
           </tbody>
         </table>
         {courses.length === 0 && (
-          <p className="text-center text-muted-foreground py-10">هیچ دوره‌ای یافت نشد</p>
+          <AdminEmptyState
+            title="هنوز دوره فروشی ایجاد نشده است"
+            description="برای نمایش و فروش یک دوره در سایت، نخستین دوره فروش را ایجاد کنید."
+            action={
+              <Link href="/admin/courses/new">
+                <Button>افزودن دوره فروش</Button>
+              </Link>
+            }
+          />
         )}
-      </div>
-    </div>
+      </AdminTableContainer>
+    </AdminPage>
   );
 }

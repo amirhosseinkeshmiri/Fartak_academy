@@ -3,12 +3,19 @@ import { requireAdmin } from "@/utils/authGuard";
 import { db } from "@/utils/db";
 import {
   MentorAssignmentForm,
+  type MentorAssignmentState,
   type MentorCourseOption,
   type MentorStudentOption,
   type MentorUserOption,
 } from "@/features/lms/admin/assignments/MentorAssignmentForm";
 import type { Metadata } from "next";
 import { revalidatePath } from "next/cache";
+import {
+  AdminEmptyState,
+  AdminPage,
+  AdminPageHeader,
+  AdminTableContainer,
+} from "@/features/admin/ui/AdminPage";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "فرتاک ادمین | مدیریت منتورهای توانا" };
@@ -32,17 +39,39 @@ function displayName(first: string | null, last: string | null, phone: string): 
   return first || last ? `${first ?? ""} ${last ?? ""}`.trim() : phone;
 }
 
-async function assignMentorAction(formData: FormData) {
+async function assignMentorAction(
+  previousState: MentorAssignmentState,
+  formData: FormData,
+): Promise<MentorAssignmentState> {
   "use server";
+  void previousState;
 
   const mentorId = String(formData.get("mentorId") ?? "");
   const studentId = String(formData.get("studentId") ?? "");
   const courseId = String(formData.get("courseId") ?? "");
 
-  if (!mentorId || !studentId || !courseId) return;
+  if (!mentorId || !studentId || !courseId) {
+    return {
+      status: "error",
+      message: "منتور، دوره و دانشجو را انتخاب کنید.",
+    };
+  }
 
-  await assignMentorToStudent(mentorId, studentId, courseId);
+  const result = await assignMentorToStudent(mentorId, studentId, courseId);
+  if (result.error) {
+    return {
+      status: "error",
+      message:
+        result.status === 400
+          ? "دانشجوی انتخاب‌شده برای این دوره دسترسی آموزشی ندارد."
+          : "تخصیص منتور انجام نشد. لطفاً دوباره تلاش کنید.",
+    };
+  }
   revalidatePath("/admin/lms/assignments/mentor");
+  return {
+    status: "success",
+    message: "منتور دانشجو با موفقیت ثبت شد.",
+  };
 }
 
 export default async function MentorAssignmentsPage() {
@@ -109,13 +138,12 @@ export default async function MentorAssignmentsPage() {
   }, {});
 
   return (
-    <div className="flex flex-col gap-6 text-right">
-      <div>
-        <h1 className="text-2xl font-bold">مدیریت منتورهای توانا</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          این بخش از همان سیستم LMS استفاده می کند و تخصیص ها در جدول lms_mentor_student_assignments ذخیره می شوند.
-        </p>
-      </div>
+    <AdminPage className="text-right">
+      <AdminPageHeader
+        breadcrumbs={[{ label: "ارتباطات" }, { label: "تخصیص منتور" }]}
+        title="تخصیص منتور"
+        description="برای دانشجویان هر دوره منتور تعیین کنید یا منتور فعلی آن‌ها را تغییر دهید."
+      />
 
       <MentorAssignmentForm
         action={assignMentorAction}
@@ -129,7 +157,7 @@ export default async function MentorAssignmentsPage() {
           <h2 className="text-lg font-semibold">گروه های منتورینگ توانا</h2>
         </div>
         {Object.keys(grouped).length === 0 ? (
-          <p className="py-10 text-center text-muted-foreground">هنوز تخصیصی برای توانا ثبت نشده است</p>
+          <AdminEmptyState title="هنوز منتوری به دانشجویان اختصاص داده نشده است" />
         ) : (
           <div className="divide-y">
             {Object.values(grouped).map((rows) => {
@@ -142,7 +170,7 @@ export default async function MentorAssignmentsPage() {
                     </h3>
                     <span className="text-sm text-muted-foreground">{rows.length} دانشجو</span>
                   </div>
-                  <div className="overflow-x-auto">
+                  <AdminTableContainer>
                     <table className="w-full text-sm">
                       <thead className="bg-muted text-muted-foreground">
                         <tr>
@@ -165,13 +193,13 @@ export default async function MentorAssignmentsPage() {
                         ))}
                       </tbody>
                     </table>
-                  </div>
+                  </AdminTableContainer>
                 </div>
               );
             })}
           </div>
         )}
       </section>
-    </div>
+    </AdminPage>
   );
 }

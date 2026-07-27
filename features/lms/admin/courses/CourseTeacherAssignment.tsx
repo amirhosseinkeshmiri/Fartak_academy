@@ -124,8 +124,8 @@ export function CourseTeacherAssignment({
       setMessage({
         kind: "success",
         text: replacing
-          ? "استاد ارتباطی دوره جایگزین شد."
-          : "استاد ارتباطی دوره ثبت شد.",
+          ? "مسئول پاسخ‌گویی به منتورها جایگزین شد."
+          : "مسئول پاسخ‌گویی به منتورها ثبت شد.",
       });
     } catch (error) {
       setMessage({
@@ -161,7 +161,7 @@ export function CourseTeacherAssignment({
       }
       setAssignment(null);
       setTeacherId("");
-      setMessage({ kind: "success", text: "استاد ارتباطی دوره حذف شد." });
+      setMessage({ kind: "success", text: "مسئول پاسخ‌گویی به منتورها حذف شد." });
     } catch (error) {
       setMessage({
         kind: "error",
@@ -175,7 +175,7 @@ export function CourseTeacherAssignment({
   return (
     <section className="rounded-xl border p-6">
       <div>
-        <h2 className="text-lg font-bold">استاد ارتباطی دوره</h2>
+        <h2 className="text-lg font-bold">مسئول پاسخ‌گویی به منتورها</h2>
         <p className="mt-1 text-sm leading-7 text-muted-foreground">
           این استاد می‌تواند پیام‌های منتورهای همین دوره را ببیند. تخصیص استاد
           به فصل‌ها مستقل و بدون تغییر باقی می‌ماند.

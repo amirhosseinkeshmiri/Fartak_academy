@@ -34,7 +34,7 @@ export default async function AdminChaptersPage({
       <div className="flex items-start justify-between">
         <div>
           <p className="text-sm text-muted-foreground mb-1">
-            <Link href="/admin/lms/courses" className="hover:underline">دوره‌های LMS</Link>
+            <Link href="/admin/lms/courses" className="hover:underline">دوره‌های آموزشی</Link>
             {" / "}
             <span>{course.title}</span>
           </p>

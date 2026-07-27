@@ -7,7 +7,7 @@ import { LmsCourseImage } from "@/components/LmsCourseImage";
 const TEXT_FIELDS = [
   { name: "title",           label: "عنوان دوره (فارسی)",   type: "text",   required: true  },
   { name: "title_en",        label: "عنوان دوره (انگلیسی)", type: "text",   required: false },
-  { name: "slug",            label: "آدرس (slug)",            type: "text",   required: true  },
+  { name: "slug",            label: "آدرس صفحه",              type: "text",   required: true  },
   { name: "price",           label: "قیمت (تومان)",           type: "number", required: true  },
   { name: "instructor_name", label: "نام مدرس اصلی",          type: "text",   required: false },
 ] as const;
@@ -56,7 +56,7 @@ export function LmsCourseNewForm({ createAction }: Props) {
 
   return (
     <div className="flex flex-col gap-6 max-w-2xl">
-      <h1 className="text-2xl font-bold">افزودن دوره LMS جدید</h1>
+      <h1 className="text-2xl font-bold">افزودن دوره آموزشی جدید</h1>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4 border rounded-xl p-6">
         {TEXT_FIELDS.map((f) => (
@@ -93,9 +93,6 @@ export function LmsCourseNewForm({ createAction }: Props) {
             >
               {uploading ? "در حال آپلود..." : "انتخاب تصویر"}
             </Button>
-            {imageUrl && (
-              <span className="text-xs text-muted-foreground truncate max-w-xs">{imageUrl}</span>
-            )}
           </div>
           <input
             ref={fileInputRef} type="file"

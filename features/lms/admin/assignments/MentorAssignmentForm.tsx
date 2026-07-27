@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useActionState, useState } from "react";
+import { AdminAlert } from "@/features/admin/ui/AdminPage";
 
 export type MentorUserOption = {
   id: string;
@@ -25,8 +26,16 @@ export type MentorCourseOption = {
   title: string;
 };
 
+export type MentorAssignmentState = {
+  status: "idle" | "success" | "error";
+  message: string;
+};
+
 type Props = {
-  action: (formData: FormData) => Promise<void>;
+  action: (
+    previousState: MentorAssignmentState,
+    formData: FormData,
+  ) => Promise<MentorAssignmentState>;
   users: MentorUserOption[];
   students: MentorStudentOption[];
   courses: MentorCourseOption[];
@@ -46,6 +55,11 @@ export function MentorAssignmentForm({
   students,
   courses,
 }: Props) {
+  const [state, formAction, pending] = useActionState(action, {
+    status: "idle",
+    message: "",
+  } satisfies MentorAssignmentState);
+  const [mentorId, setMentorId] = useState("");
   const [courseId, setCourseId] = useState("");
   const [studentId, setStudentId] = useState("");
   const eligibleStudents = students.filter(
@@ -55,7 +69,7 @@ export function MentorAssignmentForm({
   const hasEligibleStudents = eligibleStudents.length > 0;
 
   return (
-    <form action={action} className="rounded-md border bg-background p-5">
+    <form action={formAction} className="rounded-xl border bg-background p-5">
       <div className="mb-4">
         <h2 className="text-lg font-semibold">تخصیص یا تغییر منتور</h2>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -64,12 +78,20 @@ export function MentorAssignmentForm({
         </p>
       </div>
 
+      {state.status !== "idle" && (
+        <AdminAlert tone={state.status} className="mb-4">
+          {state.message}
+        </AdminAlert>
+      )}
+
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <label className="flex flex-col gap-2 text-sm font-medium">
           منتور
           <select
             name="mentorId"
             required
+            value={mentorId}
+            onChange={(event) => setMentorId(event.target.value)}
             className="h-11 rounded-md border bg-background px-3"
           >
             <option value="">انتخاب منتور</option>
@@ -138,12 +160,12 @@ export function MentorAssignmentForm({
 
       {hasSelectedCourse && !hasEligibleStudents && (
         <p className="mt-4 text-sm text-amber-700 dark:text-amber-400">
-          برای این دوره هیچ ثبت‌نام LMS وجود ندارد. ابتدا دانشجو را در{" "}
+          برای این دوره دانشجویی با دسترسی آموزشی وجود ندارد. ابتدا دانشجو را در{" "}
           <Link
             href={`/admin/lms/enrollments?courseId=${encodeURIComponent(courseId)}`}
             className="font-semibold underline underline-offset-4"
           >
-            بخش ثبت‌نام LMS
+            بخش دسترسی آموزشی
           </Link>{" "}
           ثبت‌نام کنید.
         </p>
@@ -151,10 +173,10 @@ export function MentorAssignmentForm({
 
       <button
         type="submit"
-        disabled={!courseId || !studentId}
+        disabled={pending || !mentorId || !courseId || !studentId}
         className="mt-5 h-11 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        ثبت تخصیص
+        {pending ? "در حال ثبت..." : "ثبت تخصیص"}
       </button>
     </form>
   );

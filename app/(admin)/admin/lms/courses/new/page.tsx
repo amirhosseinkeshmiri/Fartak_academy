@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "فرتاک ادمین | دوره LMS جدید" };
+export const metadata: Metadata = { title: "فرتاک ادمین | دوره آموزشی جدید" };
 
 export default function NewLmsCoursePage() {
   async function createAction(formData: FormData) {

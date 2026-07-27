@@ -28,8 +28,11 @@ export function ChapterTeacherAssign({ chapterId, currentTeacherId, teachers }: 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ teacherId: selected, chapterId }),
       });
-      const json = await res.json();
-      setMessage(res.ok ? "استاد با موفقیت تخصیص یافت" : (json.error ?? "خطا"));
+      setMessage(
+        res.ok
+          ? "استاد فصل با موفقیت تعیین شد"
+          : "تعیین استاد فصل انجام نشد. دوباره تلاش کنید.",
+      );
     });
   }
 

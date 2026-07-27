@@ -4,6 +4,13 @@ import { Button } from "@/components/ui/button";
 import { toShamsi } from "@/helper/toShamsi";
 import Link from "next/link";
 import type { Metadata } from "next";
+import {
+  AdminEmptyState,
+  AdminPage,
+  AdminPageHeader,
+  AdminStatusBadge,
+  AdminTableContainer,
+} from "@/features/admin/ui/AdminPage";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "فرتاک ادمین | مقالات" };
@@ -12,20 +19,22 @@ export default async function AdminBlogPage() {
   const posts = await adminGetAllPosts();
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">مدیریت وبلاگ</h1>
-        <div className="flex gap-2">
+    <AdminPage>
+      <AdminPageHeader
+        breadcrumbs={[{ label: "وبلاگ" }, { label: "نوشته‌ها" }]}
+        title="نوشته‌های وبلاگ"
+        description="ایجاد، ویرایش و انتشار محتوای وبلاگ فرتاک"
+        actions={<>
           <Link href="/admin/blog/reviews">
-            <Button variant="outline">مدیریت نظرات</Button>
+            <Button variant="outline">دیدگاه‌ها</Button>
           </Link>
           <Link href="/admin/blog/new">
-            <Button>+ افزودن مقاله</Button>
+            <Button>+ نوشته جدید</Button>
           </Link>
-        </div>
-      </div>
+        </>}
+      />
 
-      <div className="overflow-x-auto rounded-xl border">
+      <AdminTableContainer>
         <table className="w-full text-sm">
           <thead className="bg-muted text-muted-foreground">
             <tr>
@@ -42,15 +51,9 @@ export default async function AdminBlogPage() {
                 <td className="p-3 font-medium">{post.title}</td>
                 <td className="p-3 text-muted-foreground">{post.category || "—"}</td>
                 <td className="p-3">
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                      post.status === "published"
-                        ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
-                        : "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400"
-                    }`}
-                  >
+                  <AdminStatusBadge status={post.status}>
                     {post.status === "published" ? "منتشر شده" : "پیش‌نویس"}
-                  </span>
+                  </AdminStatusBadge>
                 </td>
                 <td className="p-3 text-muted-foreground">{toShamsi(post.created_at)}</td>
                 <td className="p-3">
@@ -69,9 +72,17 @@ export default async function AdminBlogPage() {
           </tbody>
         </table>
         {posts.length === 0 && (
-          <p className="text-center text-muted-foreground py-10">هیچ مقاله‌ای یافت نشد</p>
+          <AdminEmptyState
+            title="هنوز نوشته‌ای ایجاد نشده است"
+            description="نخستین نوشته وبلاگ را ایجاد و برای انتشار آماده کنید."
+            action={
+              <Link href="/admin/blog/new">
+                <Button>ایجاد نوشته</Button>
+              </Link>
+            }
+          />
         )}
-      </div>
-    </div>
+      </AdminTableContainer>
+    </AdminPage>
   );
 }
