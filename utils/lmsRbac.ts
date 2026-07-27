@@ -3,6 +3,7 @@ import { requireAuth } from "@/utils/authGuard";
 import { SessionPayload } from "@/data-layer/user/getSession";
 import {
   canAccessLmsChat,
+  canSendLmsChatMessage,
   type LmsConversationType,
   type LmsRole,
 } from "@/lib/lmsCommunication";
@@ -27,6 +28,30 @@ async function isTeacherAssignedToChapter(
     [teacherId, chapterId]
   );
   return result.rowCount !== null && result.rowCount > 0;
+}
+
+export async function canTeacherAccessChapter(
+  teacherId: string,
+  chapterId: string,
+): Promise<boolean> {
+  return isTeacherAssignedToChapter(teacherId, chapterId);
+}
+
+export async function getTeacherAssignedChapter(
+  teacherId: string,
+  chapterId: string,
+): Promise<{ chapterId: string; courseId: string } | null> {
+  const result = await db.query<{ chapter_id: string; course_id: string }>(
+    `SELECT chapter.id AS chapter_id, chapter.course_id
+       FROM lms_teacher_chapter_assignments assignment
+       JOIN lms_chapters chapter ON chapter.id = assignment.chapter_id
+      WHERE assignment.teacher_id = $1
+        AND assignment.chapter_id = $2
+      LIMIT 1`,
+    [teacherId, chapterId],
+  );
+  const row = result.rows[0];
+  return row ? { chapterId: row.chapter_id, courseId: row.course_id } : null;
 }
 
 async function isTeacherAssignedToCourse(
@@ -213,6 +238,8 @@ export async function assertChatAccess(
   teacherId: string | null;
   courseId: string;
   conversationType: LmsConversationType;
+  isActive: boolean;
+  canSend: boolean;
 }> {
   const session = await requireAuth();
 
@@ -235,6 +262,7 @@ export async function assertChatAccess(
          SELECT 1
            FROM lms_mentor_student_assignments msa
           WHERE msa.mentor_id = s.mentor_id
+            AND msa.student_id = s.student_id
             AND msa.course_id = s.course_id
        ) AS mentor_currently_assigned,
        EXISTS (
@@ -263,6 +291,16 @@ export async function assertChatAccess(
   if (!allowed) {
     throw new Error("Forbidden: not a participant in this chat session");
   }
+  const canSend = canSendLmsChatMessage({
+    role: session.role as LmsRole,
+    userId: session.user_id,
+    conversationType: chat.conversation_type,
+    mentorId: chat.mentor_id,
+    studentId: chat.student_id,
+    teacherId: chat.teacher_id,
+    mentorCurrentlyAssigned: chat.mentor_currently_assigned,
+    teacherCurrentlyAssigned: chat.teacher_currently_assigned,
+  });
 
   return {
     session,
@@ -271,5 +309,20 @@ export async function assertChatAccess(
     teacherId: chat.teacher_id,
     courseId: chat.course_id,
     conversationType: chat.conversation_type,
+    isActive:
+      chat.conversation_type === "mentor_student"
+        ? chat.mentor_currently_assigned
+        : chat.mentor_currently_assigned && chat.teacher_currently_assigned,
+    canSend,
   };
+}
+
+export async function assertChatSendAccess(
+  sessionId: string,
+): Promise<Awaited<ReturnType<typeof assertChatAccess>>> {
+  const access = await assertChatAccess(sessionId);
+  if (!access.canSend) {
+    throw new Error("Forbidden: this conversation is read-only");
+  }
+  return access;
 }

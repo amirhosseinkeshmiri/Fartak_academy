@@ -21,6 +21,10 @@ export async function DELETE(
   }
 
   const { id } = await params;
-  const result = await removeMentorAssignment(id);
+  const result = await removeMentorAssignment(
+    id,
+    req.nextUrl.searchParams.get("studentId") ?? "",
+    req.nextUrl.searchParams.get("courseId") ?? "",
+  );
   return NextResponse.json(result, { status: result.status });
 }

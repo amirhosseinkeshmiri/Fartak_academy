@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/utils/authGuard";
 import { db } from "@/utils/db";
-import { assignTeacherToChapter } from "@/data-layer/lms/assignments/assignTeacherToChapter";
+import {
+  adminAssignChapterTeacher,
+  adminSearchChapterTeachers,
+} from "@/data-layer/lms/assignments/chapterTeacherOwnership";
 import { isCanonicalUuid } from "@/lib/lmsCommunication";
 import {
   hasOnlyObjectKeys,
@@ -14,6 +17,25 @@ export async function GET(req: NextRequest) {
     await requireAdmin();
   } catch {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const search = req.nextUrl.searchParams.get("search");
+  if (search !== null) {
+    try {
+      return NextResponse.json(
+        { candidates: await adminSearchChapterTeachers(search) },
+        { headers: { "Cache-Control": "private, no-store" } },
+      );
+    } catch {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "دریافت فهرست مدرس‌ها انجام نشد.",
+          code: "DATABASE_ERROR",
+        },
+        { status: 500 },
+      );
+    }
   }
 
   const courseId = req.nextUrl.searchParams.get("courseId");
@@ -74,7 +96,7 @@ export async function GET(req: NextRequest) {
 }
 
 // POST /api/lms/admin/assignments/teacher
-// Body: { teacherId: string, chapterId: string }
+// Body: { commerceCourseId, lmsCourseId, chapterId, teacherId }
 export async function POST(req: NextRequest) {
   try {
     await requireAdmin();
@@ -90,7 +112,14 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json().catch(() => null);
   if (
-    !hasOnlyObjectKeys(body, ["teacherId", "chapterId"]) ||
+    !hasOnlyObjectKeys(body, [
+      "commerceCourseId",
+      "lmsCourseId",
+      "teacherId",
+      "chapterId",
+    ]) ||
+    !isCanonicalUuid(body.commerceCourseId) ||
+    !isCanonicalUuid(body.lmsCourseId) ||
     !isCanonicalUuid(body.teacherId) ||
     !isCanonicalUuid(body.chapterId)
   ) {
@@ -105,6 +134,20 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const result = await assignTeacherToChapter(body.teacherId, body.chapterId);
-  return NextResponse.json(result, { status: result.status });
+  const result = await adminAssignChapterTeacher({
+    commerceCourseId: body.commerceCourseId as string,
+    lmsCourseId: body.lmsCourseId as string,
+    chapterId: body.chapterId as string,
+    teacherId: body.teacherId as string,
+  });
+  const status = result.success
+    ? 200
+    : result.code === "VALIDATION_ERROR"
+      ? 400
+      : result.code === "NOT_FOUND"
+        ? 404
+        : result.code === "CONFLICT"
+          ? 409
+          : 500;
+  return NextResponse.json(result, { status });
 }

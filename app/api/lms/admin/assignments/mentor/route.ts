@@ -7,6 +7,7 @@ import {
   hasOnlyObjectKeys,
   isTrustedSameOriginMutation,
 } from "@/lib/adminRequestSecurity";
+import { adminSearchMentors } from "@/data-layer/lms/assignments/mentorCommunicationAdmin";
 
 // GET /api/lms/admin/assignments/mentor?courseId=<uuid>
 export async function GET(req: NextRequest) {
@@ -14,6 +15,24 @@ export async function GET(req: NextRequest) {
     await requireAdmin();
   } catch {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const search = req.nextUrl.searchParams.get("search");
+  if (search !== null) {
+    try {
+      return NextResponse.json(
+        { candidates: await adminSearchMentors(search) },
+        { headers: { "Cache-Control": "private, no-store" } },
+      );
+    } catch {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "دریافت فهرست منتورها انجام نشد.",
+          code: "DATABASE_ERROR",
+        },
+        { status: 500 },
+      );
+    }
   }
 
   const courseId = req.nextUrl.searchParams.get("courseId");

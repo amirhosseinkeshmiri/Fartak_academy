@@ -72,7 +72,7 @@ test("administrator performance patch adds no persistent caching", () => {
 });
 
 test("performance patch does not modify frozen-system paths", () => {
-  const changed = execFileSync("git", ["show", "--format=", "--name-only", "HEAD"], {
+  const changed = execFileSync("git", ["diff", "--name-only", "HEAD"], {
     encoding: "utf8",
   })
     .trim()

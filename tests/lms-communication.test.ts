@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   canAccessLmsChat,
+  canSendLmsChatMessage,
   courseTeacherRoleAction,
   isCanonicalUuid,
   type ChatAccessFacts,
@@ -113,7 +114,7 @@ test("the migration prevents duplicate mentor-teacher sessions", () => {
   assert.match(migration, /WHERE conversation_type = 'mentor_teacher'/);
 });
 
-test("existing mentor-student authorization remains compatible", () => {
+test("mentor-student history remains student-visible but revokes the former mentor", () => {
   const mentorStudent: ChatAccessFacts = {
     role: "mentor",
     userId: MENTOR_ID,
@@ -124,12 +125,27 @@ test("existing mentor-student authorization remains compatible", () => {
     mentorCurrentlyAssigned: false,
     teacherCurrentlyAssigned: false,
   };
-  assert.equal(canAccessLmsChat(mentorStudent), true);
+  assert.equal(canAccessLmsChat(mentorStudent), false);
   assert.equal(
     canAccessLmsChat({
       ...mentorStudent,
       role: "user",
       userId: STUDENT_ID,
+    }),
+    true,
+  );
+  assert.equal(
+    canSendLmsChatMessage({
+      ...mentorStudent,
+      role: "user",
+      userId: STUDENT_ID,
+    }),
+    false,
+  );
+  assert.equal(
+    canSendLmsChatMessage({
+      ...mentorStudent,
+      mentorCurrentlyAssigned: true,
     }),
     true,
   );
@@ -191,7 +207,7 @@ test("chat messages and attachments retain server-side session authorization", (
     "app/api/lms/chat/sessions/[sessionId]/files/[fileName]/route.ts",
   ]) {
     const source = readFileSync(file, "utf8");
-    assert.match(source, /assertChatAccess\(sessionId\)/);
+    assert.match(source, /assertChat(?:Send)?Access\(sessionId\)/);
     assert.match(source, /isCanonicalUuid\(sessionId\)/);
   }
 });

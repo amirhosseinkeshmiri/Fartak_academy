@@ -209,7 +209,7 @@ export async function adminAssignCourseTeacher(
     return {
       success: true,
       status: 200,
-      message: "مسئول پاسخ‌گویی به منتورها ثبت شد.",
+      message: "مسئول ارتباط آموزشی دوره ثبت شد.",
       assignment: assignment.rows[0],
     };
   } catch (error) {
@@ -271,7 +271,7 @@ export async function adminRemoveCourseTeacher(
     return {
       success: true,
       status: 200,
-      message: "مسئول پاسخ‌گویی به منتورها حذف شد.",
+      message: "مسئول ارتباط آموزشی دوره حذف شد.",
     };
   } catch (error) {
     console.error(

@@ -37,7 +37,9 @@ export function canAccessLmsChat(facts: ChatAccessFacts): boolean {
 
   if (facts.conversationType === "mentor_student") {
     return (
-      (facts.role === "mentor" && facts.userId === facts.mentorId) ||
+      (facts.role === "mentor" &&
+        facts.userId === facts.mentorId &&
+        facts.mentorCurrentlyAssigned) ||
       (facts.role === "user" && facts.userId === facts.studentId)
     );
   }
@@ -50,4 +52,16 @@ export function canAccessLmsChat(facts: ChatAccessFacts): boolean {
     (facts.role === "mentor" && facts.userId === facts.mentorId) ||
     (facts.role === "teacher" && facts.userId === facts.teacherId)
   );
+}
+
+export function canSendLmsChatMessage(facts: ChatAccessFacts): boolean {
+  if (facts.role === "admin") return false;
+  if (facts.conversationType === "mentor_student") {
+    return (
+      facts.mentorCurrentlyAssigned &&
+      ((facts.role === "mentor" && facts.userId === facts.mentorId) ||
+        (facts.role === "user" && facts.userId === facts.studentId))
+    );
+  }
+  return canAccessLmsChat(facts);
 }

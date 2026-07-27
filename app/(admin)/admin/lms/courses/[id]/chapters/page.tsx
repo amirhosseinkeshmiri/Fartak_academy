@@ -1,11 +1,9 @@
 import {
   adminGetChaptersForCourse,
-  adminGetTeacherOptions,
 } from "@/data-layer/lms/chapters/adminLmsChapters";
 import { adminGetLmsCourseById } from "@/data-layer/lms/courses/adminLmsCourses";
 import { DeleteChapterButton } from "@/features/lms/admin/chapters/DeleteChapterButton";
 import { MoveChapterButton } from "@/features/lms/admin/chapters/MoveChapterButton";
-import { ChapterTeacherAssign } from "@/features/lms/admin/chapters/ChapterTeacherAssign";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -20,10 +18,9 @@ export default async function AdminChaptersPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [course, chapters, teachers] = await Promise.all([
+  const [course, chapters] = await Promise.all([
     adminGetLmsCourseById(id),
     adminGetChaptersForCourse(id),
-    adminGetTeacherOptions(),
   ]);
 
   if (!course) notFound();
@@ -73,21 +70,16 @@ export default async function AdminChaptersPage({
                   )}
                 </td>
                 <td className="p-3">
-                  {ch.teacher_name ? (
-                    <div className="flex flex-col gap-1">
-                      <span className="text-xs font-medium">{ch.teacher_name}</span>
-                      <ChapterTeacherAssign
-                        chapterId={ch.id}
-                        currentTeacherId={ch.teacher_id}
-                        teachers={teachers}
-                      />
-                    </div>
-                  ) : (
-                    <ChapterTeacherAssign
-                      chapterId={ch.id}
-                      currentTeacherId={null}
-                      teachers={teachers}
-                    />
+                  <p className="text-xs font-medium">
+                    {ch.teacher_name ?? "هنوز تعیین نشده است"}
+                  </p>
+                  {course.commerce_course_id && (
+                    <Link
+                      href={`/admin/courses/${course.commerce_course_id}/team`}
+                      className="mt-1 inline-block text-xs text-primary hover:underline"
+                    >
+                      مدیریت در تیم آموزشی
+                    </Link>
                   )}
                 </td>
                 <td className="p-3 text-center">

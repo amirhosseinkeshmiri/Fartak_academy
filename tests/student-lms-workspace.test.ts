@@ -54,7 +54,7 @@ test("course workspace presents progress, ordered chapters, team, and next actio
     "مسیر فصل‌ها",
     "درس‌های تکمیل‌شده",
     "تکالیف ارسال‌شده",
-    "استاد فصل",
+    "مدرس فصل",
     "منتور دوره",
     "گفت‌وگو با منتور",
   ]) {
@@ -73,7 +73,7 @@ test("chapter workspace keeps lessons, files, tasks, submissions, and team toget
     "فایل‌های آموزشی",
     "تکالیف فصل",
     "صورت تکلیف، مهلت، وضعیت ارسال و بازخورد",
-    "استاد این فصل",
+    "مدرس این فصل",
     "منتور دوره",
     "فصل قبل",
     "فصل بعد",
@@ -97,11 +97,12 @@ test("learner workspace remains responsive and keyboard navigable", () => {
   assert.doesNotMatch(chapterPage, /<div[^>]+onClick=/);
 });
 
-test("phase three adds assignment storage without replacing the workspace loader", () => {
-  const changed = execFileSync("git", ["status", "--short"], {
+test("phase four preserves assignment storage and the workspace loader boundary", () => {
+  const changed = execFileSync("git", ["diff", "--name-only", "HEAD"], {
     encoding: "utf8",
   });
-  assert.match(changed, /migrations\/021_lms_task_files_and_submission_revisions\.sql/);
+  assert.doesNotMatch(changed, /migrations\/021_lms_task_files_and_submission_revisions\.sql/);
+  assert.doesNotMatch(changed, /utils\/lmsPrivateStorage\.ts/);
   assert.doesNotMatch(workspaceLoader, /lms_task_files|submission_revisions/);
   assert.match(chapterPage, /getSubmissionRevisions|getTaskFiles/);
 });

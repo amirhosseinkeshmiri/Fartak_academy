@@ -30,20 +30,28 @@ test("admin mobile validation accepts Persian digits after normalization", () =>
   assert.equal(isValidIranianMobile("0912123456"), false);
 });
 
-test("mentor role promotion and assignment are atomic", () => {
+test("mentor verification, assignment, and chat creation are atomic", () => {
   assert.match(mentorAssignment, /await client\.query\("BEGIN"\)/);
-  assert.match(mentorAssignment, /UPDATE users SET role = 'mentor'/);
+  assert.match(mentorAssignment, /mentorRole !== "mentor"/);
+  assert.doesNotMatch(mentorAssignment, /UPDATE users SET role = 'mentor'/);
   assert.match(mentorAssignment, /INSERT INTO lms_mentor_student_assignments/);
+  assert.match(mentorAssignment, /INSERT INTO lms_chat_sessions/);
   assert.match(mentorAssignment, /await client\.query\("COMMIT"\)/);
   assert.match(mentorAssignment, /await client\.query\("ROLLBACK"\)/);
 
   const begin = mentorAssignment.indexOf('client.query("BEGIN")');
-  const promotion = mentorAssignment.indexOf("UPDATE users SET role = 'mentor'");
+  const verification = mentorAssignment.indexOf('mentorRole !== "mentor"');
   const assignment = mentorAssignment.indexOf(
     "INSERT INTO lms_mentor_student_assignments",
   );
+  const chat = mentorAssignment.indexOf("INSERT INTO lms_chat_sessions");
   const commit = mentorAssignment.indexOf('client.query("COMMIT")');
-  assert.ok(begin < promotion && promotion < assignment && assignment < commit);
+  assert.ok(
+    begin < verification &&
+      verification < assignment &&
+      assignment < chat &&
+      chat < commit,
+  );
 });
 
 test("assignment mutations validate identifiers and keep database errors private", () => {

@@ -240,8 +240,8 @@ export default async function LmsChapterPage({
           value={`${chapter.submitted_task_count.toLocaleString("fa-IR")} / ${chapter.task_count.toLocaleString("fa-IR")}`}
         />
         <LearnerStat
-          label="استاد فصل"
-          value={chapter.teacher_name ?? "تعیین نشده"}
+          label="مدرس این فصل"
+          value={chapter.teacher_name ?? "مدرس این فصل هنوز تعیین نشده است."}
         />
         <LearnerStat
           label="منتور دوره"
@@ -465,9 +465,9 @@ export default async function LmsChapterPage({
           <LearnerPanel title="تیم آموزشی" icon={UserRound}>
             <div className="space-y-5">
               <div>
-                <p className="text-xs text-muted-foreground">استاد این فصل</p>
+                <p className="text-xs text-muted-foreground">مدرس این فصل</p>
                 <p className="mt-1 font-semibold">
-                  {chapter.teacher_name ?? "هنوز تعیین نشده"}
+                  {chapter.teacher_name ?? "مدرس این فصل هنوز تعیین نشده است."}
                 </p>
               </div>
               <div className="border-t pt-4">
@@ -479,7 +479,7 @@ export default async function LmsChapterPage({
               {workspace.mentor?.chat_session_id && (
                 <Button asChild variant="outline" className="w-full">
                   <Link
-                    href={`/dashboard/lms/chat/${workspace.mentor.chat_session_id}`}
+                    href={`/dashboard/messages/${workspace.mentor.chat_session_id}`}
                   >
                     <MessageCircle aria-hidden="true" />
                     پیام به منتور

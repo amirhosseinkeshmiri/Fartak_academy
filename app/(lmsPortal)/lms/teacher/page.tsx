@@ -50,9 +50,10 @@ export default async function TeacherDashboardPage() {
       <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
         {[
           { label: "فصل‌های من",    value: stats.chapter_count,    icon: Layers },
+          { label: "دوره‌های من",    value: stats.course_count,     icon: BookOpen },
           { label: "درس‌ها",        value: stats.lesson_count,     icon: BookOpen },
           { label: "تکالیف",        value: stats.task_count,       icon: ClipboardList },
-          { label: "ارسال‌شده",     value: stats.submission_count, icon: ClipboardList },
+          { label: "بازگشت برای اصلاح", value: stats.returned_count, icon: ClipboardList },
           { label: "نمره‌گذاری‌شده", value: stats.graded_count,    icon: CheckCircle },
           {
             label: "میانگین نمرات",
@@ -117,7 +118,12 @@ export default async function TeacherDashboardPage() {
               <div className="divide-y">
                 {courseChapters.map((ch) => (
                   <div key={ch.id} className="px-4 py-3 flex items-center justify-between gap-3">
-                    <p className="text-sm font-medium">{ch.title}</p>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{ch.title}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {ch.pending_submission_count.toLocaleString("fa-IR")} نیازمند بررسی
+                      </p>
+                    </div>
                     <div className="flex gap-2 shrink-0">
                       <Link href={`/lms/teacher/chapters/${ch.id}/gradebook`}>
                         <Button size="sm" variant="ghost"><BarChart2 className="w-4 h-4" /></Button>

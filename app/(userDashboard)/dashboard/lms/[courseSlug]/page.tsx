@@ -207,7 +207,7 @@ export default async function LmsCourseDetailPage({
                                   className="size-3.5"
                                   aria-hidden="true"
                                 />
-                                استاد فصل: {chapter.teacher_name}
+                                مدرس فصل: {chapter.teacher_name}
                               </p>
                             )}
                           </div>
@@ -272,7 +272,7 @@ export default async function LmsCourseDetailPage({
               {workspace.mentor?.chat_session_id ? (
                 <Button asChild variant="outline" className="w-full">
                   <Link
-                    href={`/dashboard/lms/chat/${workspace.mentor.chat_session_id}`}
+                    href={`/dashboard/messages/${workspace.mentor.chat_session_id}`}
                   >
                     <MessageCircle aria-hidden="true" />
                     گفت‌وگو با منتور
@@ -287,7 +287,7 @@ export default async function LmsCourseDetailPage({
           </LearnerPanel>
 
           <Button asChild variant="ghost" className="w-full justify-between">
-            <Link href="/dashboard/lms/chat">
+            <Link href="/dashboard/messages">
               همه پیام‌ها
               <ChevronRight aria-hidden="true" />
             </Link>

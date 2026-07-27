@@ -1,11 +1,10 @@
 ﻿import { assertTeacherForChapter } from "@/utils/lmsRbac";
 import { getLessons } from "@/data-layer/lms/lessons/getLessons";
 import { getTasksForChapter } from "@/data-layer/lms/tasks/getTasksForChapter";
-import { getSubmissionsForTask } from "@/data-layer/lms/tasks/getSubmissions";
+import { getSubmissionsForChapter } from "@/data-layer/lms/tasks/getSubmissions";
 import { GradeSubmissionForm } from "@/features/lms/tasks/GradeSubmissionForm";
 import { TaskFileManager } from "@/features/lms/tasks/TaskFileManager";
-import { getTaskFiles } from "@/data-layer/lms/tasks/getTaskFiles";
-import { getSubmissionRevisions } from "@/data-layer/lms/tasks/getSubmissionRevisions";
+import { getTaskFilesForChapter } from "@/data-layer/lms/tasks/getTaskFiles";
 import { db } from "@/utils/db";
 import { redirect } from "next/navigation";
 import { getSession } from "@/data-layer/user/getSession";
@@ -47,36 +46,22 @@ export default async function TeacherChapterPage({
   const chapter = chapterRow.rows[0];
   if (!chapter) redirect("/lms/teacher");
 
-  const [lessonsResult, filesResult, tasks] = await Promise.all([
+  const [lessonsResult, filesResult, tasks, submissions, taskFiles] = await Promise.all([
     getLessons(chapterId),
     db.query(
       `SELECT id, name, url, size_bytes FROM lms_chapter_files WHERE chapter_id = $1 ORDER BY uploaded_at DESC`,
       [chapterId]
     ),
     getTasksForChapter(chapterId),
+    getSubmissionsForChapter(chapterId),
+    getTaskFilesForChapter(chapterId),
   ]);
 
   const lessons = lessonsResult.lessons;
   const files   = filesResult.rows;
 
-  const taskSubmissions = await Promise.all(
-    tasks.map(async (t) => ({
-      taskId: t.id,
-      subs: await getSubmissionsForTask(t.id),
-      files: await getTaskFiles(t.id),
-    }))
-  );
-  const subsMap = Object.fromEntries(taskSubmissions.map((ts) => [ts.taskId, ts.subs]));
-  const taskFilesMap = Object.fromEntries(taskSubmissions.map((ts) => [ts.taskId, ts.files]));
-  const revisionEntries = await Promise.all(
-    taskSubmissions.flatMap((task) =>
-      task.subs.map(async (submission) => [
-        submission.id,
-        await getSubmissionRevisions(submission.id),
-      ] as const),
-    ),
-  );
-  const revisionsMap = Object.fromEntries(revisionEntries);
+  const subsMap = Object.groupBy(submissions, (submission) => submission.task_id);
+  const taskFilesMap = Object.groupBy(taskFiles, (file) => file.task_id);
 
   const pendingCount = tasks.reduce(
     (n, t) => n + (subsMap[t.id] ?? []).filter((s) => ["submitted", "reviewing"].includes(s.status)).length,
@@ -211,7 +196,6 @@ export default async function TeacherChapterPage({
                         key={sub.id}
                         submission={sub}
                         maxScore={t.max_score}
-                        revisions={revisionsMap[sub.id] ?? []}
                       />
                     ))}
                   </div>

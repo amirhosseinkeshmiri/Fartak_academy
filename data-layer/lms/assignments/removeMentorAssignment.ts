@@ -13,10 +13,16 @@ export type RemoveAssignmentResult = {
 };
 
 export async function removeMentorAssignment(
-  assignmentId: string
+  assignmentId: string,
+  studentId: string,
+  courseId: string,
 ): Promise<RemoveAssignmentResult> {
   await requireAdmin();
-  if (!isCanonicalUuid(assignmentId)) {
+  if (
+    !isCanonicalUuid(assignmentId) ||
+    !isCanonicalUuid(studentId) ||
+    !isCanonicalUuid(courseId)
+  ) {
     return {
       success: false,
       message: "شناسه تخصیص منتور معتبر نیست.",
@@ -28,8 +34,10 @@ export async function removeMentorAssignment(
 
   try {
     const result = await db.query(
-      `DELETE FROM lms_mentor_student_assignments WHERE id = $1`,
-      [assignmentId]
+      `DELETE FROM lms_mentor_student_assignments
+        WHERE id = $1 AND student_id = $2 AND course_id = $3
+        RETURNING id`,
+      [assignmentId, studentId, courseId]
     );
 
     if (result.rowCount === 0) {

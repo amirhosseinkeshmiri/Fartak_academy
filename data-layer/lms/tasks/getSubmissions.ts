@@ -39,6 +39,43 @@ LEFT JOIN users_info  ui ON ui.user_id = s.student_id::uuid
   return r.rows;
 }
 
+export async function getSubmissionsForChapter(
+  chapterId: string,
+): Promise<LmsSubmission[]> {
+  const result = await db.query<LmsSubmission>(
+    `SELECT
+       submission.id,
+       submission.task_id,
+       submission.student_id,
+       COALESCE(
+         NULLIF(TRIM(COALESCE(info.first_name, '') || ' ' || COALESCE(info.last_name, '')), ''),
+         student.phone
+       ) AS student_name,
+       student.phone AS student_phone,
+       submission.content,
+       submission.file_url,
+       submission.file_name,
+       submission.status,
+       submission.score,
+       submission.feedback,
+       submission.graded_by,
+       submission.submitted_at::text,
+       submission.graded_at::text
+     FROM lms_tasks task
+     JOIN lms_task_submissions submission ON submission.task_id = task.id
+     JOIN lms_chapters chapter ON chapter.id = task.chapter_id
+     JOIN lms_enrollments enrollment
+       ON enrollment.course_id = chapter.course_id
+      AND enrollment.user_id = submission.student_id
+     JOIN users student ON student.id = submission.student_id::uuid
+     LEFT JOIN users_info info ON info.user_id = student.id
+     WHERE task.chapter_id = $1
+     ORDER BY submission.submitted_at DESC, submission.id`,
+    [chapterId],
+  );
+  return result.rows;
+}
+
 // Own submission for a student
 export async function getStudentSubmission(
   taskId: string,

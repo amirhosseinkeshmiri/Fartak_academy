@@ -2,71 +2,46 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const mentorPage = readFileSync(
-  "app/(admin)/admin/lms/assignments/mentor/page.tsx",
-  "utf8",
-);
-const mentorForm = readFileSync(
-  "features/lms/admin/assignments/MentorAssignmentForm.tsx",
-  "utf8",
-);
 const assignmentAction = readFileSync(
   "data-layer/lms/assignments/assignMentorToStudent.ts",
   "utf8",
 );
-const enrollmentPage = readFileSync(
-  "app/(admin)/admin/lms/enrollments/page.tsx",
+const adminData = readFileSync(
+  "data-layer/lms/assignments/mentorCommunicationAdmin.ts",
+  "utf8",
+);
+const control = readFileSync(
+  "features/lms/admin/assignments/MentorStudentAssignmentControl.tsx",
   "utf8",
 );
 
-test("Tavana mentor candidates come from published LMS enrollments", () => {
-  assert.match(mentorPage, /FROM lms_enrollments e/);
-  assert.match(mentorPage, /JOIN lms_courses lc ON lc\.id = e\.course_id/);
-  assert.match(mentorPage, /JOIN users u ON u\.id = e\.user_id::uuid/);
-  assert.match(mentorPage, /lc\.program_key = 'tavana'/);
-  assert.match(mentorPage, /lc\.status = 'published'/);
-  assert.doesNotMatch(mentorPage, /NOT EXISTS[\s\S]+lms_mentor_student_assignments/);
+test("mentor assignment validates enrollment and never promotes an account", () => {
+  assert.match(assignmentAction, /SELECT 1 FROM lms_enrollments/);
+  assert.match(assignmentAction, /mentorRole !== "mentor"/);
+  assert.doesNotMatch(assignmentAction, /UPDATE users SET role = 'mentor'/);
 });
 
-test("student choices follow the selected LMS course and explain an empty course", () => {
+test("mentor assignment and chat creation share one idempotent transaction", () => {
+  assert.match(assignmentAction, /BEGIN/);
+  assert.match(assignmentAction, /pg_advisory_xact_lock/);
+  assert.match(assignmentAction, /ON CONFLICT \(student_id, course_id\)/);
   assert.match(
-    mentorForm,
-    /students\.filter\(\s*\(student\) => student\.course_id === courseId/,
+    assignmentAction,
+    /ON CONFLICT \(mentor_id, student_id, course_id\)\s+DO UPDATE/,
   );
-  assert.match(mentorForm, /setCourseId\(event\.target\.value\)/);
-  assert.match(mentorForm, /setStudentId\(""\)/);
-  assert.match(
-    mentorForm,
-    /disabled=\{!hasSelectedCourse \|\| !hasEligibleStudents\}/,
-  );
-  assert.match(
-    mentorForm,
-    /\/admin\/lms\/enrollments\?courseId=\$\{encodeURIComponent\(courseId\)\}/,
-  );
-  assert.match(
-    mentorForm,
-    /disabled=\{pending \|\| !mentorId \|\| !courseId \|\| !studentId\}/,
-  );
-  assert.match(mentorForm, /<AdminAlert tone=\{state\.status\}/);
+  assert.match(assignmentAction, /COMMIT/);
+  assert.match(assignmentAction, /session_id/);
 });
 
-test("invalid enrollment cannot promote a mentor account", () => {
-  const enrollmentCheck = assignmentAction.indexOf(
-    "SELECT 1 FROM lms_enrollments",
-  );
-  const mentorPromotion = assignmentAction.indexOf(
-    "UPDATE users SET role = 'mentor'",
-  );
-
-  assert.ok(enrollmentCheck >= 0);
-  assert.ok(mentorPromotion > enrollmentCheck);
+test("mentor candidates are role-filtered, searchable, and bounded", () => {
+  assert.match(adminData, /users\.role = 'mentor'/);
+  assert.match(adminData, /info\.email ILIKE \$1/);
+  assert.match(adminData, /LIMIT 25/);
+  assert.match(control, /currentMentor[\s\S]*\.\.\.rows/);
+  assert.match(control, /setTimeout/);
 });
 
-test("the enrollment handoff preserves the selected LMS course", () => {
-  assert.match(enrollmentPage, /initialCourseId=\{courseId\}/);
-  const enrollmentForm = readFileSync(
-    "features/lms/admin/enrollments/EnrollmentAccessForm.tsx",
-    "utf8",
-  );
-  assert.match(enrollmentForm, /useState\(initialCourseId\)/);
+test("course workspace student assignments are bounded and paginated", () => {
+  assert.match(adminData, /WHERE enrollment\.course_id = \$1/);
+  assert.match(adminData, /LIMIT 21 OFFSET \$2/);
 });

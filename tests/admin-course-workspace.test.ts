@@ -127,7 +127,7 @@ test("course responsibilities remain distinct in administrator language", () => 
   );
   assert.match(team, /مدرس معرفی‌شده/);
   assert.match(team, /استاد فصل/);
-  assert.match(team, /مسئول پاسخ‌گویی به منتورها/);
+  assert.match(team, /مسئول ارتباط آموزشی دوره/);
   assert.doesNotMatch(team, /mentor_teacher|lms_|program_key/);
 });
 

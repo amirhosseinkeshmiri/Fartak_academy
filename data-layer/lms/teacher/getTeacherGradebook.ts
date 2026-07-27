@@ -2,6 +2,7 @@
 
 import { db } from "@/utils/db";
 import { requireTeacher } from "@/utils/authGuard";
+import { getTeacherAssignedChapter } from "@/utils/lmsRbac";
 
 export type GradebookTask = {
   id: string;
@@ -13,7 +14,13 @@ export type GradebookStudent = {
   student_id: string;
   student_name: string;
   student_phone: string;
-  scores: Record<string, { submission_id: string | null; score: number | null; status: string | null }>;
+  scores: Record<string, {
+    submission_id: string | null;
+    score: number | null;
+    status: string | null;
+    latest_revision_number: number | null;
+    has_feedback: boolean;
+  }>;
 };
 
 export type Gradebook = {
@@ -26,19 +33,9 @@ export async function getTeacherGradebook(chapterId: string): Promise<Gradebook>
   const { user_id } = await requireTeacher();
 
   // Verify teacher owns this chapter
-  const authRow = await db.query(
-    `SELECT 1 FROM lms_teacher_chapter_assignments
-      WHERE teacher_id = $1 AND chapter_id = $2`,
-    [user_id, chapterId]
-  );
-  if (!authRow.rowCount) throw new Error("Forbidden");
-
-  const courseRow = await db.query<{ course_id: string }>(
-    `SELECT course_id FROM lms_chapters WHERE id = $1`,
-    [chapterId]
-  );
-  const course_id = courseRow.rows[0]?.course_id;
-  if (!course_id) throw new Error("Chapter not found");
+  const assigned = await getTeacherAssignedChapter(user_id, chapterId);
+  if (!assigned) throw new Error("Forbidden");
+  const course_id = assigned.courseId;
 
   const [tasksR, enrolledR] = await Promise.all([
     db.query<GradebookTask>(
@@ -74,20 +71,44 @@ export async function getTeacherGradebook(chapterId: string): Promise<Gradebook>
     student_id: string;
     score: number | null;
     status: string;
+    latest_revision_number: number | null;
+    has_feedback: boolean;
   }>(
-    `SELECT id AS submission_id, task_id, student_id, score, status
-       FROM lms_task_submissions
-      WHERE task_id = ANY($1::uuid[])`,
+    `SELECT
+       submission.id AS submission_id,
+       submission.task_id,
+       submission.student_id,
+       submission.score,
+       submission.status,
+       latest.revision_number AS latest_revision_number,
+       (submission.feedback IS NOT NULL AND submission.feedback <> '') AS has_feedback
+       FROM lms_task_submissions submission
+       LEFT JOIN LATERAL (
+         SELECT revision_number
+           FROM lms_task_submission_revisions revision
+          WHERE revision.submission_id = submission.id
+          ORDER BY revision.revision_number DESC
+          LIMIT 1
+       ) latest ON TRUE
+      WHERE submission.task_id = ANY($1::uuid[])`,
     [taskIds]
   );
 
-  const subMap: Record<string, Record<string, { submission_id: string; score: number | null; status: string }>> = {};
+  const subMap: Record<string, Record<string, {
+    submission_id: string;
+    score: number | null;
+    status: string;
+    latest_revision_number: number | null;
+    has_feedback: boolean;
+  }>> = {};
   for (const row of subsR.rows) {
     if (!subMap[row.student_id]) subMap[row.student_id] = {};
     subMap[row.student_id][row.task_id] = {
       submission_id: row.submission_id,
       score:         row.score,
       status:        row.status,
+      latest_revision_number: row.latest_revision_number,
+      has_feedback: row.has_feedback,
     };
   }
 
@@ -98,7 +119,13 @@ export async function getTeacherGradebook(chapterId: string): Promise<Gradebook>
     scores: Object.fromEntries(
       tasks.map((t) => [
         t.id,
-        subMap[s.student_id]?.[t.id] ?? { submission_id: null, score: null, status: null },
+        subMap[s.student_id]?.[t.id] ?? {
+          submission_id: null,
+          score: null,
+          status: null,
+          latest_revision_number: null,
+          has_feedback: false,
+        },
       ])
     ),
   }));

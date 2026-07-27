@@ -165,6 +165,36 @@ served directly as a public directory.
 The database and persistent files must be backed up together so file metadata
 and stored objects remain consistent.
 
+### LMS instructional ownership
+
+`lms_teacher_chapter_assignments` is the instructional authorization source.
+Each chapter has zero or one assigned teacher, while one teacher may own several
+chapters. Removing the assignment immediately revokes future chapter, task,
+submission, file, and gradebook access; existing grades, feedback, files, and
+`graded_by` references remain unchanged. Assignment-change history is not
+durable because the current schema has no ownership audit table.
+
+`lms_course_teacher_assignments` is a separate communication relationship. Its
+administrator-facing name is «مسئول ارتباط آموزشی دوره» and it grants chat
+participation only. It must never grant chapter content, student, task,
+submission, or gradebook access.
+
+### LMS mentor communication
+
+`lms_mentor_student_assignments` is the live authorization source for
+mentor–student communication. Its unique student/course relationship means a
+student has at most one current mentor in a course. Assigning or replacing a
+mentor also ensures the exact mentor/student/course chat session in the same
+transaction. Existing exact relationships reuse their session.
+
+Mentors may list, read, send, mark read, and access attachments only while that
+exact assignment remains current. Students retain read-only access to former
+conversations, and administrators may inspect them without sending as either
+participant. Historical sessions and messages are preserved; a replacement
+mentor receives a separate session and never inherits the previous mentor’s
+message history. `mentor_teacher` conversations remain separately authorized by
+the current mentor/course and communication-teacher relationships.
+
 The production convention is a persistent volume mounted at
 `/app/private-storage` and selected with
 `FARTAK_PRIVATE_STORAGE_DIR=/app/private-storage`. The Node service account must

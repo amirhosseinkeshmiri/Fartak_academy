@@ -72,7 +72,7 @@ test("assignment file validation is explicit and responses are private", () => {
 });
 
 test("grading enforces max score and exactly one authorized update", () => {
-  assert.ok(grading.includes("taskRow.rows[0].max_score"));
+  assert.ok(grading.includes("task.max_score"));
   assert.match(grading, /validateSubmissionScore/);
   assert.ok(grading.includes("if (!updated)"));
   assert.doesNotMatch(grading, /adminGetTaskById/);

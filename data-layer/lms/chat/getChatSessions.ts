@@ -22,6 +22,8 @@ export type ChatSessionRow = {
   unread_count: number;
   last_message: string | null;
   last_message_at: string | null;
+  has_attachment: boolean;
+  is_active: boolean;
 };
 
 export type MentorTeacherContact = {
@@ -34,30 +36,51 @@ export type MentorTeacherContact = {
   session_id: string | null;
 };
 
-const BASE_SELECT = `
+function baseSelect(activeExpression: string) {
+  return `
   SELECT
     s.id, s.mentor_id, s.student_id, s.teacher_id, s.course_id,
     s.conversation_type, s.created_at,
     lc.title AS course_title,
     COALESCE(other_ui.first_name || ' ' || other_ui.last_name, other_u.phone) AS other_name,
     other_u.phone AS other_phone,
-    (SELECT COUNT(*)::int FROM lms_chat_messages m
-      WHERE m.session_id = s.id AND m.is_read = false AND m.sender_id != $1) AS unread_count,
-    (SELECT m.content FROM lms_chat_messages m
-      WHERE m.session_id = s.id ORDER BY m.created_at DESC LIMIT 1) AS last_message,
-    (SELECT m.created_at::text FROM lms_chat_messages m
-      WHERE m.session_id = s.id ORDER BY m.created_at DESC LIMIT 1) AS last_message_at
+    COALESCE(unread.count, 0)::int AS unread_count,
+    latest.content AS last_message,
+    latest.created_at::text AS last_message_at,
+    (latest.file_url IS NOT NULL) AS has_attachment,
+    (${activeExpression}) AS is_active
   FROM lms_chat_sessions s
   JOIN lms_courses lc ON lc.id = s.course_id
+  LEFT JOIN LATERAL (
+    SELECT message.content, message.file_url, message.created_at
+      FROM lms_chat_messages message
+     WHERE message.session_id = s.id
+     ORDER BY message.created_at DESC, message.id DESC
+     LIMIT 1
+  ) latest ON TRUE
+  LEFT JOIN LATERAL (
+    SELECT COUNT(*)::int AS count
+      FROM lms_chat_messages message
+     WHERE message.session_id = s.id
+       AND message.is_read = false
+       AND message.sender_id <> $1
+  ) unread ON TRUE
 `;
+}
 
-export async function getChatSessions(): Promise<ChatSessionRow[]> {
+export async function getChatSessions(options: {
+  page?: number;
+  pageSize?: number;
+} = {}): Promise<ChatSessionRow[]> {
   const { user_id, role } = await requireAuth();
+  const page = Math.max(1, Math.trunc(options.page ?? 1));
+  const pageSize = Math.min(50, Math.max(1, Math.trunc(options.pageSize ?? 20)));
+  const offset = (page - 1) * pageSize;
 
   if (role === "mentor") {
     // "other" is the student or the currently assigned course teacher.
     const r = await db.query<ChatSessionRow>(
-      `${BASE_SELECT}
+      `${baseSelect("TRUE")}
        JOIN users other_u ON other_u.id = CASE
          WHEN s.conversation_type = 'mentor_teacher' THEN s.teacher_id
          ELSE s.student_id
@@ -65,7 +88,15 @@ export async function getChatSessions(): Promise<ChatSessionRow[]> {
   LEFT JOIN users_info other_ui ON other_ui.user_id = other_u.id
       WHERE s.mentor_id = $2
         AND (
-          s.conversation_type = 'mentor_student'
+          (
+            s.conversation_type = 'mentor_student'
+            AND EXISTS (
+              SELECT 1 FROM lms_mentor_student_assignments msa
+               WHERE msa.mentor_id = $2
+                 AND msa.student_id = s.student_id
+                 AND msa.course_id = s.course_id
+            )
+          )
           OR (
             s.conversation_type = 'mentor_teacher'
             AND EXISTS (
@@ -79,8 +110,9 @@ export async function getChatSessions(): Promise<ChatSessionRow[]> {
             )
           )
         )
-      ORDER BY last_message_at DESC NULLS LAST`,
-      [user_id, user_id]
+      ORDER BY last_message_at DESC NULLS LAST, s.created_at DESC, s.id
+      LIMIT $3 OFFSET $4`,
+      [user_id, user_id, pageSize, offset]
     );
     return r.rows;
   }
@@ -88,20 +120,26 @@ export async function getChatSessions(): Promise<ChatSessionRow[]> {
   if (role === "user") {
     // "other" is the mentor
     const r = await db.query<ChatSessionRow>(
-      `${BASE_SELECT}
+      `${baseSelect(`EXISTS (
+        SELECT 1 FROM lms_mentor_student_assignments msa
+         WHERE msa.mentor_id = s.mentor_id
+           AND msa.student_id = s.student_id
+           AND msa.course_id = s.course_id
+      )`)}
        JOIN users       other_u  ON other_u.id  = s.mentor_id::uuid
   LEFT JOIN users_info  other_ui ON other_ui.user_id = s.mentor_id::uuid
       WHERE s.student_id = $2
         AND s.conversation_type = 'mentor_student'
-      ORDER BY last_message_at DESC NULLS LAST`,
-      [user_id, user_id]
+      ORDER BY is_active DESC, last_message_at DESC NULLS LAST, s.created_at DESC, s.id
+      LIMIT $3 OFFSET $4`,
+      [user_id, user_id, pageSize, offset]
     );
     return r.rows;
   }
 
   if (role === "teacher") {
     const r = await db.query<ChatSessionRow>(
-      `${BASE_SELECT}
+      `${baseSelect("TRUE")}
        JOIN users other_u ON other_u.id = s.mentor_id
   LEFT JOIN users_info other_ui ON other_ui.user_id = other_u.id
       WHERE s.teacher_id = $2
@@ -116,8 +154,9 @@ export async function getChatSessions(): Promise<ChatSessionRow[]> {
            WHERE msa.mentor_id = s.mentor_id
              AND msa.course_id = s.course_id
         )
-      ORDER BY last_message_at DESC NULLS LAST`,
-      [user_id, user_id],
+      ORDER BY last_message_at DESC NULLS LAST, s.created_at DESC, s.id
+      LIMIT $3 OFFSET $4`,
+      [user_id, user_id, pageSize, offset],
     );
     return r.rows;
   }
@@ -135,11 +174,26 @@ export async function getChatSessions(): Promise<ChatSessionRow[]> {
          (SELECT m.content FROM lms_chat_messages m
            WHERE m.session_id = s.id ORDER BY m.created_at DESC LIMIT 1) AS last_message,
          (SELECT m.created_at::text FROM lms_chat_messages m
-           WHERE m.session_id = s.id ORDER BY m.created_at DESC LIMIT 1) AS last_message_at
+           WHERE m.session_id = s.id ORDER BY m.created_at DESC LIMIT 1) AS last_message_at,
+         EXISTS (
+           SELECT 1 FROM lms_chat_messages m
+            WHERE m.session_id = s.id AND m.file_url IS NOT NULL
+         ) AS has_attachment,
+         CASE
+           WHEN s.conversation_type = 'mentor_student' THEN EXISTS (
+             SELECT 1 FROM lms_mentor_student_assignments msa
+              WHERE msa.mentor_id = s.mentor_id
+                AND msa.student_id = s.student_id
+                AND msa.course_id = s.course_id
+           )
+           ELSE TRUE
+         END AS is_active
        FROM lms_chat_sessions s
        JOIN lms_courses lc ON lc.id = s.course_id
        JOIN users mu ON mu.id = s.mentor_id::uuid
-       ORDER BY last_message_at DESC NULLS LAST`
+       ORDER BY is_active DESC, last_message_at DESC NULLS LAST
+       LIMIT $1 OFFSET $2`,
+      [pageSize, offset],
     );
     return r.rows;
   }
