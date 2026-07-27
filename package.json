@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:focused": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/admin-course-workspace.test.ts tests/admin-design-system.test.ts tests/admin-mutation-contract.test.ts tests/admin-mutation-hardening.test.ts tests/admin-performance.test.ts tests/admin-security.test.ts tests/admin-ui.test.ts tests/cart-contract.test.ts tests/cart-pricing.test.ts tests/course-deletion.test.ts tests/lms-communication.test.ts tests/lms-mentor-assignment.test.ts tests/otp-delivery.test.ts tests/payment-receipt.test.ts tests/public-image-path.test.ts tests/sep-payment.test.ts tests/tavana-landing.test.ts",
+    "test:focused": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/admin-course-workspace.test.ts tests/admin-design-system.test.ts tests/admin-mutation-contract.test.ts tests/admin-mutation-hardening.test.ts tests/admin-performance.test.ts tests/admin-security.test.ts tests/admin-ui.test.ts tests/cart-contract.test.ts tests/cart-pricing.test.ts tests/course-deletion.test.ts tests/lms-communication.test.ts tests/lms-mentor-assignment.test.ts tests/otp-delivery.test.ts tests/payment-receipt.test.ts tests/public-image-path.test.ts tests/sep-payment.test.ts tests/student-lms-workspace.test.ts tests/tavana-landing.test.ts",
     "test:admin-integration": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/admin-runtime-integration.test.ts",
     "audit:backup": "node scripts/audit-backup.cjs",
     "audit:public-images": "node scripts/verify-public-images.cjs",

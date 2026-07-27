@@ -219,14 +219,19 @@ test("landing-page work does not touch frozen or administrator files", () => {
   const allowed = new Set([
     "app/(main)/toana/page.tsx",
     "app/(userDashboard)/dashboard/cart/page.tsx",
+    "app/(userDashboard)/dashboard/lms/[courseSlug]/page.tsx",
+    "app/(userDashboard)/dashboard/lms/[courseSlug]/[chapterId]/page.tsx",
     "app/(userDashboard)/dashboard/toana/checkout/page.tsx",
+    "data-layer/lms/student/getStudentCourseWorkspace.ts",
     "features/toana/TavanaCheckoutContinuation.tsx",
     "features/toana/TavanaInteractiveSections.tsx",
     "features/toana/TavanaLandingPage.tsx",
     "features/toana/TavanaRegistrationButton.tsx",
+    "features/lms/student/LearnerWorkspaceUI.tsx",
     "package.json",
     "tests/admin-performance.test.ts",
     "tests/admin-security.test.ts",
+    "tests/student-lms-workspace.test.ts",
     "tests/tavana-landing.test.ts",
   ]);
 
