@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { AdminAlert } from "@/features/admin/ui/AdminPage";
+import { AdminAlert, AdminField } from "@/features/admin/ui/AdminPage";
 
 export type EnrollmentAccessState = {
   status: "idle" | "success" | "error";
@@ -46,29 +46,41 @@ export function EnrollmentAccessForm({
       )}
 
       <div className="flex flex-col gap-3 sm:flex-row">
-        <label className="flex flex-1 flex-col gap-1 text-xs font-medium text-muted-foreground">
-          شماره موبایل کاربر
+        <AdminField
+          label="شماره موبایل کاربر"
+          htmlFor="enrollment-phone"
+          required
+          description="شماره ثبت‌شده در حساب کاربر را وارد کنید."
+          className="flex-1"
+        >
           <input
+            id="enrollment-phone"
             name="phone"
             type="tel"
             inputMode="tel"
             autoComplete="tel"
+            aria-describedby="enrollment-phone-description"
             value={phone}
             onChange={(event) => setPhone(event.target.value)}
             placeholder="برای نمونه: ۰۹۱۲۱۲۳۴۵۶۷"
             required
-            className="rounded-lg border bg-background px-3 py-2 text-sm text-foreground"
+            className="h-10 rounded-md border bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
-        </label>
+        </AdminField>
 
-        <label className="flex flex-1 flex-col gap-1 text-xs font-medium text-muted-foreground">
-          دوره آموزشی
+        <AdminField
+          label="دوره آموزشی"
+          htmlFor="enrollment-course"
+          required
+          className="flex-1"
+        >
           <select
+            id="enrollment-course"
             name="courseId"
             required
             value={courseId}
             onChange={(event) => setCourseId(event.target.value)}
-            className="rounded-lg border bg-background px-3 py-2 text-sm text-foreground"
+            className="h-10 rounded-md border bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <option value="">انتخاب دوره...</option>
             {courses.map((course) => (
@@ -77,7 +89,7 @@ export function EnrollmentAccessForm({
               </option>
             ))}
           </select>
-        </label>
+        </AdminField>
 
         <div className="flex items-end">
           <Button

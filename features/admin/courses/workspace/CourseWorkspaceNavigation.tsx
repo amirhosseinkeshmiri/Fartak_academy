@@ -18,7 +18,7 @@ export function CourseWorkspaceNavigation({
 
   return (
     <nav aria-label="بخش‌های فضای مدیریت دوره" className="max-w-full">
-      <div className="flex max-w-full gap-1 overflow-x-auto rounded-xl border bg-background p-1">
+      <div className="flex max-w-full gap-1 overflow-x-auto rounded-lg border bg-background p-1 [scrollbar-width:thin]">
         {COURSE_WORKSPACE_SECTIONS.map((section) => {
           const active = isCourseWorkspaceSectionActive(
             pathname,
@@ -31,10 +31,10 @@ export function CourseWorkspaceNavigation({
               href={courseWorkspaceHref(commerceCourseId, section.segment)}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "shrink-0 rounded-lg px-3 py-2 text-sm font-medium outline-none transition-colors",
+                "min-h-10 shrink-0 rounded-md px-3 py-2 text-sm font-medium outline-none transition-colors",
                 "hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
                 active
-                  ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                  ? "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90"
                   : "text-muted-foreground",
               )}
             >

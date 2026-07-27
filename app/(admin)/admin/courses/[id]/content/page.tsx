@@ -28,9 +28,11 @@ export default async function CourseWorkspaceContentPage({
         title="محتوای آموزشی"
         description="نمای کلی فصل‌ها، درس‌ها، فایل‌ها و تکالیف دوره"
         action={
-          <Link href={`/admin/lms/courses/${educationalCourseId}/chapters`}>
-            <Button>مدیریت فصل‌ها</Button>
-          </Link>
+          <Button asChild>
+            <Link href={`/admin/lms/courses/${educationalCourseId}/chapters`}>
+              مدیریت فصل‌ها
+            </Link>
+          </Button>
         }
       />
       <WorkspaceStats

@@ -28,9 +28,11 @@ export default async function CourseWorkspaceAssignmentsPage({
         title="تکالیف و ارزیابی"
         description="خلاصه تکالیف و وضعیت بررسی پاسخ‌ها؛ نمره‌دهی همچنان در مسیر فعلی هر فصل انجام می‌شود."
         action={
-          <Link href={`/admin/lms/courses/${educationalCourseId}/chapters`}>
-            <Button>مشاهده فصل‌ها و تکالیف</Button>
-          </Link>
+          <Button asChild>
+            <Link href={`/admin/lms/courses/${educationalCourseId}/chapters`}>
+              مشاهده فصل‌ها و تکالیف
+            </Link>
+          </Button>
         }
       />
       <WorkspaceStats

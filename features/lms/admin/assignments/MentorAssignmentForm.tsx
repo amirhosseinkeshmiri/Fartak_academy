@@ -2,7 +2,12 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { AdminAlert } from "@/features/admin/ui/AdminPage";
+import {
+  AdminActions,
+  AdminAlert,
+  AdminField,
+} from "@/features/admin/ui/AdminPage";
+import { Button } from "@/components/ui/button";
 
 export type MentorUserOption = {
   id: string;
@@ -85,14 +90,14 @@ export function MentorAssignmentForm({
       )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <label className="flex flex-col gap-2 text-sm font-medium">
-          منتور
+        <AdminField label="منتور" htmlFor="mentor-assignment-mentor" required>
           <select
+            id="mentor-assignment-mentor"
             name="mentorId"
             required
             value={mentorId}
             onChange={(event) => setMentorId(event.target.value)}
-            className="h-11 rounded-md border bg-background px-3"
+            className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <option value="">انتخاب منتور</option>
             {users.map((user) => (
@@ -102,11 +107,11 @@ export function MentorAssignmentForm({
               </option>
             ))}
           </select>
-        </label>
+        </AdminField>
 
-        <label className="flex flex-col gap-2 text-sm font-medium">
-          دوره توانا
+        <AdminField label="دوره توانا" htmlFor="mentor-assignment-course" required>
           <select
+            id="mentor-assignment-course"
             name="courseId"
             required
             value={courseId}
@@ -114,7 +119,7 @@ export function MentorAssignmentForm({
               setCourseId(event.target.value);
               setStudentId("");
             }}
-            className="h-11 rounded-md border bg-background px-3"
+            className="h-10 rounded-md border bg-background px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <option value="">انتخاب دوره</option>
             {courses.map((course) => (
@@ -123,17 +128,23 @@ export function MentorAssignmentForm({
               </option>
             ))}
           </select>
-        </label>
+        </AdminField>
 
-        <label className="flex flex-col gap-2 text-sm font-medium">
-          دانشجوی توانا
+        <AdminField
+          label="دانشجوی توانا"
+          htmlFor="mentor-assignment-student"
+          required
+          description="فقط دانشجویان دارای دسترسی آموزشی این دوره نمایش داده می‌شوند."
+        >
           <select
+            id="mentor-assignment-student"
             name="studentId"
+            aria-describedby="mentor-assignment-student-description"
             required
             disabled={!hasSelectedCourse || !hasEligibleStudents}
             value={studentId}
             onChange={(event) => setStudentId(event.target.value)}
-            className="h-11 rounded-md border bg-background px-3 disabled:cursor-not-allowed disabled:opacity-60"
+            className="h-10 rounded-md border bg-background px-3 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <option value="">
               {!hasSelectedCourse
@@ -155,7 +166,7 @@ export function MentorAssignmentForm({
               </option>
             ))}
           </select>
-        </label>
+        </AdminField>
       </div>
 
       {hasSelectedCourse && !hasEligibleStudents && (
@@ -171,13 +182,15 @@ export function MentorAssignmentForm({
         </p>
       )}
 
-      <button
-        type="submit"
-        disabled={pending || !mentorId || !courseId || !studentId}
-        className="mt-5 h-11 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {pending ? "در حال ثبت..." : "ثبت تخصیص"}
-      </button>
+      <AdminActions className="mt-5">
+        <Button
+          type="submit"
+          disabled={pending || !mentorId || !courseId || !studentId}
+          className="min-w-28"
+        >
+          {pending ? "در حال ثبت..." : "ثبت تخصیص"}
+        </Button>
+      </AdminActions>
     </form>
   );
 }

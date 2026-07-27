@@ -61,15 +61,15 @@ export default async function CourseWorkspaceSettingsPage({
         </div>
       </AdminCard>
       <AdminCard className="flex flex-wrap gap-2">
-        <Link href={`/admin/courses/${id}/edit`}>
-          <Button variant="outline">ویرایش تنظیمات فروش</Button>
-        </Link>
+        <Button asChild variant="outline">
+          <Link href={`/admin/courses/${id}/edit`}>ویرایش تنظیمات فروش</Link>
+        </Button>
         {workspace.identity.educationalCourseId && (
-          <Link
-            href={`/admin/lms/courses/${workspace.identity.educationalCourseId}/edit`}
-          >
-            <Button variant="outline">ویرایش تنظیمات آموزش</Button>
-          </Link>
+          <Button asChild variant="outline">
+            <Link href={`/admin/lms/courses/${workspace.identity.educationalCourseId}/edit`}>
+              ویرایش تنظیمات آموزش
+            </Link>
+          </Button>
         )}
       </AdminCard>
       <AdminAlert tone="warning">

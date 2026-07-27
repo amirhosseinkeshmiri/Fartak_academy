@@ -16,6 +16,7 @@ import {
 import {
   AdminCard,
   AdminEmptyState,
+  AdminFilterBar,
   AdminPage,
   AdminPageHeader,
   AdminTableContainer,
@@ -82,13 +83,19 @@ export default async function AdminLmsEnrollmentsPage({
       </AdminCard>
 
       {/* Filter bar */}
-      <div className="flex items-center gap-3">
+      <AdminFilterBar
+        summary={`${enrollments.length.toLocaleString("fa-IR")} دسترسی`}
+      >
         <CourseFilter courses={courses} currentCourseId={courseId} />
-        <span className="text-sm text-muted-foreground">{enrollments.length} ثبت‌نام</span>
-      </div>
+        {courseId && (
+          <Button asChild size="sm" variant="ghost">
+            <Link href="/admin/lms/enrollments">پاک‌کردن فیلتر</Link>
+          </Button>
+        )}
+      </AdminFilterBar>
 
       {/* Enrollment table */}
-      <AdminTableContainer>
+      <AdminTableContainer label="دسترسی‌های آموزشی">
         <table className="w-full text-sm">
           <thead className="bg-muted text-muted-foreground">
             <tr>
@@ -114,9 +121,9 @@ export default async function AdminLmsEnrollmentsPage({
                 </td>
                 <td className="p-3">
                   <div className="flex gap-2">
-                    <Link href={`/lms/profile/${e.user_id}`}>
-                      <Button type="button" size="sm" variant="outline">پروفایل</Button>
-                    </Link>
+                    <Button asChild size="sm" variant="outline">
+                      <Link href={`/lms/profile/${e.user_id}`}>پروفایل</Link>
+                    </Button>
                     <ConfirmMutationForm
                       action={adminUnenrollUserAction.bind(null, e.id)}
                       confirmation={`دسترسی آموزشی این دانشجو به دوره «${e.course_title}» لغو شود؟ دانشجو دیگر به محتوای دوره دسترسی نخواهد داشت.`}
@@ -135,7 +142,14 @@ export default async function AdminLmsEnrollmentsPage({
           </tbody>
         </table>
         {enrollments.length === 0 && (
-          <AdminEmptyState title="هیچ دسترسی آموزشی یافت نشد" />
+          <AdminEmptyState
+            title="دسترسی آموزشی در این فهرست وجود ندارد"
+            description={
+              courseId
+                ? "برای این دوره هنوز دانشجویی ثبت نشده است. می‌توانید از فرم بالا دسترسی اضافه کنید یا فیلتر را پاک کنید."
+                : "با فرم بالا شماره موبایل و دوره را انتخاب کنید تا نخستین دسترسی آموزشی ثبت شود."
+            }
+          />
         )}
       </AdminTableContainer>
     </AdminPage>

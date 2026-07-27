@@ -58,13 +58,13 @@ export default async function TeacherAssignmentsPage() {
         title="استادان فصل"
         description="فهرست استادان فعلی فصل‌ها؛ تغییر استاد از بخش محتوای هر دوره انجام می‌شود."
         actions={
-        <Link href="/admin/lms/courses">
-          <Button variant="outline">دوره‌های آموزشی</Button>
-        </Link>
+        <Button asChild variant="outline">
+          <Link href="/admin/lms/courses">دوره‌های آموزشی</Link>
+        </Button>
         }
       />
 
-      <AdminTableContainer>
+      <AdminTableContainer label="استادان فصل">
         <table className="w-full text-sm">
           <thead className="bg-muted text-muted-foreground">
             <tr>
@@ -89,16 +89,21 @@ export default async function TeacherAssignmentsPage() {
                   {new Date(a.assigned_at).toLocaleDateString("fa-IR")}
                 </td>
                 <td className="p-3">
-                  <Link href={`/admin/lms/courses/${a.course_id}/chapters`}>
-                    <Button size="sm" variant="outline">مدیریت فصل</Button>
-                  </Link>
+                  <Button asChild size="sm" variant="outline">
+                    <Link href={`/admin/lms/courses/${a.course_id}/chapters`}>
+                      مدیریت فصل
+                    </Link>
+                  </Button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
         {assignments.length === 0 && (
-          <AdminEmptyState title="هنوز استادی به فصل‌ها اختصاص داده نشده است" />
+          <AdminEmptyState
+            title="هنوز استادی به فصل‌ها اختصاص داده نشده است"
+            description="برای تعیین استاد، دوره آموزشی را باز کنید و از بخش مدیریت فصل‌ها استفاده کنید."
+          />
         )}
       </AdminTableContainer>
     </AdminPage>

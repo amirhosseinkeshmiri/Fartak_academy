@@ -25,16 +25,16 @@ export default async function AdminBlogPage() {
         title="نوشته‌های وبلاگ"
         description="ایجاد، ویرایش و انتشار محتوای وبلاگ فرتاک"
         actions={<>
-          <Link href="/admin/blog/reviews">
-            <Button variant="outline">دیدگاه‌ها</Button>
-          </Link>
-          <Link href="/admin/blog/new">
-            <Button>+ نوشته جدید</Button>
-          </Link>
+          <Button asChild variant="outline">
+            <Link href="/admin/blog/reviews">دیدگاه‌ها</Link>
+          </Button>
+          <Button asChild>
+            <Link href="/admin/blog/new">نوشته جدید</Link>
+          </Button>
         </>}
       />
 
-      <AdminTableContainer>
+      <AdminTableContainer label="نوشته‌های وبلاگ">
         <table className="w-full text-sm">
           <thead className="bg-muted text-muted-foreground">
             <tr>
@@ -51,19 +51,17 @@ export default async function AdminBlogPage() {
                 <td className="p-3 font-medium">{post.title}</td>
                 <td className="p-3 text-muted-foreground">{post.category || "—"}</td>
                 <td className="p-3">
-                  <AdminStatusBadge status={post.status}>
-                    {post.status === "published" ? "منتشر شده" : "پیش‌نویس"}
-                  </AdminStatusBadge>
+                  <AdminStatusBadge status={post.status} />
                 </td>
                 <td className="p-3 text-muted-foreground">{toShamsi(post.created_at)}</td>
                 <td className="p-3">
                   <div className="flex gap-2">
-                    <Link href={`/blog/${post.id}`} target="_blank">
-                      <Button size="sm" variant="outline">مشاهده</Button>
-                    </Link>
-                    <Link href={`/admin/blog/${post.id}/edit`}>
-                      <Button size="sm" variant="outline">ویرایش</Button>
-                    </Link>
+                    <Button asChild size="sm" variant="outline">
+                      <Link href={`/blog/${post.id}`} target="_blank">مشاهده</Link>
+                    </Button>
+                    <Button asChild size="sm" variant="outline">
+                      <Link href={`/admin/blog/${post.id}/edit`}>ویرایش</Link>
+                    </Button>
                     <DeletePostButton postId={String(post.id)} postTitle={post.title} />
                   </div>
                 </td>
@@ -76,9 +74,9 @@ export default async function AdminBlogPage() {
             title="هنوز نوشته‌ای ایجاد نشده است"
             description="نخستین نوشته وبلاگ را ایجاد و برای انتشار آماده کنید."
             action={
-              <Link href="/admin/blog/new">
-                <Button>ایجاد نوشته</Button>
-              </Link>
+              <Button asChild>
+                <Link href="/admin/blog/new">ایجاد نوشته</Link>
+              </Button>
             }
           />
         )}

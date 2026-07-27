@@ -14,12 +14,6 @@ import {
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "فرتاک ادمین | دوره‌های آموزشی" };
 
-const STATUS_LABELS: Record<string, string> = {
-  published: "منتشر شده",
-  draft: "پیش‌نویس",
-  archived: "آرشیو",
-};
-
 export default async function AdminLmsCoursesPage() {
   const courses = await adminGetAllLmsCourses();
 
@@ -30,13 +24,13 @@ export default async function AdminLmsCoursesPage() {
         title="دوره‌های آموزشی"
         description={`${courses.length.toLocaleString("fa-IR")} دوره برای ارائه محتوا و پیگیری یادگیری`}
         actions={
-        <Link href="/admin/lms/courses/new">
-          <Button>+ افزودن دوره</Button>
-        </Link>
+        <Button asChild>
+          <Link href="/admin/lms/courses/new">افزودن دوره</Link>
+        </Button>
         }
       />
 
-      <AdminTableContainer>
+      <AdminTableContainer label="دوره‌های آموزشی">
         <table className="w-full text-sm">
           <thead className="bg-muted text-muted-foreground">
             <tr>
@@ -50,7 +44,6 @@ export default async function AdminLmsCoursesPage() {
           </thead>
           <tbody>
             {courses.map((course) => {
-              const statusLabel = STATUS_LABELS[course.status] ?? STATUS_LABELS.draft;
               return (
                 <tr key={course.id} className="border-t hover:bg-muted/30 transition-colors">
                   <td className="p-3 font-medium">{course.title}</td>
@@ -58,27 +51,27 @@ export default async function AdminLmsCoursesPage() {
                   <td className="p-3 text-muted-foreground">{course.instructor_name ?? "—"}</td>
                   <td className="p-3">{course.price.toLocaleString()} تومان</td>
                   <td className="p-3">
-                    <AdminStatusBadge status={course.status}>
-                      {statusLabel}
-                    </AdminStatusBadge>
+                    <AdminStatusBadge status={course.status} />
                   </td>
                   <td className="p-3">
                     <div className="flex flex-wrap gap-2">
                       {course.commerce_course_id ? (
-                        <Link href={`/admin/courses/${course.commerce_course_id}`}>
-                          <Button size="sm">فضای مدیریت دوره</Button>
-                        </Link>
+                        <Button asChild size="sm">
+                          <Link href={`/admin/courses/${course.commerce_course_id}`}>
+                            فضای مدیریت دوره
+                          </Link>
+                        </Button>
                       ) : (
                         <AdminStatusBadge status="inactive">
                           دوره آموزشی مستقل
                         </AdminStatusBadge>
                       )}
-                      <Link href={`/admin/lms/courses/${course.id}/edit`}>
-                        <Button size="sm" variant="outline">ویرایش</Button>
-                      </Link>
-                      <Link href={`/admin/lms/courses/${course.id}/chapters`}>
-                        <Button size="sm" variant="outline">فصل‌ها</Button>
-                      </Link>
+                      <Button asChild size="sm" variant="ghost">
+                        <Link href={`/admin/lms/courses/${course.id}/edit`}>ویرایش</Link>
+                      </Button>
+                      <Button asChild size="sm" variant="outline">
+                        <Link href={`/admin/lms/courses/${course.id}/chapters`}>فصل‌ها</Link>
+                      </Button>
                       <DeleteLmsCourseButton courseId={course.id} courseTitle={course.title} />
                     </div>
                   </td>
@@ -92,9 +85,9 @@ export default async function AdminLmsCoursesPage() {
             title="هنوز دوره آموزشی ایجاد نشده است"
             description="برای افزودن فصل، درس و تکلیف، نخستین دوره آموزشی را ایجاد کنید."
             action={
-              <Link href="/admin/lms/courses/new">
-                <Button>افزودن دوره آموزشی</Button>
-              </Link>
+              <Button asChild>
+                <Link href="/admin/lms/courses/new">افزودن دوره آموزشی</Link>
+              </Button>
             }
           />
         )}

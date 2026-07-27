@@ -1,8 +1,10 @@
 import { getAllOrders } from "@/data-layer/admin/getAllOrders";
 import { Button } from "@/components/ui/button";
+import Link from "next/link";
 import type { Metadata } from "next";
 import {
   AdminEmptyState,
+  AdminFilterBar,
   AdminPage,
   AdminPageHeader,
   AdminStatusBadge,
@@ -11,11 +13,6 @@ import {
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "فرتاک ادمین | سفارشات" };
-
-const STATUS_MAP: Record<string, string> = {
-  completed: "پرداخت شده",
-  pending: "در انتظار",
-};
 
 export default async function OrdersPage({
   searchParams,
@@ -40,27 +37,40 @@ export default async function OrdersPage({
         </div>}
       />
 
-      <div className="flex gap-2">
-        <a href="/admin/orders">
-          <Button size="sm" variant={!status ? "default" : "outline"}>همه</Button>
-        </a>
-        <a href="/admin/orders?status=completed">
-          <Button size="sm" variant={status === "completed" ? "default" : "outline"}>
-            پرداخت شده
+      <AdminFilterBar summary={`${orders.length.toLocaleString("fa-IR")} سفارش`}>
+        {[
+          { href: "/admin/orders", label: "همه", active: !status },
+          {
+            href: "/admin/orders?status=completed",
+            label: "پرداخت‌شده",
+            active: status === "completed",
+          },
+          {
+            href: "/admin/orders?status=pending",
+            label: "در انتظار",
+            active: status === "pending",
+          },
+        ].map((filter) => (
+          <Button
+            key={filter.href}
+            asChild
+            size="sm"
+            variant={filter.active ? "default" : "outline"}
+          >
+            <Link
+              href={filter.href}
+              aria-current={filter.active ? "page" : undefined}
+            >
+              {filter.label}
+            </Link>
           </Button>
-        </a>
-        <a href="/admin/orders?status=pending">
-          <Button size="sm" variant={status === "pending" ? "default" : "outline"}>
-            در انتظار
-          </Button>
-        </a>
-      </div>
+        ))}
+      </AdminFilterBar>
 
-      <AdminTableContainer>
+      <AdminTableContainer label="سفارش‌ها">
         <table className="w-full text-sm">
           <thead className="bg-muted text-muted-foreground">
             <tr>
-              <th className="p-3 text-right">شماره سفارش</th>
               <th className="p-3 text-right">کاربر</th>
               <th className="p-3 text-right">شماره تماس</th>
               <th className="p-3 text-right">مبلغ (تومان)</th>
@@ -70,10 +80,8 @@ export default async function OrdersPage({
           </thead>
           <tbody>
             {orders.map((order) => {
-              const statusLabel = STATUS_MAP[order.status] ?? order.status;
               return (
                 <tr key={order.uuid} className="border-t hover:bg-muted/30 transition-colors">
-                  <td className="p-3 font-mono text-xs">{order.uuid.slice(0, 8)}…</td>
                   <td className="p-3">
                     {order.first_name || order.last_name
                       ? `${order.first_name ?? ""} ${order.last_name ?? ""}`.trim()
@@ -84,9 +92,7 @@ export default async function OrdersPage({
                     {order.pay ? Number(order.pay).toLocaleString() : <span className="text-muted-foreground">—</span>}
                   </td>
                   <td className="p-3">
-                    <AdminStatusBadge status={order.status}>
-                      {statusLabel}
-                    </AdminStatusBadge>
+                    <AdminStatusBadge status={order.status} />
                   </td>
                   <td className="p-3">
                     {Array.isArray(order.courses_id) ? order.courses_id.length : 1}
@@ -97,7 +103,10 @@ export default async function OrdersPage({
           </tbody>
         </table>
         {orders.length === 0 && (
-          <AdminEmptyState title="هیچ سفارشی یافت نشد" />
+          <AdminEmptyState
+            title="سفارشی در این وضعیت وجود ندارد"
+            description="فیلتر دیگری را انتخاب کنید یا پس از ثبت سفارش‌های جدید دوباره این بخش را بررسی کنید."
+          />
         )}
       </AdminTableContainer>
     </AdminPage>

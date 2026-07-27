@@ -45,14 +45,14 @@ export default async function CourseWorkspaceCommunicationPage({
         ]}
       />
       <AdminCard className="flex flex-wrap gap-2">
-        <Link href="/admin/lms/assignments/mentor">
-          <Button>مدیریت تخصیص منتور</Button>
-        </Link>
-        <Link
-          href={`/admin/lms/courses/${workspace.identity.educationalCourseId}/edit`}
-        >
-          <Button variant="outline">مسئول پاسخ‌گویی به منتورها</Button>
-        </Link>
+        <Button asChild>
+          <Link href="/admin/lms/assignments/mentor">مدیریت تخصیص منتور</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link href={`/admin/lms/courses/${workspace.identity.educationalCourseId}/edit`}>
+            مسئول پاسخ‌گویی به منتورها
+          </Link>
+        </Button>
       </AdminCard>
       <AdminAlert tone="info">
         گفت‌وگوها، جلسات و یادداشت‌های منتورینگ در پرتال‌های عملیاتی فعلی

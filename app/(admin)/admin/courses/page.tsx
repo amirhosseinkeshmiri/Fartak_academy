@@ -24,13 +24,13 @@ export default async function AdminCoursesPage() {
         title="دوره‌های فروش"
         description="مدیریت اطلاعات عمومی، قیمت و وضعیت عرضه دوره‌ها"
         actions={
-        <Link href="/admin/courses/new">
-          <Button>+ افزودن دوره</Button>
-        </Link>
+        <Button asChild>
+          <Link href="/admin/courses/new">افزودن دوره</Link>
+        </Button>
         }
       />
 
-      <AdminTableContainer>
+      <AdminTableContainer label="دوره‌های فروش">
         <table className="w-full text-sm">
           <thead className="bg-muted text-muted-foreground">
             <tr>
@@ -58,15 +58,15 @@ export default async function AdminCoursesPage() {
                 <td className="p-3">{course.display_student_count}</td>
                 <td className="p-3">
                   <div className="flex flex-wrap gap-2">
-                    <Link href={`/admin/courses/${course.id}`}>
-                      <Button size="sm">مدیریت دوره</Button>
-                    </Link>
-                    <Link href={`/courses/${course.href}`} target="_blank">
-                      <Button size="sm" variant="outline">مشاهده</Button>
-                    </Link>
-                    <Link href={`/admin/courses/${course.id}/edit`}>
-                      <Button size="sm" variant="outline">ویرایش</Button>
-                    </Link>
+                    <Button asChild size="sm">
+                      <Link href={`/admin/courses/${course.id}`}>مدیریت دوره</Link>
+                    </Button>
+                    <Button asChild size="sm" variant="outline">
+                      <Link href={`/courses/${course.href}`} target="_blank">مشاهده</Link>
+                    </Button>
+                    <Button asChild size="sm" variant="ghost">
+                      <Link href={`/admin/courses/${course.id}/edit`}>ویرایش</Link>
+                    </Button>
                     <DeleteCourseButton
                       courseId={course.id}
                       courseTitle={course.title}
@@ -82,9 +82,9 @@ export default async function AdminCoursesPage() {
             title="هنوز دوره فروشی ایجاد نشده است"
             description="برای نمایش و فروش یک دوره در سایت، نخستین دوره فروش را ایجاد کنید."
             action={
-              <Link href="/admin/courses/new">
-                <Button>افزودن دوره فروش</Button>
-              </Link>
+              <Button asChild>
+                <Link href="/admin/courses/new">افزودن دوره فروش</Link>
+              </Button>
             }
           />
         )}

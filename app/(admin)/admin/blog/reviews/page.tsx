@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import {
   AdminEmptyState,
+  AdminFilterBar,
   AdminPage,
   AdminPageHeader,
   AdminStatusBadge,
@@ -21,12 +22,6 @@ const FILTERS = [
   { key: "rejected", label: "رد شده" },
   { key: "all", label: "همه" },
 ] as const;
-
-const STATUS_LABEL: Record<string, string> = {
-  pending: "در انتظار",
-  approved: "تأیید شده",
-  rejected: "رد شده",
-};
 
 export default async function AdminReviewsPage({
   searchParams,
@@ -44,23 +39,31 @@ export default async function AdminReviewsPage({
         title="دیدگاه‌های وبلاگ"
         description="بررسی و مدیریت دیدگاه‌های ارسال‌شده برای نوشته‌ها"
         actions={
-        <Link href="/admin/blog">
-          <Button variant="outline">نوشته‌ها</Button>
-        </Link>
+        <Button asChild variant="outline">
+          <Link href="/admin/blog">نوشته‌ها</Link>
+        </Button>
         }
       />
 
-      <div className="flex gap-2 flex-wrap">
+      <AdminFilterBar summary={`${reviews.length.toLocaleString("fa-IR")} دیدگاه`}>
         {FILTERS.map((f) => (
-          <Link key={f.key} href={`/admin/blog/reviews?status=${f.key}`}>
-            <Button size="sm" variant={active === f.key ? "default" : "outline"}>
+          <Button
+            key={f.key}
+            asChild
+            size="sm"
+            variant={active === f.key ? "default" : "outline"}
+          >
+            <Link
+              href={`/admin/blog/reviews?status=${f.key}`}
+              aria-current={active === f.key ? "page" : undefined}
+            >
               {f.label}
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         ))}
-      </div>
+      </AdminFilterBar>
 
-      <AdminTableContainer>
+      <AdminTableContainer label="دیدگاه‌های وبلاگ">
         <table className="w-full text-sm">
           <thead className="bg-muted text-muted-foreground">
             <tr>
@@ -85,9 +88,7 @@ export default async function AdminReviewsPage({
                 <td className="p-3">{"★".repeat(r.rating)}</td>
                 <td className="p-3 max-w-xs whitespace-pre-line">{r.comment}</td>
                 <td className="p-3">
-                  <AdminStatusBadge status={r.status}>
-                    {STATUS_LABEL[r.status] ?? r.status}
-                  </AdminStatusBadge>
+                  <AdminStatusBadge status={r.status} />
                 </td>
                 <td className="p-3 text-muted-foreground">{toShamsi(r.created_at)}</td>
                 <td className="p-3">
@@ -98,7 +99,10 @@ export default async function AdminReviewsPage({
           </tbody>
         </table>
         {reviews.length === 0 && (
-          <AdminEmptyState title="دیدگاهی با این وضعیت یافت نشد" />
+          <AdminEmptyState
+            title="دیدگاهی با این وضعیت وجود ندارد"
+            description="فیلتر دیگری را انتخاب کنید یا پس از دریافت دیدگاه‌های جدید دوباره این بخش را بررسی کنید."
+          />
         )}
       </AdminTableContainer>
     </AdminPage>

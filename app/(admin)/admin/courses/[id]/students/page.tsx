@@ -49,15 +49,15 @@ export default async function CourseWorkspaceStudentsPage({
         ]}
       />
       <AdminCard className="flex flex-wrap gap-2">
-        <Link href="/admin/enrollments">
-          <Button variant="outline">مشاهده خریدها</Button>
-        </Link>
+        <Button asChild variant="outline">
+          <Link href="/admin/enrollments">مشاهده خریدها</Link>
+        </Button>
         {workspace.identity.educationalCourseId && (
-          <Link
-            href={`/admin/lms/enrollments?courseId=${workspace.identity.educationalCourseId}`}
-          >
-            <Button variant="outline">مدیریت دسترسی آموزشی</Button>
-          </Link>
+          <Button asChild variant="outline">
+            <Link href={`/admin/lms/enrollments?courseId=${workspace.identity.educationalCourseId}`}>
+              مدیریت دسترسی آموزشی
+            </Link>
+          </Button>
         )}
       </AdminCard>
       <AdminTableContainer>

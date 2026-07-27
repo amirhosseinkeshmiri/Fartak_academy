@@ -23,9 +23,9 @@ export default async function CourseWorkspaceSalesPage({
         title="صفحه و فروش"
         description="اطلاعات صفحه عمومی، قیمت و وضعیت عرضه دوره"
         action={
-          <Link href={`/admin/courses/${id}/edit`}>
-            <Button>ویرایش اطلاعات فروش</Button>
-          </Link>
+          <Button asChild>
+            <Link href={`/admin/courses/${id}/edit`}>ویرایش اطلاعات فروش</Link>
+          </Button>
         }
       />
       <AdminCard className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
