@@ -58,19 +58,16 @@ async function assignMentorAction(
   }
 
   const result = await assignMentorToStudent(mentorId, studentId, courseId);
-  if (result.error) {
+  if (!result.success) {
     return {
       status: "error",
-      message:
-        result.status === 400
-          ? "دانشجوی انتخاب‌شده برای این دوره دسترسی آموزشی ندارد."
-          : "تخصیص منتور انجام نشد. لطفاً دوباره تلاش کنید.",
+      message: result.message,
     };
   }
   revalidatePath("/admin/lms/assignments/mentor");
   return {
     status: "success",
-    message: "منتور دانشجو با موفقیت ثبت شد.",
+    message: result.message,
   };
 }
 

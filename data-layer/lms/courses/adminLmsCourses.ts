@@ -16,7 +16,7 @@ export async function adminGetAllLmsCourses(): Promise<LmsCourse[]> {
   await requireAdmin();
   const result = await db.query<LmsCourse>(
     `SELECT id, slug, title, title_en, description, image, status, price::float8 AS price,
-            instructor_name, instructor_bio, created_at, updated_at
+            instructor_name, instructor_bio, commerce_course_id, created_at, updated_at
        FROM lms_courses
       ORDER BY created_at DESC`
   );
@@ -27,7 +27,7 @@ export async function adminGetLmsCourseById(id: string): Promise<LmsCourse | nul
   await requireAdmin();
   const result = await db.query<LmsCourse>(
     `SELECT id, slug, title, title_en, description, image, status, price::float8 AS price,
-            instructor_name, instructor_bio, created_at, updated_at
+            instructor_name, instructor_bio, commerce_course_id, created_at, updated_at
        FROM lms_courses
       WHERE id = $1`,
     [id]

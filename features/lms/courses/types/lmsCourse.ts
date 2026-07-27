@@ -11,6 +11,7 @@ export interface LmsCourse {
   price: number;
   instructor_name: string | null;
   instructor_bio: string | null;
+  commerce_course_id: string | null;
   created_at: string;
   updated_at: string;
 }

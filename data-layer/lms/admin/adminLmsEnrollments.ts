@@ -3,6 +3,12 @@
 import { db } from "@/utils/db";
 import { requireAdmin } from "@/utils/authGuard";
 import { revalidatePath } from "next/cache";
+import { isCanonicalUuid } from "@/lib/lmsCommunication";
+import {
+  isValidIranianMobile,
+  normalizeIranianPhone,
+  type AdminMutationResult,
+} from "@/lib/adminMutation";
 
 export type LmsEnrollmentRow = {
   id: string;
@@ -41,32 +47,80 @@ export async function adminGetLmsEnrollments(courseId?: string): Promise<LmsEnro
   return result.rows;
 }
 
-export async function adminEnrollUser(phone: string, courseId: string): Promise<{ error?: string }> {
+export type EnrollmentMutationResult = AdminMutationResult<{
+  created: boolean;
+}>;
+
+export async function adminEnrollUser(
+  phone: string,
+  courseId: string,
+): Promise<EnrollmentMutationResult> {
   await requireAdmin();
+  const normalizedPhone = normalizeIranianPhone(phone);
+  if (!isValidIranianMobile(normalizedPhone)) {
+    return {
+      success: false,
+      code: "INVALID_INPUT",
+      message: "شماره موبایل باید با ۰۹ شروع شود و ۱۱ رقم داشته باشد.",
+      fieldErrors: { phone: "شماره موبایل معتبر وارد کنید." },
+    };
+  }
+  if (!isCanonicalUuid(courseId)) {
+    return {
+      success: false,
+      code: "INVALID_INPUT",
+      message: "دوره آموزشی انتخاب‌شده معتبر نیست.",
+      fieldErrors: { courseId: "یک دوره معتبر انتخاب کنید." },
+    };
+  }
 
   const userRow = await db.query<{ id: string }>(
     `SELECT id FROM users WHERE phone = $1 LIMIT 1`,
-    [phone]
+    [normalizedPhone],
   );
-  if (!userRow.rows[0]) return { error: "کاربری با این شماره یافت نشد" };
+  if (!userRow.rows[0]) {
+    return {
+      success: false,
+      code: "NOT_FOUND",
+      message: "کاربری با این شماره یافت نشد.",
+    };
+  }
 
   try {
-    await db.query(
+    const inserted = await db.query(
       `INSERT INTO lms_enrollments (user_id, course_id)
        VALUES ($1, $2)
-       ON CONFLICT (user_id, course_id) DO NOTHING`,
-      [userRow.rows[0].id, courseId]
+       ON CONFLICT (user_id, course_id) DO NOTHING
+       RETURNING id`,
+      [userRow.rows[0].id, courseId],
     );
     revalidatePath("/admin/lms/enrollments");
     revalidatePath("/admin/lms/assignments/mentor");
-    return {};
+    const created = inserted.rowCount === 1;
+    return {
+      success: true,
+      created,
+      code: created ? undefined : "ALREADY_EXISTS",
+      message: created
+        ? "دسترسی آموزشی کاربر با موفقیت ثبت شد."
+        : "این کاربر از قبل به دوره آموزشی دسترسی دارد.",
+    };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Unknown error" };
+    console.error(
+      "admin_lms_enrollment_failed",
+      err instanceof Error ? err.message : "unknown error",
+    );
+    return {
+      success: false,
+      code: "DATABASE_ERROR",
+      message: "افزودن دسترسی انجام نشد. لطفاً دوباره تلاش کنید.",
+    };
   }
 }
 
 export async function adminUnenrollUser(enrollmentId: string): Promise<void> {
   await requireAdmin();
+  if (!isCanonicalUuid(enrollmentId)) return;
   await db.query(`DELETE FROM lms_enrollments WHERE id = $1`, [enrollmentId]);
   revalidatePath("/admin/lms/enrollments");
 }

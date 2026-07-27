@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
 import { adminDeleteChapter } from "@/data-layer/lms/chapters/adminLmsChapters";
+import { ConfirmSubmitButton } from "@/features/admin/ui/ConfirmSubmitButton";
 
 export function DeleteChapterButton({
   chapterId,
@@ -14,18 +14,14 @@ export function DeleteChapterButton({
 }) {
   return (
     <form action={adminDeleteChapter.bind(null, chapterId, courseId)}>
-      <Button
-        type="submit"
+      <ConfirmSubmitButton
         size="sm"
         variant="destructive"
-        onClick={(e) => {
-          if (!confirm(`آیا از حذف فصل "${title}" مطمئنید؟\nتمام درس‌ها و فایل‌های آن نیز حذف می‌شوند.`)) {
-            e.preventDefault();
-          }
-        }}
+        confirmation={`آیا از حذف فصل "${title}" مطمئنید؟\nتمام درس‌ها و فایل‌های آن نیز حذف می‌شوند.`}
+        pendingLabel="در حال حذف..."
       >
         حذف
-      </Button>
+      </ConfirmSubmitButton>
     </form>
   );
 }

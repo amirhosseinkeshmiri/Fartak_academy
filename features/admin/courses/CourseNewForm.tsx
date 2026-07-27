@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { CourseImage } from "@/components/CourseImage";
+import Link from "next/link";
 
 const TEXT_FIELDS = [
   { name: "title",     label: "عنوان دوره (فارسی)",   type: "text",   required: true  },
@@ -197,9 +198,9 @@ export function CourseNewForm({ createAction }: Props) {
           <Button type="submit" disabled={isPending || uploading}>
             {isPending ? "در حال ذخیره..." : "ذخیره دوره"}
           </Button>
-          <a href="/admin/courses">
+          <Link href="/admin/courses">
             <Button type="button" variant="outline">انصراف</Button>
-          </a>
+          </Link>
         </div>
       </form>
     </div>

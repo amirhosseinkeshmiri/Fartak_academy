@@ -63,7 +63,16 @@ export default async function AdminLmsCoursesPage() {
                     </AdminStatusBadge>
                   </td>
                   <td className="p-3">
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
+                      {course.commerce_course_id ? (
+                        <Link href={`/admin/courses/${course.commerce_course_id}`}>
+                          <Button size="sm">فضای مدیریت دوره</Button>
+                        </Link>
+                      ) : (
+                        <AdminStatusBadge status="inactive">
+                          دوره آموزشی مستقل
+                        </AdminStatusBadge>
+                      )}
                       <Link href={`/admin/lms/courses/${course.id}/edit`}>
                         <Button size="sm" variant="outline">ویرایش</Button>
                       </Link>

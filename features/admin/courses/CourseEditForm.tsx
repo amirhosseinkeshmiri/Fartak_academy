@@ -6,6 +6,7 @@ import type { AdminCourse, courseType } from "@/features/courses/types/course";
 import { CourseImage } from "@/components/CourseImage";
 import { publicImageProxyUrl } from "@/lib/publicImagePath";
 import Image from "next/image";
+import Link from "next/link";
 
 const TEXT_FIELDS = [
   { name: "title",    label: "عنوان دوره (فارسی)",   type: "text",   required: true },
@@ -277,9 +278,9 @@ export function CourseEditForm({ course, updateAction }: Props) {
           <Button type="submit" disabled={isPending || uploading}>
             {isPending ? "در حال ذخیره..." : "ذخیره تغییرات"}
           </Button>
-          <a href="/admin/courses">
+          <Link href="/admin/courses">
             <Button type="button" variant="outline">انصراف</Button>
-          </a>
+          </Link>
         </div>
       </form>
     </div>

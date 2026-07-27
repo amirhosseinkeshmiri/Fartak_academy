@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
 import { adminDeleteLmsCourse } from "@/data-layer/lms/courses/adminLmsCourses";
+import { ConfirmSubmitButton } from "@/features/admin/ui/ConfirmSubmitButton";
 
 export function DeleteLmsCourseButton({
   courseId,
@@ -12,19 +12,15 @@ export function DeleteLmsCourseButton({
 }) {
   return (
     <form action={adminDeleteLmsCourse.bind(null, courseId)}>
-      <Button
-        type="submit"
+      <ConfirmSubmitButton
         size="sm"
         variant="outline"
         className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
-        onClick={(e) => {
-          if (!confirm(`دوره آموزشی «${courseTitle}» برای همیشه حذف شود؟\nتمام فصل‌ها، درس‌ها، فایل‌ها، تکالیف و پاسخ‌های دانشجویان آن نیز حذف می‌شوند و این عملیات برگشت‌پذیر نیست.`)) {
-            e.preventDefault();
-          }
-        }}
+        confirmation={`دوره آموزشی «${courseTitle}» برای همیشه حذف شود؟\nتمام فصل‌ها، درس‌ها، فایل‌ها، تکالیف و پاسخ‌های دانشجویان آن نیز حذف می‌شوند و این عملیات برگشت‌پذیر نیست.`}
+        pendingLabel="در حال حذف..."
       >
         حذف
-      </Button>
+      </ConfirmSubmitButton>
     </form>
   );
 }

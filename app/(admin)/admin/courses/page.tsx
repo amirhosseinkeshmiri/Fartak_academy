@@ -57,7 +57,10 @@ export default async function AdminCoursesPage() {
                 <td className="p-3">{course.actual_student_count}</td>
                 <td className="p-3">{course.display_student_count}</td>
                 <td className="p-3">
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
+                    <Link href={`/admin/courses/${course.id}`}>
+                      <Button size="sm">مدیریت دوره</Button>
+                    </Link>
                     <Link href={`/courses/${course.href}`} target="_blank">
                       <Button size="sm" variant="outline">مشاهده</Button>
                     </Link>

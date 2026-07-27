@@ -2,8 +2,13 @@
 
 import { db } from "@/utils/db";
 import { requireAdmin } from "@/utils/authGuard";
+import { isCanonicalUuid } from "@/lib/lmsCommunication";
+import type { AdminMutationCode } from "@/lib/adminMutation";
 
 export type AssignTeacherResult = {
+  success: boolean;
+  message: string;
+  code?: AdminMutationCode;
   assignment_id?: string;
   error?: string;
   status: number;
@@ -14,6 +19,15 @@ export async function assignTeacherToChapter(
   chapterId: string
 ): Promise<AssignTeacherResult> {
   const session = await requireAdmin();
+  if (!isCanonicalUuid(teacherId) || !isCanonicalUuid(chapterId)) {
+    return {
+      success: false,
+      message: "استاد یا فصل انتخاب‌شده معتبر نیست.",
+      code: "INVALID_INPUT",
+      error: "استاد یا فصل انتخاب‌شده معتبر نیست.",
+      status: 400,
+    };
+  }
 
   // Verify the user being assigned actually has the teacher role.
   const roleCheck = await db.query(
@@ -21,7 +35,13 @@ export async function assignTeacherToChapter(
     [teacherId]
   );
   if (!roleCheck.rows[0] || roleCheck.rows[0].role !== "teacher") {
-    return { error: "Target user does not have the teacher role", status: 400 };
+    return {
+      success: false,
+      message: "کاربر انتخاب‌شده نقش استاد ندارد.",
+      code: "ROLE_CONFLICT",
+      error: "کاربر انتخاب‌شده نقش استاد ندارد.",
+      status: 400,
+    };
   }
 
   try {
@@ -36,10 +56,22 @@ export async function assignTeacherToChapter(
       [teacherId, chapterId, session.user_id]
     );
 
-    return { assignment_id: result.rows[0].id, status: 200 };
-  } catch (error) {
     return {
-      error: error instanceof Error ? error.message : "Unknown error",
+      success: true,
+      message: "استاد فصل با موفقیت ثبت شد.",
+      assignment_id: result.rows[0].id,
+      status: 200,
+    };
+  } catch (error) {
+    console.error(
+      "teacher_chapter_assignment_failed",
+      error instanceof Error ? error.message : "unknown error",
+    );
+    return {
+      success: false,
+      message: "ثبت استاد فصل انجام نشد. لطفاً دوباره تلاش کنید.",
+      code: "DATABASE_ERROR",
+      error: "ثبت استاد فصل انجام نشد. لطفاً دوباره تلاش کنید.",
       status: 500,
     };
   }

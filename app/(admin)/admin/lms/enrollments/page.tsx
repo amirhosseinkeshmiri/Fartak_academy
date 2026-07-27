@@ -50,19 +50,16 @@ export default async function AdminLmsEnrollmentsPage({
       };
     }
     const result = await adminEnrollUser(phone, cId);
-    if (result.error) {
+    if (!result.success) {
       return {
         status: "error",
-        message:
-          result.error === "کاربری با این شماره یافت نشد"
-            ? result.error
-            : "افزودن دسترسی انجام نشد. لطفاً دوباره تلاش کنید.",
+        message: result.message,
       };
     }
     revalidatePath("/admin/lms/enrollments");
     return {
       status: "success",
-      message: "دسترسی آموزشی کاربر با موفقیت ثبت شد.",
+      message: result.message,
     };
   }
 

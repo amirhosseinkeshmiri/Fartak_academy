@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
 import { deleteDiscount } from "@/data-layer/admin/createDiscount";
+import { ConfirmSubmitButton } from "@/features/admin/ui/ConfirmSubmitButton";
 
 export function DeleteDiscountButton({
   discountId,
@@ -12,23 +12,15 @@ export function DeleteDiscountButton({
 }) {
   return (
     <form action={deleteDiscount.bind(null, discountId)}>
-      <Button
-        type="submit"
+      <ConfirmSubmitButton
         size="sm"
         variant="outline"
         className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
-        onClick={(event) => {
-          if (
-            !confirm(
-              `کد تخفیف «${discountName}» برای همیشه حذف شود؟ پس از حذف، مشتریان دیگر نمی‌توانند از این کد استفاده کنند.`,
-            )
-          ) {
-            event.preventDefault();
-          }
-        }}
+        confirmation={`کد تخفیف «${discountName}» برای همیشه حذف شود؟ پس از حذف، مشتریان دیگر نمی‌توانند از این کد استفاده کنند.`}
+        pendingLabel="در حال حذف..."
       >
         حذف
-      </Button>
+      </ConfirmSubmitButton>
     </form>
   );
 }
