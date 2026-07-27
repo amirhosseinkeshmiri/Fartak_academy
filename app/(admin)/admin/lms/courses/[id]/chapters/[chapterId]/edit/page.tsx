@@ -18,10 +18,11 @@ export default async function EditChapterPage({
 
   async function updateAction(formData: FormData) {
     "use server";
-    await adminUpdateChapter(chapterId, id, {
+    const result = await adminUpdateChapter(chapterId, id, {
       title:       formData.get("title")       as string,
       description: formData.get("description") as string,
     });
+    if (!result.success) throw new Error(result.message);
     redirect(`/admin/lms/courses/${id}/chapters`);
   }
 

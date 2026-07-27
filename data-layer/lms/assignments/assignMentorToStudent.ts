@@ -29,7 +29,7 @@ export async function assignMentorToStudent(
     return {
       success: false,
       message: "منتور، دانشجو یا دوره انتخاب‌شده معتبر نیست.",
-      code: "INVALID_INPUT",
+      code: "VALIDATION_ERROR",
       error: "منتور، دانشجو یا دوره انتخاب‌شده معتبر نیست.",
       status: 400,
     };

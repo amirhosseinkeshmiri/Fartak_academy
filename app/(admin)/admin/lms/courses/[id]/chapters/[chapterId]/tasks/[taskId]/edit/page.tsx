@@ -23,7 +23,8 @@ export default async function AdminEditTaskPage({
     const dueDate     = (fd.get("due_date") as string) || null;
     const maxScore    = parseInt(fd.get("max_score") as string) || 100;
     if (!title) return;
-    await adminUpdateTask(taskId, { title, description, dueDate, maxScore });
+    const result = await adminUpdateTask(taskId, { title, description, dueDate, maxScore });
+    if (!result.success) throw new Error(result.message);
     redirect(`/admin/lms/courses/${courseId}/chapters/${chapterId}/tasks`);
   }
 

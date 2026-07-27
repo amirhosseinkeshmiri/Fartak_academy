@@ -7,7 +7,7 @@ import { isCanonicalUuid } from "@/lib/lmsCommunication";
 export type RemoveAssignmentResult = {
   success: boolean;
   message: string;
-  code?: "INVALID_INPUT" | "NOT_FOUND" | "DATABASE_ERROR";
+  code?: "VALIDATION_ERROR" | "NOT_FOUND" | "DATABASE_ERROR";
   error?: string;
   status: number;
 };
@@ -20,7 +20,7 @@ export async function removeMentorAssignment(
     return {
       success: false,
       message: "شناسه تخصیص منتور معتبر نیست.",
-      code: "INVALID_INPUT",
+      code: "VALIDATION_ERROR",
       error: "شناسه تخصیص منتور معتبر نیست.",
       status: 400,
     };

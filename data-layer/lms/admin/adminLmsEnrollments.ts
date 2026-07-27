@@ -60,17 +60,17 @@ export async function adminEnrollUser(
   if (!isValidIranianMobile(normalizedPhone)) {
     return {
       success: false,
-      code: "INVALID_INPUT",
+      code: "VALIDATION_ERROR",
       message: "شماره موبایل باید با ۰۹ شروع شود و ۱۱ رقم داشته باشد.",
-      fieldErrors: { phone: "شماره موبایل معتبر وارد کنید." },
+      fieldErrors: { phone: ["شماره موبایل معتبر وارد کنید."] },
     };
   }
   if (!isCanonicalUuid(courseId)) {
     return {
       success: false,
-      code: "INVALID_INPUT",
+      code: "VALIDATION_ERROR",
       message: "دوره آموزشی انتخاب‌شده معتبر نیست.",
-      fieldErrors: { courseId: "یک دوره معتبر انتخاب کنید." },
+      fieldErrors: { courseId: ["یک دوره معتبر انتخاب کنید."] },
     };
   }
 
@@ -99,7 +99,7 @@ export async function adminEnrollUser(
     const created = inserted.rowCount === 1;
     return {
       success: true,
-      created,
+      data: { created },
       code: created ? undefined : "ALREADY_EXISTS",
       message: created
         ? "دسترسی آموزشی کاربر با موفقیت ثبت شد."
@@ -118,9 +118,51 @@ export async function adminEnrollUser(
   }
 }
 
-export async function adminUnenrollUser(enrollmentId: string): Promise<void> {
+export async function adminUnenrollUser(
+  enrollmentId: string,
+): Promise<AdminMutationResult> {
   await requireAdmin();
-  if (!isCanonicalUuid(enrollmentId)) return;
-  await db.query(`DELETE FROM lms_enrollments WHERE id = $1`, [enrollmentId]);
-  revalidatePath("/admin/lms/enrollments");
+  if (!isCanonicalUuid(enrollmentId)) {
+    return {
+      success: false,
+      code: "VALIDATION_ERROR",
+      message: "شناسه دسترسی آموزشی معتبر نیست.",
+    };
+  }
+  try {
+    const deleted = await db.query(
+      `DELETE FROM lms_enrollments WHERE id = $1 RETURNING id`,
+      [enrollmentId],
+    );
+    if (!deleted.rows[0]) {
+      return {
+        success: false,
+        code: "NOT_FOUND",
+        message: "دسترسی آموزشی موردنظر یافت نشد.",
+      };
+    }
+    revalidatePath("/admin/lms/enrollments");
+    revalidatePath("/admin/lms/assignments/mentor");
+    return { success: true, message: "دسترسی آموزشی کاربر لغو شد." };
+  } catch (error) {
+    console.error(
+      "admin_lms_unenrollment_failed",
+      error instanceof Error ? error.message : "unknown",
+    );
+    return {
+      success: false,
+      code: "DATABASE_ERROR",
+      message: "لغو دسترسی آموزشی انجام نشد.",
+    };
+  }
+}
+
+export async function adminUnenrollUserAction(
+  enrollmentId: string,
+  _previousState: AdminMutationResult,
+  _formData: FormData,
+): Promise<AdminMutationResult> {
+  void _previousState;
+  void _formData;
+  return adminUnenrollUser(enrollmentId);
 }

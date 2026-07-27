@@ -7,7 +7,7 @@ import { isCanonicalUuid } from "@/lib/lmsCommunication";
 export type RemoveAssignmentResult = {
   success: boolean;
   message: string;
-  code?: "INVALID_INPUT" | "NOT_FOUND" | "DATABASE_ERROR";
+  code?: "VALIDATION_ERROR" | "NOT_FOUND" | "DATABASE_ERROR";
   error?: string;
   status: number;
 };
@@ -20,7 +20,7 @@ export async function removeTeacherAssignment(
     return {
       success: false,
       message: "شناسه تخصیص استاد معتبر نیست.",
-      code: "INVALID_INPUT",
+      code: "VALIDATION_ERROR",
       error: "شناسه تخصیص استاد معتبر نیست.",
       status: 400,
     };

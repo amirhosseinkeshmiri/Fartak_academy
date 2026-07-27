@@ -80,6 +80,6 @@ test("confirmed destructive submits become disabled while pending", () => {
     "features/lms/admin/chapters/DeleteChapterButton.tsx",
     "features/lms/admin/courses/DeleteLmsCourseButton.tsx",
   ]) {
-    assert.match(readFileSync(file, "utf8"), /ConfirmSubmitButton/);
+    assert.match(readFileSync(file, "utf8"), /ConfirmMutationForm/);
   }
 });

@@ -9,6 +9,10 @@ import {
   shouldArchiveCourse,
   type CourseDependencies,
 } from "@/lib/courseDeletion";
+import {
+  validateRequiredText,
+  type AdminMutationResult,
+} from "@/lib/adminMutation";
 
 export type AdminDeleteCourseResult = {
   status: "idle" | "deleted" | "archived" | "error";
@@ -44,6 +48,64 @@ function validateDisplayCourseDate(value: string): void {
   ) {
     throw new Error("Course date must be a valid date");
   }
+}
+
+function validateCourseFields(
+  data: Partial<{
+    title: string;
+    title_en: string;
+    description: string;
+    teacher: string;
+    price: number;
+    status: string;
+    duration: number;
+    href: string;
+    display_student_count: number;
+    display_course_date: string;
+  }>,
+): Record<string, string[]> {
+  const errors: Record<string, string[]> = {};
+  for (const [field, label, max] of [
+    ["title", "عنوان فارسی", 200],
+    ["title_en", "عنوان انگلیسی", 200],
+    ["teacher", "نام مدرس", 200],
+    ["href", "آدرس صفحه", 200],
+  ] as const) {
+    if (data[field] !== undefined) {
+      const error = validateRequiredText(data[field], { label, max });
+      if (error) errors[field] = [error];
+    }
+  }
+  if (data.price !== undefined && (!Number.isFinite(data.price) || data.price < 0)) {
+    errors.price = ["قیمت باید یک عدد نامنفی باشد."];
+  }
+  if (
+    data.duration !== undefined &&
+    (!Number.isSafeInteger(data.duration) || data.duration < 0)
+  ) {
+    errors.duration = ["مدت دوره باید یک عدد صحیح نامنفی باشد."];
+  }
+  if (
+    data.status !== undefined &&
+    !["active", "soon", "inactive", "archived"].includes(data.status)
+  ) {
+    errors.status = ["وضعیت دوره معتبر نیست."];
+  }
+  try {
+    if (data.display_student_count !== undefined) {
+      validateDisplayStudentCount(data.display_student_count);
+    }
+  } catch {
+    errors.display_student_count = ["تعداد عمومی دانشجویان باید یک عدد صحیح نامنفی باشد."];
+  }
+  try {
+    if (data.display_course_date !== undefined) {
+      validateDisplayCourseDate(data.display_course_date);
+    }
+  } catch {
+    errors.display_course_date = ["تاریخ نمایش دوره معتبر نیست."];
+  }
+  return errors;
 }
 
 export async function adminGetAllCourses(): Promise<AdminCourse[]> {
@@ -83,12 +145,20 @@ export async function adminCreateCourse(data: {
   spot_license: string;
   display_student_count: number;
   display_course_date: string;
-}) {
+}): Promise<AdminMutationResult<{ id: string }>> {
   await requireAdmin();
-  validateDisplayStudentCount(data.display_student_count);
-  validateDisplayCourseDate(data.display_course_date);
+  const fieldErrors = validateCourseFields(data);
+  if (Object.keys(fieldErrors).length) {
+    return {
+      success: false,
+      code: "VALIDATION_ERROR",
+      message: "اطلاعات دوره را بررسی کنید.",
+      fieldErrors,
+    };
+  }
 
-  await db.query(
+  try {
+    const created = await db.query<{ id: string }>(
     `
     INSERT INTO courses
       (
@@ -97,6 +167,7 @@ export async function adminCreateCourse(data: {
         display_course_date
       )
     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+    RETURNING id
     `,
     [
       data.title,
@@ -114,8 +185,24 @@ export async function adminCreateCourse(data: {
       data.display_course_date,
     ]
   );
-  revalidatePath("/admin/courses");
-  revalidatePath("/courses");
+    revalidatePath("/admin/courses");
+    revalidatePath("/courses");
+    return {
+      success: true,
+      message: "دوره با موفقیت ایجاد شد.",
+      data: { id: created.rows[0].id },
+    };
+  } catch (error) {
+    console.error(
+      "admin_course_create_failed",
+      error instanceof Error ? error.message : "unknown",
+    );
+    return {
+      success: false,
+      code: "DATABASE_ERROR",
+      message: "ایجاد دوره انجام نشد. لطفاً دوباره تلاش کنید.",
+    };
+  }
 }
 
 export async function adminGetCourseById(id: string): Promise<AdminCourse | null> {
@@ -159,14 +246,23 @@ export async function adminUpdateCourse(
     display_student_count: number;
     display_course_date: string;
   }>
-) {
+): Promise<AdminMutationResult> {
   await requireAdmin();
-
-  if (data.display_student_count !== undefined) {
-    validateDisplayStudentCount(data.display_student_count);
+  if (!isValidCourseId(id)) {
+    return {
+      success: false,
+      code: "VALIDATION_ERROR",
+      message: "شناسه دوره معتبر نیست.",
+    };
   }
-  if (data.display_course_date !== undefined) {
-    validateDisplayCourseDate(data.display_course_date);
+  const fieldErrors = validateCourseFields(data);
+  if (Object.keys(fieldErrors).length) {
+    return {
+      success: false,
+      code: "VALIDATION_ERROR",
+      message: "اطلاعات دوره را بررسی کنید.",
+      fieldErrors,
+    };
   }
 
   // Map application-side field names to DB column names.
@@ -192,14 +288,43 @@ export async function adminUpdateCourse(
     entries.push([colName, colVal]);
   }
 
-  if (!entries.length) return;
+  if (!entries.length) {
+    return {
+      success: true,
+      code: "NO_CHANGE",
+      message: "تغییری برای ذخیره وجود ندارد.",
+    };
+  }
 
   const fields = entries.map(([col], i) => `${col} = $${i + 2}`).join(", ");
   const values = entries.map(([, v]) => v);
 
-  await db.query(`UPDATE courses SET ${fields} WHERE id = $1`, [id, ...values]);
-  revalidatePath("/admin/courses");
-  revalidatePath("/courses");
+  try {
+    const updated = await db.query(
+      `UPDATE courses SET ${fields} WHERE id = $1 RETURNING id`,
+      [id, ...values],
+    );
+    if (!updated.rows[0]) {
+      return {
+        success: false,
+        code: "NOT_FOUND",
+        message: "دوره موردنظر یافت نشد.",
+      };
+    }
+    revalidatePath("/admin/courses");
+    revalidatePath("/courses");
+    return { success: true, message: "دوره با موفقیت ویرایش شد." };
+  } catch (error) {
+    console.error(
+      "admin_course_update_failed",
+      error instanceof Error ? error.message : "unknown",
+    );
+    return {
+      success: false,
+      code: "DATABASE_ERROR",
+      message: "ویرایش دوره انجام نشد. لطفاً دوباره تلاش کنید.",
+    };
+  }
 }
 
 export async function adminDeleteCourse(

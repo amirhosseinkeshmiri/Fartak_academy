@@ -147,7 +147,7 @@ test("educational deletion remains secondary and outside workspace", () => {
     "features/lms/admin/courses/DeleteLmsCourseButton.tsx",
     "utf8",
   );
-  assert.match(deleteButton, /variant="outline"/);
+  assert.match(deleteButton, /variant:\s*"outline"/);
   const settings = readFileSync(
     "app/(admin)/admin/courses/[id]/settings/page.tsx",
     "utf8",

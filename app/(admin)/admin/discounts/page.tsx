@@ -20,13 +20,14 @@ async function createDiscountAction(formData: FormData) {
   const expiresAt = formData.get("expires_at") as string;
   const maxUses = formData.get("max_uses") as string;
 
-  await createDiscount({
+  const result = await createDiscount({
     name: formData.get("name") as string,
     value: Number(formData.get("value")),
     type: (formData.get("type") as "percent" | "fixed") ?? "percent",
     max_uses: maxUses ? Number(maxUses) : null,
     expires_at: expiresAt || null,
   });
+  if (!result.success) throw new Error(result.message);
   redirect("/admin/discounts");
 }
 

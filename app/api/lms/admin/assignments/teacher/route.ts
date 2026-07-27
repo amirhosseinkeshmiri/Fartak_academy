@@ -43,9 +43,18 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ assignments: result.rows, status: 200 });
   } catch (error) {
+    console.error(
+      "admin_teacher_assignments_read_failed",
+      error instanceof Error ? error.message : "unknown",
+    );
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Unknown error" },
-      { status: 500 }
+      {
+        success: false,
+        message: "دریافت تخصیص‌های استاد انجام نشد.",
+        code: "DATABASE_ERROR",
+        error: "دریافت تخصیص‌های استاد انجام نشد.",
+      },
+      { status: 500 },
     );
   }
 }
@@ -61,7 +70,15 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json().catch(() => null);
   if (!body?.teacherId || !body?.chapterId) {
-    return NextResponse.json({ error: "teacherId and chapterId are required" }, { status: 400 });
+    return NextResponse.json(
+      {
+        success: false,
+        message: "استاد و فصل الزامی هستند.",
+        code: "VALIDATION_ERROR",
+        error: "استاد و فصل الزامی هستند.",
+      },
+      { status: 400 },
+    );
   }
 
   const result = await assignTeacherToChapter(body.teacherId, body.chapterId);

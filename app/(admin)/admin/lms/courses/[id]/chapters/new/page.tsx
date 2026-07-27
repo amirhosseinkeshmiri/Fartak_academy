@@ -15,11 +15,12 @@ export default async function NewChapterPage({
 
   async function createAction(formData: FormData) {
     "use server";
-    await adminCreateChapter({
+    const result = await adminCreateChapter({
       course_id:   formData.get("course_id")   as string,
       title:       formData.get("title")       as string,
       description: formData.get("description") as string,
     });
+    if (!result.success) throw new Error(result.message);
     redirect(`/admin/lms/courses/${id}/chapters`);
   }
 

@@ -1,6 +1,6 @@
 import { getAllUsers } from "@/data-layer/admin/getAllUsers";
-import { updateUserRole } from "@/data-layer/admin/updateUserRole";
-import { manualEnroll } from "@/data-layer/admin/manualEnroll";
+import { updateUserRoleAction } from "@/data-layer/admin/updateUserRole";
+import { manualEnrollAction } from "@/data-layer/admin/manualEnroll";
 import { adminGetAllCourses } from "@/data-layer/admin/adminCourses";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -89,7 +89,7 @@ export default async function UsersPage({
                       </Button>
                     </Link>
                     {canUseLegacyAdminToggle(user.role) ? (
-                      <form action={updateUserRole.bind(null, user.id, user.role === "admin" ? "user" : "admin")}>
+                      <form action={updateUserRoleAction.bind(null, user.id, user.role === "admin" ? "user" : "admin")}>
                         <Button
                           type="submit"
                           size="sm"
@@ -118,7 +118,7 @@ export default async function UsersPage({
                           {courses.map((course) => (
                             <form
                               key={course.id}
-                              action={manualEnroll.bind(null, user.id, course.id)}
+                              action={manualEnrollAction.bind(null, user.id, course.id)}
                             >
                               <button
                                 type="submit"

@@ -23,7 +23,7 @@ export async function assignTeacherToChapter(
     return {
       success: false,
       message: "استاد یا فصل انتخاب‌شده معتبر نیست.",
-      code: "INVALID_INPUT",
+      code: "VALIDATION_ERROR",
       error: "استاد یا فصل انتخاب‌شده معتبر نیست.",
       status: 400,
     };
@@ -38,7 +38,7 @@ export async function assignTeacherToChapter(
     return {
       success: false,
       message: "کاربر انتخاب‌شده نقش استاد ندارد.",
-      code: "ROLE_CONFLICT",
+      code: "CONFLICT",
       error: "کاربر انتخاب‌شده نقش استاد ندارد.",
       status: 400,
     };

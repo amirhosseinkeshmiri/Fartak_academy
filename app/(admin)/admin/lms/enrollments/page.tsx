@@ -1,7 +1,7 @@
 import {
   adminGetLmsEnrollments,
   adminEnrollUser,
-  adminUnenrollUser,
+  adminUnenrollUserAction,
 } from "@/data-layer/lms/admin/adminLmsEnrollments";
 import { adminGetAllLmsCourses } from "@/data-layer/lms/courses/adminLmsCourses";
 import { CourseFilter } from "@/features/lms/admin/enrollments/CourseFilter";
@@ -20,6 +20,7 @@ import {
   AdminPageHeader,
   AdminTableContainer,
 } from "@/features/admin/ui/AdminPage";
+import { ConfirmMutationForm } from "@/features/admin/ui/ConfirmMutationForm";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "فرتاک ادمین | دسترسی آموزشی" };
@@ -116,18 +117,17 @@ export default async function AdminLmsEnrollmentsPage({
                     <Link href={`/lms/profile/${e.user_id}`}>
                       <Button type="button" size="sm" variant="outline">پروفایل</Button>
                     </Link>
-                    <form action={adminUnenrollUser.bind(null, e.id)}>
-                      <Button
-                        type="submit"
-                        size="sm"
-                        variant="destructive"
-                        onClick={(ev) => {
-                          if (!confirm("دسترسی آموزشی این دانشجو لغو شود؟ دانشجو دیگر به محتوای دوره دسترسی نخواهد داشت.")) ev.preventDefault();
-                        }}
-                      >
-                        لغو ثبت‌نام
-                      </Button>
-                    </form>
+                    <ConfirmMutationForm
+                      action={adminUnenrollUserAction.bind(null, e.id)}
+                      confirmation={`دسترسی آموزشی این دانشجو به دوره «${e.course_title}» لغو شود؟ دانشجو دیگر به محتوای دوره دسترسی نخواهد داشت.`}
+                      pendingLabel="در حال لغو..."
+                      buttonProps={{
+                        size: "sm",
+                        variant: "destructive",
+                      }}
+                    >
+                      لغو ثبت‌نام
+                    </ConfirmMutationForm>
                   </div>
                 </td>
               </tr>

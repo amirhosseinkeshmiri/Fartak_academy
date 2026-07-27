@@ -1,7 +1,7 @@
 "use client";
 
-import { deleteDiscount } from "@/data-layer/admin/createDiscount";
-import { ConfirmSubmitButton } from "@/features/admin/ui/ConfirmSubmitButton";
+import { deleteDiscountAction } from "@/data-layer/admin/createDiscount";
+import { ConfirmMutationForm } from "@/features/admin/ui/ConfirmMutationForm";
 
 export function DeleteDiscountButton({
   discountId,
@@ -11,16 +11,18 @@ export function DeleteDiscountButton({
   discountName: string;
 }) {
   return (
-    <form action={deleteDiscount.bind(null, discountId)}>
-      <ConfirmSubmitButton
-        size="sm"
-        variant="outline"
-        className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
-        confirmation={`کد تخفیف «${discountName}» برای همیشه حذف شود؟ پس از حذف، مشتریان دیگر نمی‌توانند از این کد استفاده کنند.`}
-        pendingLabel="در حال حذف..."
-      >
-        حذف
-      </ConfirmSubmitButton>
-    </form>
+    <ConfirmMutationForm
+      action={deleteDiscountAction.bind(null, discountId)}
+      confirmation={`کد تخفیف «${discountName}» برای همیشه حذف شود؟ پس از حذف، مشتریان دیگر نمی‌توانند از این کد استفاده کنند.`}
+      pendingLabel="در حال حذف..."
+      buttonProps={{
+        size: "sm",
+        variant: "outline",
+        className:
+          "border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive",
+      }}
+    >
+      حذف
+    </ConfirmMutationForm>
   );
 }

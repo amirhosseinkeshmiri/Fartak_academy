@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "فرتاک ادمین | مقاله �
 export default function NewPostPage() {
   async function createPostAction(formData: FormData) {
     "use server";
-    await adminCreatePost({
+    const result = await adminCreatePost({
       title:    formData.get("title") as string,
       excerpt:  formData.get("excerpt") as string,
       content:  formData.get("content") as string,
@@ -17,6 +17,7 @@ export default function NewPostPage() {
       image:    formData.get("image") as string,
       status:   formData.get("status") as string,
     });
+    if (!result.success) throw new Error(result.message);
     redirect("/admin/blog");
   }
 

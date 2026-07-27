@@ -44,9 +44,18 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ assignments: result.rows, status: 200 });
   } catch (error) {
+    console.error(
+      "admin_mentor_assignments_read_failed",
+      error instanceof Error ? error.message : "unknown",
+    );
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Unknown error" },
-      { status: 500 }
+      {
+        success: false,
+        message: "دریافت تخصیص‌های منتور انجام نشد.",
+        code: "DATABASE_ERROR",
+        error: "دریافت تخصیص‌های منتور انجام نشد.",
+      },
+      { status: 500 },
     );
   }
 }
@@ -63,8 +72,13 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   if (!body?.mentorId || !body?.studentId || !body?.courseId) {
     return NextResponse.json(
-      { error: "mentorId, studentId and courseId are required" },
-      { status: 400 }
+      {
+        success: false,
+        message: "منتور، دانشجو و دوره الزامی هستند.",
+        code: "VALIDATION_ERROR",
+        error: "منتور، دانشجو و دوره الزامی هستند.",
+      },
+      { status: 400 },
     );
   }
 

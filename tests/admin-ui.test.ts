@@ -183,5 +183,5 @@ test("icon-only destructive file action has an accessible label", () => {
     "utf8",
   );
   assert.match(courseDelete, /این عملیات برگشت‌پذیر نیست/);
-  assert.match(courseDelete, /variant="outline"/);
+  assert.match(courseDelete, /variant:\s*"outline"/);
 });

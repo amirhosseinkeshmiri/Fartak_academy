@@ -26,7 +26,7 @@ export default async function EditLmsCoursePage({
 
   async function updateAction(formData: FormData) {
     "use server";
-    await adminUpdateLmsCourse(id, {
+    const result = await adminUpdateLmsCourse(id, {
       slug:            formData.get("slug")            as string,
       title:           formData.get("title")           as string,
       title_en:        formData.get("title_en")        as string,
@@ -37,6 +37,7 @@ export default async function EditLmsCoursePage({
       instructor_name: formData.get("instructor_name") as string,
       instructor_bio:  formData.get("instructor_bio")  as string,
     });
+    if (!result.success) throw new Error(result.message);
     redirect("/admin/lms/courses");
   }
 
