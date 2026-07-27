@@ -156,13 +156,44 @@ database URLs remain supported by the centralized compatibility resolver.
 
 ### Private LMS storage
 
-Chapter documents, task submissions, and chat attachments are stored beneath
+Chapter documents, task attachments, immutable submission-revision files, and
+chat attachments are stored beneath
 `FARTAK_PRIVATE_STORAGE_DIR`. The local fallback is `private-storage/`, which is
 ignored by Git. Production must use persistent, backed-up storage that is not
 served directly as a public directory.
 
 The database and persistent files must be backed up together so file metadata
 and stored objects remain consistent.
+
+The production convention is a persistent volume mounted at
+`/app/private-storage` and selected with
+`FARTAK_PRIVATE_STORAGE_DIR=/app/private-storage`. The Node service account must
+be able to create, rename, read, and remove files below `lms/files`,
+`lms/submissions`, `lms/chat`, `lms/task-files`,
+`lms/submission-revisions`, `lms/.tmp`, and `lms/.trash`. Prefer directories
+owned by the service account with mode `0700` and files with mode `0600`; do not
+make this tree web-accessible. The volume and its backup must survive process
+and deployment restarts.
+
+Assignment uploads accept PDF, DOC, DOCX, XLS, XLSX, ZIP, PNG, and JPG/JPEG,
+up to 50 MiB. The server rejects empty files, unsafe names, path separators,
+dangerous double extensions, unsupported extensions, and browser MIME values
+that conflict with the extension. Malware scanning and file-signature
+inspection remain future hardening.
+
+For a read-only orphan report against an approved non-production database and
+its matching storage snapshot, run:
+
+```bash
+LMS_STORAGE_AUDIT_CONFIRM=I_UNDERSTAND_NON_PRODUCTION \
+  npm run audit:lms-private-storage
+```
+
+The report compares chapter files, task files, current submissions, immutable
+revisions, and chat messages. It deliberately does not delete anything. Review
+both orphan candidates and missing references, take a coordinated database and
+storage backup, and only then plan any manual cleanup in a separate reviewed
+operation.
 
 ## Deployment
 

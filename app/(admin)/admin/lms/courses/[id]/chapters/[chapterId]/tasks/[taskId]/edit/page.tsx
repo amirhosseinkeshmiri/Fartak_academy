@@ -1,6 +1,8 @@
 import { adminGetTaskById, adminUpdateTask } from "@/data-layer/lms/tasks/adminLmsTasks";
 import { Button } from "@/components/ui/button";
 import { DeleteTaskButton } from "@/features/lms/tasks/DeleteTaskButton";
+import { TaskFileManager } from "@/features/lms/tasks/TaskFileManager";
+import { getTaskFiles } from "@/data-layer/lms/tasks/getTaskFiles";
 import { redirect, notFound } from "next/navigation";
 import type { Metadata } from "next";
 
@@ -19,6 +21,7 @@ export default async function AdminEditTaskPage({
     task.chapter_id !== chapterId ||
     task.course_id !== courseId
   ) notFound();
+  const taskFiles = await getTaskFiles(taskId);
 
   async function updateTask(fd: FormData) {
     "use server";
@@ -85,6 +88,7 @@ export default async function AdminEditTaskPage({
           <Button type="button" variant="outline" onClick={() => history.back()}>انصراف</Button>
         </div>
       </form>
+      <TaskFileManager taskId={taskId} initialFiles={taskFiles} />
     </div>
   );
 }

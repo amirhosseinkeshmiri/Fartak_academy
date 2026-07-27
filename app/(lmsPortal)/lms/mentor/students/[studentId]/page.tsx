@@ -1,5 +1,9 @@
 import { assertMentorForStudent } from "@/utils/lmsRbac";
-import { getStudentProgress, getStudentTaskScores } from "@/data-layer/lms/mentor/getStudentProgress";
+import {
+  getMentorStudentProgress,
+  getMentorStudentTaskScores,
+} from "@/data-layer/lms/mentor/getStudentProgress";
+import { getSubmissionRevisions } from "@/data-layer/lms/tasks/getSubmissionRevisions";
 import { getMentorNote } from "@/data-layer/lms/mentor/getMentorNotes";
 import { getMentorSessions } from "@/data-layer/lms/mentor/getMentorSessions";
 import { getMentorStudents } from "@/data-layer/lms/rbac/getMentorStudents";
@@ -14,6 +18,7 @@ import Link from "next/link";
 import { ChevronLeft, MessageCircle } from "lucide-react";
 import { redirect, notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { SubmissionRevisionHistory } from "@/features/lms/tasks/TaskSubmitForm";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "فرتاک | پروفایل دانشجو" };
@@ -54,13 +59,21 @@ export default async function MentorStudentDetailPage({
     ? `${student.first_name ?? ""} ${student.last_name ?? ""}`.trim()
     : student.phone;
 
-  const [progress, taskScores, note, sessions, allStudents] = await Promise.all([
-    getStudentProgress(studentId),
-    getStudentTaskScores(studentId),
+  const [progress, taskScoreRows, note, sessions, allStudents] = await Promise.all([
+    getMentorStudentProgress(authSession.user_id, studentId),
+    getMentorStudentTaskScores(authSession.user_id, studentId),
     getMentorNote(authSession.user_id, studentId),
     getMentorSessions(authSession.user_id, studentId),
     getMentorStudents(),
   ]);
+  const taskScores = await Promise.all(
+    taskScoreRows.map(async (task) => ({
+      ...task,
+      revisions: task.submission_id
+        ? await getSubmissionRevisions(task.submission_id)
+        : [],
+    })),
+  );
 
   // Build course list for session form
   const courses = progress.map((p) => ({ id: p.course_id, title: p.course_title }));
@@ -148,24 +161,32 @@ export default async function MentorStudentDetailPage({
           <h2 className="font-semibold">نمرات تکالیف</h2>
           <div className="border rounded-xl divide-y overflow-hidden">
             {taskScores.map((t) => (
-              <div key={t.task_id} className="px-4 py-3 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium truncate">{t.task_title}</p>
-                  <p className="text-xs text-muted-foreground">{t.chapter_title} — {t.course_title}</p>
-                </div>
-                {t.status ? (
-                  t.status === "graded" ? (
-                    <span className="text-sm font-bold text-green-700 dark:text-green-400 shrink-0">
-                      {t.score ?? "?"}/{t.max_score}
-                    </span>
+              <div key={t.task_id} className="space-y-3 px-4 py-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium truncate">{t.task_title}</p>
+                    <p className="text-xs text-muted-foreground">{t.chapter_title} — {t.course_title}</p>
+                  </div>
+                  {t.status ? (
+                    t.status === "graded" ? (
+                      <span className="text-sm font-bold text-green-700 dark:text-green-400 shrink-0">
+                        {t.score ?? "?"}/{t.max_score}
+                      </span>
+                    ) : (
+                      <span className={`text-xs px-2.5 py-1 rounded-full font-medium shrink-0 ${STATUS_COLORS[t.status] ?? ""}`}>
+                        {STATUS_LABELS[t.status] ?? t.status}
+                      </span>
+                    )
                   ) : (
-                    <span className={`text-xs px-2.5 py-1 rounded-full font-medium shrink-0 ${STATUS_COLORS[t.status] ?? ""}`}>
-                      {STATUS_LABELS[t.status] ?? t.status}
-                    </span>
-                  )
-                ) : (
-                  <span className="text-xs text-muted-foreground shrink-0">ارسال نشده</span>
+                    <span className="text-xs text-muted-foreground shrink-0">ارسال نشده</span>
+                  )}
+                </div>
+                {t.feedback && (
+                  <p className="rounded-lg bg-muted/50 p-2 text-sm">
+                    بازخورد مدرس: {t.feedback}
+                  </p>
                 )}
+                <SubmissionRevisionHistory revisions={t.revisions} />
               </div>
             ))}
           </div>

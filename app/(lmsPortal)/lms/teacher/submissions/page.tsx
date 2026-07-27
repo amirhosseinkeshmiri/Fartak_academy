@@ -2,7 +2,7 @@ import { getPendingSubmissions } from "@/data-layer/lms/teacher/getPendingSubmis
 import { requireTeacher } from "@/utils/authGuard";
 import { GradeSubmissionForm } from "@/features/lms/tasks/GradeSubmissionForm";
 import { getSubmissionById } from "@/data-layer/lms/tasks/getSubmissions";
-import { adminGetTaskById } from "@/data-layer/lms/tasks/adminLmsTasks";
+import { getSubmissionRevisions } from "@/data-layer/lms/tasks/getSubmissionRevisions";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
@@ -26,11 +26,16 @@ export default async function TeacherPendingSubmissionsPage() {
   // Build GradeSubmissionForm props for each pending submission
   const submissionDetails = await Promise.all(
     pending.map(async (s) => {
-      const [sub, task] = await Promise.all([
+      const [sub, revisions] = await Promise.all([
         getSubmissionById(s.submission_id),
-        adminGetTaskById(s.task_id),
+        getSubmissionRevisions(s.submission_id),
       ]);
-      return { pendingId: s.submission_id, sub, maxScore: task?.max_score ?? 100 };
+      return {
+        pendingId: s.submission_id,
+        sub,
+        maxScore: s.max_score,
+        revisions,
+      };
     })
   );
   const detailMap = Object.fromEntries(
@@ -60,7 +65,11 @@ export default async function TeacherPendingSubmissionsPage() {
               return (
                 <div key={s.submission_id} className="flex flex-col gap-1">
                   <p className="text-xs text-muted-foreground px-1">{s.task_title}</p>
-                  <GradeSubmissionForm submission={detail.sub} maxScore={detail.maxScore} />
+                  <GradeSubmissionForm
+                    submission={detail.sub}
+                    maxScore={detail.maxScore}
+                    revisions={detail.revisions}
+                  />
                 </div>
               );
             })}

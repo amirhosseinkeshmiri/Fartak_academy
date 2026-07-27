@@ -3,6 +3,9 @@ import { getLessons } from "@/data-layer/lms/lessons/getLessons";
 import { getTasksForChapter } from "@/data-layer/lms/tasks/getTasksForChapter";
 import { getSubmissionsForTask } from "@/data-layer/lms/tasks/getSubmissions";
 import { GradeSubmissionForm } from "@/features/lms/tasks/GradeSubmissionForm";
+import { TaskFileManager } from "@/features/lms/tasks/TaskFileManager";
+import { getTaskFiles } from "@/data-layer/lms/tasks/getTaskFiles";
+import { getSubmissionRevisions } from "@/data-layer/lms/tasks/getSubmissionRevisions";
 import { db } from "@/utils/db";
 import { redirect } from "next/navigation";
 import { getSession } from "@/data-layer/user/getSession";
@@ -57,9 +60,23 @@ export default async function TeacherChapterPage({
   const files   = filesResult.rows;
 
   const taskSubmissions = await Promise.all(
-    tasks.map(async (t) => ({ taskId: t.id, subs: await getSubmissionsForTask(t.id) }))
+    tasks.map(async (t) => ({
+      taskId: t.id,
+      subs: await getSubmissionsForTask(t.id),
+      files: await getTaskFiles(t.id),
+    }))
   );
   const subsMap = Object.fromEntries(taskSubmissions.map((ts) => [ts.taskId, ts.subs]));
+  const taskFilesMap = Object.fromEntries(taskSubmissions.map((ts) => [ts.taskId, ts.files]));
+  const revisionEntries = await Promise.all(
+    taskSubmissions.flatMap((task) =>
+      task.subs.map(async (submission) => [
+        submission.id,
+        await getSubmissionRevisions(submission.id),
+      ] as const),
+    ),
+  );
+  const revisionsMap = Object.fromEntries(revisionEntries);
 
   const pendingCount = tasks.reduce(
     (n, t) => n + (subsMap[t.id] ?? []).filter((s) => ["submitted", "reviewing"].includes(s.status)).length,
@@ -181,10 +198,21 @@ export default async function TeacherChapterPage({
                     )}
                   </div>
                 </div>
+                <div className="p-4 border-b">
+                  <TaskFileManager
+                    taskId={t.id}
+                    initialFiles={taskFilesMap[t.id] ?? []}
+                  />
+                </div>
                 {subs.length > 0 ? (
                   <div className="p-4 flex flex-col gap-3">
                     {subs.map((sub) => (
-                      <GradeSubmissionForm key={sub.id} submission={sub} maxScore={t.max_score} />
+                      <GradeSubmissionForm
+                        key={sub.id}
+                        submission={sub}
+                        maxScore={t.max_score}
+                        revisions={revisionsMap[sub.id] ?? []}
+                      />
                     ))}
                   </div>
                 ) : (
@@ -198,4 +226,3 @@ export default async function TeacherChapterPage({
     </div>
   );
 }
-

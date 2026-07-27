@@ -97,13 +97,13 @@ test("learner workspace remains responsive and keyboard navigable", () => {
   assert.doesNotMatch(chapterPage, /<div[^>]+onClick=/);
 });
 
-test("phase two does not add task attachment storage or submission revisions", () => {
+test("phase three adds assignment storage without replacing the workspace loader", () => {
   const changed = execFileSync("git", ["status", "--short"], {
     encoding: "utf8",
   });
-  assert.doesNotMatch(changed, /migrations\//);
+  assert.match(changed, /migrations\/021_lms_task_files_and_submission_revisions\.sql/);
   assert.doesNotMatch(workspaceLoader, /lms_task_files|submission_revisions/);
-  assert.doesNotMatch(chapterPage, /lms_task_files|submission_revisions/);
+  assert.match(chapterPage, /getSubmissionRevisions|getTaskFiles/);
 });
 
 test("phase two leaves frozen commerce and payment files unchanged", () => {

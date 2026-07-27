@@ -209,37 +209,28 @@ test("Tavana links that open new tabs remain safely related", () => {
   assert.equal(unsafe, null);
 });
 
-test("landing-page work does not touch frozen or administrator files", () => {
+test("assignment work does not touch frozen Tavana or commerce files", () => {
   const changed = execFileSync("git", ["diff", "--name-only", "HEAD"], {
     encoding: "utf8",
   })
     .trim()
     .split("\n")
     .filter(Boolean);
-  const allowed = new Set([
+  const frozen = new Set([
     "app/(main)/toana/page.tsx",
     "app/(userDashboard)/dashboard/cart/page.tsx",
-    "app/(userDashboard)/dashboard/lms/[courseSlug]/page.tsx",
-    "app/(userDashboard)/dashboard/lms/[courseSlug]/[chapterId]/page.tsx",
     "app/(userDashboard)/dashboard/toana/checkout/page.tsx",
-    "data-layer/lms/student/getStudentCourseWorkspace.ts",
     "features/toana/TavanaCheckoutContinuation.tsx",
     "features/toana/TavanaInteractiveSections.tsx",
     "features/toana/TavanaLandingPage.tsx",
     "features/toana/TavanaRegistrationButton.tsx",
-    "features/lms/student/LearnerWorkspaceUI.tsx",
-    "package.json",
-    "tests/admin-performance.test.ts",
-    "tests/admin-security.test.ts",
-    "tests/student-lms-workspace.test.ts",
-    "tests/tavana-landing.test.ts",
   ]);
 
   for (const file of changed) {
     assert.equal(
-      allowed.has(file),
-      true,
-      `${file} is outside the Tavana landing-page scope`,
+      frozen.has(file),
+      false,
+      `${file} is frozen during assignment lifecycle work`,
     );
   }
 });

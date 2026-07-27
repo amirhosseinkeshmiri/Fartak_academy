@@ -1,5 +1,6 @@
 import { adminGetTaskById } from "@/data-layer/lms/tasks/adminLmsTasks";
 import { getSubmissionsForTask } from "@/data-layer/lms/tasks/getSubmissions";
+import { getSubmissionRevisions } from "@/data-layer/lms/tasks/getSubmissionRevisions";
 import { GradeSubmissionForm } from "@/features/lms/tasks/GradeSubmissionForm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -22,7 +23,13 @@ export default async function AdminTaskSubmissionsPage({
     task.course_id !== courseId
   ) notFound();
 
-  const submissions = await getSubmissionsForTask(taskId);
+  const submissionRows = await getSubmissionsForTask(taskId);
+  const submissions = await Promise.all(
+    submissionRows.map(async (submission) => ({
+      ...submission,
+      revisions: await getSubmissionRevisions(submission.id),
+    })),
+  );
 
   const graded   = submissions.filter((s) => s.status === "graded").length;
   const pending  = submissions.filter((s) => ["submitted", "reviewing"].includes(s.status)).length;
@@ -44,7 +51,12 @@ export default async function AdminTaskSubmissionsPage({
       ) : (
         <div className="flex flex-col gap-4">
           {submissions.map((sub) => (
-            <GradeSubmissionForm key={sub.id} submission={sub} maxScore={task.max_score} />
+            <GradeSubmissionForm
+              key={sub.id}
+              submission={sub}
+              maxScore={task.max_score}
+              revisions={sub.revisions}
+            />
           ))}
         </div>
       )}

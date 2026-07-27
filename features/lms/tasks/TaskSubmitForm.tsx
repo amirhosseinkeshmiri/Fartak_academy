@@ -4,11 +4,14 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Paperclip, X, Send, CheckCircle, RotateCcw } from "lucide-react";
 import type { LmsSubmission } from "@/data-layer/lms/tasks/getSubmissions";
+import type { LmsSubmissionRevision } from "@/data-layer/lms/tasks/getSubmissionRevisions";
+import { Download, History } from "lucide-react";
 
 type Props = {
   taskId: string;
   maxScore: number;
   existingSubmission: LmsSubmission | null;
+  initialRevisions?: LmsSubmissionRevision[];
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -25,7 +28,12 @@ const STATUS_COLORS: Record<string, string> = {
   returned:   "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
 };
 
-export function TaskSubmitForm({ taskId, maxScore, existingSubmission }: Props) {
+export function TaskSubmitForm({
+  taskId,
+  maxScore,
+  existingSubmission,
+  initialRevisions = [],
+}: Props) {
   const [sub, setSub] = useState<LmsSubmission | null>(existingSubmission);
   const [text, setText]       = useState(existingSubmission?.content ?? "");
   const [file, setFile]       = useState<File | null>(null);
@@ -33,6 +41,7 @@ export function TaskSubmitForm({ taskId, maxScore, existingSubmission }: Props) 
   const [error, setError]     = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [editing, setEditing] = useState(!existingSubmission);
+  const [revisions, setRevisions] = useState(initialRevisions);
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function handleSubmit() {
@@ -53,6 +62,7 @@ export function TaskSubmitForm({ taskId, maxScore, existingSubmission }: Props) 
       const sr = await fetch(`/api/lms/tasks/${taskId}/submissions`);
       const sj = await sr.json();
       setSub(sj.submission);
+      setRevisions(sj.revisions ?? []);
       setFile(null);
       setSuccess(true);
       setEditing(false);
@@ -70,12 +80,10 @@ export function TaskSubmitForm({ taskId, maxScore, existingSubmission }: Props) 
           <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${STATUS_COLORS[sub.status]}`}>
             {STATUS_LABELS[sub.status]}
           </span>
-          {(sub.status === "returned" || sub.status === "submitted") && (
-            <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
+          <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
               <RotateCcw className="w-3.5 h-3.5 me-1" />
-              ارسال مجدد
-            </Button>
-          )}
+              ارسال نسخه جدید
+          </Button>
         </div>
 
         {sub.content && (
@@ -109,8 +117,13 @@ export function TaskSubmitForm({ taskId, maxScore, existingSubmission }: Props) 
         )}
 
         <p className="text-xs text-muted-foreground">
-          ارسال: {new Date(sub.submitted_at).toLocaleDateString("fa-IR")}
+          آخرین ارسال: {new Date(sub.submitted_at).toLocaleString("fa-IR")}
+          {revisions[0] &&
+            ` — نسخه ${revisions[0].revision_number.toLocaleString("fa-IR")} — ${
+              revisions[0].is_late ? "با تأخیر" : "در مهلت"
+            }`}
         </p>
+        <SubmissionRevisionHistory revisions={revisions} />
       </div>
     );
   }
@@ -130,7 +143,7 @@ export function TaskSubmitForm({ taskId, maxScore, existingSubmission }: Props) 
         type="file"
         className="hidden"
         onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-        accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.jpg,.jpeg,.png"
+        accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.jpg,.jpeg,.png"
       />
 
       {file ? (
@@ -168,5 +181,57 @@ export function TaskSubmitForm({ taskId, maxScore, existingSubmission }: Props) 
         )}
       </div>
     </div>
+  );
+}
+
+export function SubmissionRevisionHistory({
+  revisions,
+}: {
+  revisions: LmsSubmissionRevision[];
+}) {
+  if (revisions.length === 0) return null;
+  return (
+    <details className="rounded-xl border">
+      <summary className="flex cursor-pointer list-none items-center gap-2 p-3 text-sm font-medium">
+        <History className="size-4" aria-hidden="true" />
+        تاریخچه نسخه‌ها ({revisions.length.toLocaleString("fa-IR")})
+      </summary>
+      <ol className="divide-y border-t">
+        {revisions.map((revision, index) => (
+          <li key={revision.id} className="space-y-2 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold">
+                نسخه {revision.revision_number.toLocaleString("fa-IR")}
+                {index === 0 && " — آخرین ارسال"}
+              </p>
+              <span
+                className={`text-xs ${
+                  revision.is_late ? "text-amber-700" : "text-emerald-700"
+                }`}
+              >
+                {revision.is_late ? "ارسال با تأخیر" : "ارسال در مهلت"}
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {new Date(revision.submitted_at).toLocaleString("fa-IR")}
+            </p>
+            {revision.content && (
+              <p className="whitespace-pre-wrap rounded-lg bg-muted/40 p-2 text-sm">
+                {revision.content}
+              </p>
+            )}
+            {revision.original_name && (
+              <a
+                href={`/api/lms/submission-revisions/${revision.id}/file`}
+                className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
+              >
+                <Download className="size-4" aria-hidden="true" />
+                {revision.original_name}
+              </a>
+            )}
+          </li>
+        ))}
+      </ol>
+    </details>
   );
 }

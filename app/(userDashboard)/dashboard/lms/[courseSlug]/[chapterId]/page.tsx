@@ -27,6 +27,8 @@ import {
   type LmsSubmission,
 } from "@/data-layer/lms/tasks/getSubmissions";
 import { getStudentCourseWorkspace } from "@/data-layer/lms/student/getStudentCourseWorkspace";
+import { getTaskFiles } from "@/data-layer/lms/tasks/getTaskFiles";
+import { getSubmissionRevisions } from "@/data-layer/lms/tasks/getSubmissionRevisions";
 import { LessonCompleteButton } from "@/features/lms/student/LessonCompleteButton";
 import { TaskSubmitForm } from "@/features/lms/tasks/TaskSubmitForm";
 import {
@@ -107,6 +109,22 @@ export default async function LmsChapterPage({
         ]),
       ),
     );
+  const taskFilesMap = Object.fromEntries(
+    await Promise.all(
+      tasks.map(async (task) => [task.id, await getTaskFiles(task.id)]),
+    ),
+  );
+  const revisionsMap = Object.fromEntries(
+    await Promise.all(
+      tasks.map(async (task) => {
+        const submission = submissionsMap[task.id];
+        return [
+          task.id,
+          submission ? await getSubmissionRevisions(submission.id) : [],
+        ];
+      }),
+    ),
+  );
 
   const returnedTask = tasks.find(
     (task) => submissionsMap[task.id]?.status === "returned",
@@ -360,6 +378,34 @@ export default async function LmsChapterPage({
                                   {task.description}
                                 </p>
                               )}
+                              {(taskFilesMap[task.id] ?? []).length > 0 && (
+                                <div className="mt-3">
+                                  <p className="mb-2 text-xs font-medium">
+                                    فایل‌های صورت تکلیف
+                                  </p>
+                                  <ul className="flex flex-wrap gap-2">
+                                    {taskFilesMap[task.id].map(
+                                      (taskFile: {
+                                        id: string;
+                                        original_name: string;
+                                      }) => (
+                                        <li key={taskFile.id}>
+                                          <a
+                                            href={`/api/lms/task-files/${taskFile.id}`}
+                                            className="inline-flex items-center gap-1 rounded-lg border bg-background px-2.5 py-1.5 text-xs text-primary hover:bg-muted"
+                                          >
+                                            <Download
+                                              className="size-3.5"
+                                              aria-hidden="true"
+                                            />
+                                            {taskFile.original_name}
+                                          </a>
+                                        </li>
+                                      ),
+                                    )}
+                                  </ul>
+                                </div>
+                              )}
                             </div>
                             <span
                               className={`w-fit shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
@@ -403,6 +449,7 @@ export default async function LmsChapterPage({
                             taskId={task.id}
                             maxScore={task.max_score}
                             existingSubmission={submission}
+                            initialRevisions={revisionsMap[task.id] ?? []}
                           />
                         </div>
                       </article>

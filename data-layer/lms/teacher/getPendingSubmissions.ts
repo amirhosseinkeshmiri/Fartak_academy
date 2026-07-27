@@ -18,6 +18,7 @@ export type PendingSubmissionRow = {
   file_name: string | null;
   status: "submitted" | "reviewing";
   submitted_at: string;
+  max_score: number;
 };
 
 export async function getPendingSubmissions(): Promise<PendingSubmissionRow[]> {
@@ -36,7 +37,7 @@ export async function getPendingSubmissions(): Promise<PendingSubmissionRow[]> {
        u.phone     AS student_phone,
        s.content, s.file_url, s.file_name,
        s.status::text AS status,
-       s.submitted_at::text
+       s.submitted_at::text, t.max_score
      FROM lms_task_submissions s
      JOIN lms_tasks    t  ON t.id  = s.task_id
      JOIN lms_chapters ch ON ch.id = t.chapter_id

@@ -4,11 +4,14 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CheckCircle, RotateCcw, Eye } from "lucide-react";
 import type { LmsSubmission } from "@/data-layer/lms/tasks/getSubmissions";
+import type { LmsSubmissionRevision } from "@/data-layer/lms/tasks/getSubmissionRevisions";
+import { SubmissionRevisionHistory } from "./TaskSubmitForm";
 
 type Props = {
   submission: LmsSubmission;
   maxScore: number;
   onUpdated?: (updated: LmsSubmission) => void;
+  revisions?: LmsSubmissionRevision[];
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -25,7 +28,12 @@ const STATUS_COLORS: Record<string, string> = {
   returned:   "bg-red-100 text-red-700",
 };
 
-export function GradeSubmissionForm({ submission: initialSub, maxScore, onUpdated }: Props) {
+export function GradeSubmissionForm({
+  submission: initialSub,
+  maxScore,
+  onUpdated,
+  revisions = [],
+}: Props) {
   const [sub, setSub]         = useState<LmsSubmission>(initialSub);
   const [open, setOpen]       = useState(false);
   const [status, setStatus]   = useState<"reviewing" | "graded" | "returned">("graded");
@@ -36,6 +44,7 @@ export function GradeSubmissionForm({ submission: initialSub, maxScore, onUpdate
 
   async function markReviewing() {
     setSaving(true);
+    setError(null);
     try {
       const r = await fetch(`/api/lms/submissions/${sub.id}`, {
         method: "PATCH",
@@ -46,6 +55,12 @@ export function GradeSubmissionForm({ submission: initialSub, maxScore, onUpdate
       const updated = { ...sub, status: "reviewing" as const };
       setSub(updated);
       onUpdated?.(updated);
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "ثبت وضعیت انجام نشد. لطفاً دوباره تلاش کنید.",
+      );
     } finally { setSaving(false); }
   }
 
@@ -108,6 +123,7 @@ export function GradeSubmissionForm({ submission: initialSub, maxScore, onUpdate
       <p className="text-xs text-muted-foreground">
         ارسال: {new Date(sub.submitted_at).toLocaleDateString("fa-IR")}
       </p>
+      <SubmissionRevisionHistory revisions={revisions} />
 
       {/* Action buttons */}
       {sub.status === "submitted" && !open && (

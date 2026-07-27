@@ -12,8 +12,8 @@ export type GradeInput = {
 export async function gradeSubmission(
   submissionId: string,
   input: GradeInput
-): Promise<void> {
-  await db.query(
+): Promise<boolean> {
+  const result = await db.query(
     `UPDATE lms_task_submissions
         SET status    = $2,
             score     = $3,
@@ -29,4 +29,5 @@ export async function gradeSubmission(
       input.gradedBy,
     ]
   );
+  return result.rowCount === 1;
 }
