@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { cartType } from "@/features/dashboard/cart/cartType";
 import { SendPayment } from "@/data-layer/payment/SendPayment";
 import { getUser } from "@/data-layer/user/getUser";
@@ -21,6 +22,7 @@ import { Button } from "@/components/ui/button";
 const PAGE_TITLE = "پنل کاربری | سبد خرید";
 
 export default function CartPage() {
+  const searchParams = useSearchParams();
   const [user, setUser] = useState<UserInfoPayload | null>(null);
   const [cart, setCart] = useState<cartType[]>([]);
   const [state, setState] = useState<
@@ -34,6 +36,22 @@ export default function CartPage() {
   useEffect(() => {
     document.title = PAGE_TITLE;
   }, []);
+
+  useEffect(() => {
+    const checkout = searchParams.get("checkout");
+    if (checkout === "toana-error") {
+      const message = sessionStorage.getItem("tavana-checkout-error");
+      sessionStorage.removeItem("tavana-checkout-error");
+      toast.error(
+        message ??
+          "شروع خودکار پرداخت انجام نشد. می‌توانید پرداخت را از همین صفحه ادامه دهید.",
+      );
+    } else if (checkout === "toana-enrollment-error") {
+      toast.error(
+        "خرید قبلی شما ثبت شده، اما دسترسی آموزشی آماده نیست. لطفاً با پشتیبانی تماس بگیرید.",
+      );
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     let active = true;

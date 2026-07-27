@@ -169,10 +169,10 @@ function formatPrice(price: string | number | null | undefined) {
 }
 
 function RegistrationButton({
-  commerceCourseId,
+  available,
   className,
 }: {
-  commerceCourseId: string | null;
+  available: boolean;
   className: string;
 }) {
   return (
@@ -184,7 +184,7 @@ function RegistrationButton({
       }
     >
       <TavanaRegistrationButton
-        commerceCourseId={commerceCourseId}
+        available={available}
         className={className}
       />
     </Suspense>
@@ -236,7 +236,7 @@ export default async function TavanaLandingPage() {
             </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
               <RegistrationButton
-                commerceCourseId={commerceCourseId}
+                available={Boolean(commerceCourseId)}
                 className="min-h-12 bg-[#FF9417] px-7 text-base font-bold text-white shadow-lg shadow-orange-950/15 hover:bg-[#e9840b]"
               />
               <Button
@@ -525,7 +525,7 @@ export default async function TavanaLandingPage() {
             </div>
             <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
               <RegistrationButton
-                commerceCourseId={commerceCourseId}
+                available={Boolean(commerceCourseId)}
                 className="min-h-12 bg-[#FF9417] px-7 font-bold text-white hover:bg-[#e9840b]"
               />
               <Button

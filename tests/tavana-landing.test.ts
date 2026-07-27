@@ -15,6 +15,18 @@ const registration = readFileSync(
   "features/toana/TavanaRegistrationButton.tsx",
   "utf8",
 );
+const checkoutContinuation = readFileSync(
+  "features/toana/TavanaCheckoutContinuation.tsx",
+  "utf8",
+);
+const checkoutPage = readFileSync(
+  "app/(userDashboard)/dashboard/toana/checkout/page.tsx",
+  "utf8",
+);
+const cartPage = readFileSync(
+  "app/(userDashboard)/dashboard/cart/page.tsx",
+  "utf8",
+);
 
 test("Tavana landing includes the approved headline and program facts", () => {
   for (const copy of [
@@ -104,9 +116,81 @@ test("Tavana anchors and public shell destinations remain stable", () => {
     assert.match(landing, new RegExp(`id="${id}"`));
   }
   assert.match(landing, /href="\/contact"/);
-  assert.match(registration, /fetch\("\/api\/cart"/);
-  assert.match(registration, /router\.push\("\/dashboard\/cart"\)/);
+  assert.match(
+    registration,
+    /\/dashboard\/toana\/checkout\?register=1&attempt=/,
+  );
   assert.match(registration, /ثبت‌نام دوره مقدماتی/);
+});
+
+test("Tavana checkout preserves authentication and profile continuation", () => {
+  assert.match(checkoutPage, /redirect\(`\/login\?url=\$\{encodeURIComponent\(continuationUrl\)\}`\)/);
+  assert.match(
+    checkoutPage,
+    /`\/dashboard\/profile\?course=\$\{encodeURIComponent\(continuationUrl\)\}`/,
+  );
+  assert.match(checkoutPage, /register !== "1"/);
+  assert.match(checkoutPage, /isCanonicalUuid\(attempt\)/);
+  assert.doesNotMatch(checkoutPage, /redirect\((?:register|attempt)\)/);
+});
+
+test("Tavana checkout validates enrollment and commerce linkage server-side", () => {
+  assert.match(checkoutPage, /getPublicToanaCourses\(\)/);
+  assert.match(checkoutPage, /course\?\.commerce_course_id/);
+  assert.match(checkoutPage, /FROM lms_enrollments enrollment/);
+  assert.match(checkoutPage, /FROM enrollments enrollment/);
+  assert.match(checkoutPage, /commerce\.is_listed = TRUE/);
+  assert.match(checkoutPage, /redirect\(`\/dashboard\/lms\/\$\{course\.slug\}`\)/);
+  assert.match(checkoutPage, /tavana_checkout_enrollment_inconsistency/);
+  assert.doesNotMatch(checkoutPage, /INSERT INTO (?:cart|enrollments|lms_enrollments)/);
+});
+
+test("Tavana checkout consumes one explicit attempt before existing APIs", () => {
+  assert.match(registration, /crypto\.randomUUID\(\)/);
+  assert.match(registration, /sessionStorage\.setItem\(`tavana-checkout-attempt:/);
+  assert.match(checkoutContinuation, /started\.current/);
+  assert.match(
+    checkoutContinuation,
+    /sessionStorage\.removeItem\(attemptKey\)[\s\S]+fetch\("\/api\/cart"/,
+  );
+  assert.match(checkoutContinuation, /getCart\(\)/);
+  assert.match(checkoutContinuation, /SendPayment\(tavanaCart\.uuid\)/);
+  assert.match(checkoutContinuation, /tavanaCart\.courses\.length !== 1/);
+  assert.doesNotMatch(checkoutContinuation, /price|redirectUrl|https?:\/\//);
+  assert.equal(cartPage.match(/SendPayment\(/g)?.length, 1);
+  assert.match(
+    cartPage,
+    /const handleCheckout = async[\s\S]+SendPayment\(cart\[0\]\.uuid, discountCode, withTax\)/,
+  );
+});
+
+test("Tavana payment failure safely returns to the ordinary cart", () => {
+  assert.match(
+    checkoutContinuation,
+    /window\.location\.replace\("\/dashboard\/cart\?checkout=toana-error"\)/,
+  );
+  assert.match(cartPage, /checkout === "toana-error"/);
+  assert.match(cartPage, /شروع خودکار پرداخت انجام نشد/);
+});
+
+test("Tavana continuation leaves frozen payment and receipt files unchanged", () => {
+  const changed = new Set(
+    execFileSync("git", ["diff", "--name-only", "HEAD"], {
+      encoding: "utf8",
+    })
+      .trim()
+      .split("\n")
+      .filter(Boolean),
+  );
+  for (const frozen of [
+    "app/api/payment/route.ts",
+    "app/api/receipt/route.ts",
+    "data-layer/payment/SendPayment.ts",
+    "lib/cartPricing.ts",
+    "lib/paymentReceipt.ts",
+  ]) {
+    assert.equal(changed.has(frozen), false, `${frozen} must remain unchanged`);
+  }
 });
 
 test("Tavana contact content is reused and no unsupported price is hardcoded", () => {
@@ -134,6 +218,9 @@ test("landing-page work does not touch frozen or administrator files", () => {
     .filter(Boolean);
   const allowed = new Set([
     "app/(main)/toana/page.tsx",
+    "app/(userDashboard)/dashboard/cart/page.tsx",
+    "app/(userDashboard)/dashboard/toana/checkout/page.tsx",
+    "features/toana/TavanaCheckoutContinuation.tsx",
     "features/toana/TavanaInteractiveSections.tsx",
     "features/toana/TavanaLandingPage.tsx",
     "features/toana/TavanaRegistrationButton.tsx",
