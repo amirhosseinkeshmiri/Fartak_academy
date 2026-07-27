@@ -1,14 +1,35 @@
 "use client";
 
-import { useState, type ComponentType, type SVGProps } from "react";
-import { ChevronDown, Plus } from "lucide-react";
+import { useState } from "react";
+import {
+  BarChart3,
+  BookOpenCheck,
+  BriefcaseBusiness,
+  ChevronDown,
+  FileCheck2,
+  Handshake,
+  Landmark,
+  Network,
+  Plus,
+  Scale,
+  Target,
+} from "lucide-react";
 
-type IconType = ComponentType<SVGProps<SVGSVGElement>>;
+export type TavanaLearningIcon =
+  | "briefcase"
+  | "file-check"
+  | "landmark"
+  | "book-check"
+  | "handshake"
+  | "target"
+  | "chart"
+  | "scale"
+  | "network";
 
 export type TavanaLearningItem = {
   title: string;
   description: string;
-  icon: IconType;
+  icon: TavanaLearningIcon;
 };
 
 export type TavanaFaqItem = {
@@ -23,6 +44,18 @@ type PublishedChapter = {
   lessonCount: number;
 };
 
+const learningIcons = {
+  briefcase: BriefcaseBusiness,
+  "file-check": FileCheck2,
+  landmark: Landmark,
+  "book-check": BookOpenCheck,
+  handshake: Handshake,
+  target: Target,
+  chart: BarChart3,
+  scale: Scale,
+  network: Network,
+} satisfies Record<TavanaLearningIcon, typeof BriefcaseBusiness>;
+
 export function TavanaSyllabus({
   items,
   publishedChapters,
@@ -35,7 +68,8 @@ export function TavanaSyllabus({
   return (
     <div className="mt-12">
       <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {items.map(({ title, description, icon: Icon }, index) => {
+        {items.map(({ title, description, icon }, index) => {
+          const Icon = learningIcons[icon];
           const isOpen = activeIndex === index;
           const panelId = `tavana-subject-${index}`;
           const buttonId = `tavana-subject-button-${index}`;

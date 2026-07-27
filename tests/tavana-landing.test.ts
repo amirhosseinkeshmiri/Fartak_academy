@@ -62,6 +62,35 @@ test("syllabus and FAQ work with pointer, tap, focus, and keyboard semantics", (
   assert.doesNotMatch(interactions, /<div[^>]+onClick=/);
 });
 
+test("server-to-client Tavana props contain icon identifiers, not components", () => {
+  const learningItemsSource = landing.slice(
+    landing.indexOf("const learningItems"),
+    landing.indexOf("const faqItems"),
+  );
+  for (const icon of [
+    "briefcase",
+    "file-check",
+    "landmark",
+    "book-check",
+    "handshake",
+    "target",
+    "chart",
+    "scale",
+    "network",
+  ]) {
+    assert.match(learningItemsSource, new RegExp(`icon: "${icon}"`));
+  }
+  assert.doesNotMatch(
+    learningItemsSource,
+    /icon:\s*(?:BriefcaseBusiness|FileCheck2|Building2|BookOpenCheck|Handshake|Target|BarChart3|Scale|Network),/,
+  );
+  assert.match(interactions, /const learningIcons =/);
+  assert.match(interactions, /const Icon = learningIcons\[icon\]/);
+  assert.match(landing, /id: String\(chapter\.id\)/);
+  assert.match(landing, /title: String\(chapter\.title\)/);
+  assert.match(landing, /lessonCount: Number\(chapter\.lesson_count\)/);
+});
+
 test("Tavana anchors and public shell destinations remain stable", () => {
   for (const id of [
     "intro",
@@ -111,6 +140,7 @@ test("landing-page work does not touch frozen or administrator files", () => {
     "package.json",
     "tests/admin-performance.test.ts",
     "tests/admin-security.test.ts",
+    "tests/tavana-landing.test.ts",
   ]);
 
   for (const file of changed) {

@@ -4,22 +4,16 @@ import { Suspense } from "react";
 import {
   ArrowLeft,
   Award,
-  BarChart3,
   BookOpenCheck,
-  BriefcaseBusiness,
-  Building2,
   CalendarDays,
   CheckCircle2,
   FileCheck2,
   GraduationCap,
-  Handshake,
   MapPin,
   MessageCircle,
   Network,
   Phone,
   Presentation,
-  Scale,
-  Target,
   UserRoundCheck,
   UsersRound,
 } from "lucide-react";
@@ -56,55 +50,55 @@ const learningItems: TavanaLearningItem[] = [
     title: "آشنایی با مدل‌های کسب‌وکار",
     description:
       "شناخت اجزای اصلی مدل کسب‌وکار و بررسی ارتباط میان ارزش پیشنهادی، مشتری، منابع و جریان درآمد.",
-    icon: BriefcaseBusiness,
+    icon: "briefcase",
   },
   {
     title: "تدوین طرح کسب‌وکار",
     description:
       "آشنایی با ساختار یک طرح کسب‌وکار منسجم و شیوه ارائه اطلاعات کلیدی برای تحلیل و تصمیم‌گیری.",
-    icon: FileCheck2,
+    icon: "file-check",
   },
   {
     title: "آشنایی با صندوق‌های پژوهش و فناوری",
     description:
       "مروری بر جایگاه صندوق‌ها در زیست‌بوم نوآوری و نقش آن‌ها در ارزیابی و پشتیبانی از کسب‌وکارهای فناورانه.",
-    icon: Building2,
+    icon: "landmark",
   },
   {
     title: "آشنایی با ارزیابی تسهیلات",
     description:
       "شناخت مؤلفه‌های اصلی بررسی درخواست تسهیلات و تحلیل منسجم اطلاعات متقاضی.",
-    icon: BookOpenCheck,
+    icon: "book-check",
   },
   {
     title: "روش‌های تأمین مالی",
     description:
       "آشنایی با گزینه‌های متداول تأمین مالی و تناسب هر روش با مرحله رشد و نیاز کسب‌وکار.",
-    icon: Handshake,
+    icon: "handshake",
   },
   {
     title: "مطالعات بازار",
     description:
       "بررسی اندازه و ساختار بازار، مشتریان، رقبا و شواهد موردنیاز برای ارزیابی فرصت کسب‌وکار.",
-    icon: Target,
+    icon: "target",
   },
   {
     title: "امکان‌سنجی مالی و اقتصادی با استفاده از Excel",
     description:
       "آشنایی کاربردی با سامان‌دهی داده‌ها و تحلیل مفروضات مالی و اقتصادی برای ارزیابی طرح‌ها.",
-    icon: BarChart3,
+    icon: "chart",
   },
   {
     title: "اصول حقوقی قراردادها و شرکت‌ها",
     description:
       "شناخت ملاحظات پایه حقوقی شرکت‌ها و قراردادها که در فرایند ارزیابی حرفه‌ای اهمیت دارند.",
-    icon: Scale,
+    icon: "scale",
   },
   {
     title: "تاب‌آوری کسب‌وکار در شرایط بحران",
     description:
       "بررسی عوامل اثرگذار بر پایداری کسب‌وکار و توان سازگاری آن در مواجهه با عدم‌قطعیت و بحران.",
-    icon: Network,
+    icon: "network",
   },
 ];
 
@@ -486,10 +480,13 @@ export default async function TavanaLandingPage() {
           <TavanaSyllabus
             items={learningItems}
             publishedChapters={syllabus.map((chapter) => ({
-              id: chapter.id,
-              title: chapter.title,
-              description: chapter.description,
-              lessonCount: chapter.lesson_count,
+              id: String(chapter.id),
+              title: String(chapter.title),
+              description:
+                typeof chapter.description === "string"
+                  ? chapter.description
+                  : null,
+              lessonCount: Number(chapter.lesson_count),
             }))}
           />
         </div>
