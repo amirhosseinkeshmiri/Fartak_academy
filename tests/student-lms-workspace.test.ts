@@ -23,7 +23,7 @@ const workspaceUi = readFileSync(
 test("student course and chapter workspaces preserve existing LMS authorization", () => {
   for (const source of [coursePage, chapterPage]) {
     assert.match(source, /getSession\(\)/);
-    assert.match(source, /assertLmsAccess\(course\.id\)/);
+    assert.match(source, /assertStudent(?:Course|Chapter)Access\(course\.id/);
     assert.match(source, /redirect\("\/dashboard\/lms"\)/);
   }
   assert.match(

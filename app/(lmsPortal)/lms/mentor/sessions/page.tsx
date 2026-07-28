@@ -51,7 +51,7 @@ export default async function MentorSessionsPage() {
                           {new Date(s.session_date).toLocaleDateString("fa-IR")}
                         </span>
                         <Link
-                          href={`/lms/mentor/students/${s.student_id}`}
+                          href={`/lms/mentor/students/${s.student_id}?courseId=${s.course_id}`}
                           className="text-xs text-primary hover:underline"
                         >
                           {s.student_name}

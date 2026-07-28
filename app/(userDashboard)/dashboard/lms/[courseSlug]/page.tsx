@@ -22,7 +22,7 @@ import {
   LearnerStat,
   ReturnedTaskNotice,
 } from "@/features/lms/student/LearnerWorkspaceUI";
-import { assertLmsAccess } from "@/utils/lmsRbac";
+import { assertStudentCourseAccess } from "@/utils/lmsRbac";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +51,7 @@ export default async function LmsCourseDetailPage({
   if (!course || error) notFound();
 
   try {
-    await assertLmsAccess(course.id);
+    await assertStudentCourseAccess(course.id);
   } catch {
     redirect("/dashboard/lms");
   }

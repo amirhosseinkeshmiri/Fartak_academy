@@ -83,6 +83,7 @@ LEFT JOIN lms_task_submissions sub
 export async function getMentorStudentProgress(
   mentorId: string,
   studentId: string,
+  courseId: string,
 ): Promise<StudentCourseProgress[]> {
   const result = await db.query<StudentCourseProgress>(
     `SELECT
@@ -116,9 +117,10 @@ export async function getMentorStudentProgress(
       AND submission.student_id = assignment.student_id
      WHERE assignment.mentor_id = $1
        AND assignment.student_id = $2
+       AND assignment.course_id = $3
      GROUP BY e.course_id, course.title, course.slug, e.enrolled_at
      ORDER BY e.enrolled_at DESC`,
-    [mentorId, studentId],
+    [mentorId, studentId, courseId],
   );
   return result.rows;
 }
@@ -126,6 +128,7 @@ export async function getMentorStudentProgress(
 export async function getMentorStudentTaskScores(
   mentorId: string,
   studentId: string,
+  courseId: string,
 ): Promise<StudentTaskScore[]> {
   const result = await db.query<StudentTaskScore>(
     `SELECT
@@ -153,8 +156,9 @@ export async function getMentorStudentTaskScores(
       AND submission.student_id = assignment.student_id
      WHERE assignment.mentor_id = $1
        AND assignment.student_id = $2
+       AND assignment.course_id = $3
      ORDER BY course.title, chapter.title, task.created_at`,
-    [mentorId, studentId],
+    [mentorId, studentId, courseId],
   );
   return result.rows;
 }

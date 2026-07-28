@@ -1,4 +1,4 @@
-import { assertMentorForStudent } from "@/utils/lmsRbac";
+import { assertMentorForStudentCourse } from "@/utils/lmsRbac";
 import {
   getMentorStudentProgress,
   getMentorStudentTaskScores,
@@ -33,14 +33,20 @@ const STATUS_COLORS: Record<string, string> = {
 
 export default async function MentorStudentDetailPage({
   params,
-}: { params: Promise<{ studentId: string }> }) {
+  searchParams,
+}: {
+  params: Promise<{ studentId: string }>;
+  searchParams: Promise<{ courseId?: string }>;
+}) {
   const { studentId } = await params;
+  const { courseId } = await searchParams;
+  if (!courseId) notFound();
 
   const authSession = await getSession();
   if (!authSession) redirect("/login");
 
   try {
-    await assertMentorForStudent(studentId);
+    await assertMentorForStudentCourse(studentId, courseId);
   } catch {
     notFound();
   }
@@ -60,11 +66,11 @@ export default async function MentorStudentDetailPage({
     : student.phone;
 
   const [progress, taskScoreRows, note, sessions, allStudents] = await Promise.all([
-    getMentorStudentProgress(authSession.user_id, studentId),
-    getMentorStudentTaskScores(authSession.user_id, studentId),
+    getMentorStudentProgress(authSession.user_id, studentId, courseId),
+    getMentorStudentTaskScores(authSession.user_id, studentId, courseId),
     getMentorNote(authSession.user_id, studentId),
-    getMentorSessions(authSession.user_id, studentId),
-    getMentorStudents(),
+    getMentorSessions(authSession.user_id, studentId, courseId),
+    getMentorStudents(courseId),
   ]);
   const taskScores = await Promise.all(
     taskScoreRows.map(async (task) => ({
@@ -206,6 +212,7 @@ export default async function MentorStudentDetailPage({
       <section>
         <MentorNoteEditor
           studentId={studentId}
+          courseId={courseId}
           initialContent={note?.content ?? ""}
           initialUpdatedAt={note?.updated_at ?? null}
         />

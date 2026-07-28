@@ -1,9 +1,9 @@
 import { Button } from "@/components/ui/button";
-import { BookOpen, DoorOpen, GraduationCap, LayoutGrid, MessageCircle, Newspaper, User } from "lucide-react";
+import { BookOpen, ClipboardList, DoorOpen, GraduationCap, LayoutGrid, MessageCircle, Newspaper, User } from "lucide-react";
 import Link from "next/link";
 import React from "react";
 
-type iconKey = "layout-grid" | "book-open" | "newspaper" | "user" | "door-open" | "graduation-cap" | "message-circle";
+type iconKey = "layout-grid" | "book-open" | "newspaper" | "user" | "door-open" | "graduation-cap" | "message-circle" | "clipboard-list";
 
 type ItemType = {
   name: string;
@@ -19,6 +19,7 @@ const iconsMap = {
   "door-open":      DoorOpen,
   "graduation-cap": GraduationCap,
   "message-circle": MessageCircle,
+  "clipboard-list": ClipboardList,
 };
 
 function SidebarItem({ item }: { item: ItemType }) {

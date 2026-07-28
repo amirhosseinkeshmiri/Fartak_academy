@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { db } from "@/utils/db";
-import { assertLmsAccess } from "@/utils/lmsRbac";
+import { assertStudentChapterAccess } from "@/utils/lmsRbac";
 import { getSession } from "@/data-layer/user/getSession";
 import { getLmsCourse } from "@/data-layer/lms/courses/getLmsCourse";
 import { getLessons } from "@/data-layer/lms/lessons/getLessons";
@@ -66,7 +66,7 @@ export default async function LmsChapterPage({
   if (!course) notFound();
 
   try {
-    await assertLmsAccess(course.id);
+    await assertStudentChapterAccess(course.id, chapterId);
   } catch {
     redirect("/dashboard/lms");
   }

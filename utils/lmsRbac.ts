@@ -132,6 +132,44 @@ export async function assertLmsAccess(courseId: string): Promise<SessionPayload>
   return session;
 }
 
+export async function assertStudentCourseAccess(
+  courseId: string,
+): Promise<{ session: SessionPayload; courseId: string }> {
+  const session = await requireAuth();
+  if (session.role !== "user") throw new Error("Forbidden");
+  const enrolled = await isLmsEnrolled(session.user_id, courseId);
+  if (!enrolled) throw new Error("Forbidden");
+  return { session, courseId };
+}
+
+export async function assertStudentChapterAccess(
+  courseId: string,
+  chapterId: string,
+): Promise<{ session: SessionPayload; courseId: string; chapterId: string }> {
+  const access = await assertStudentCourseAccess(courseId);
+  const result = await db.query(
+    `SELECT 1 FROM lms_chapters
+      WHERE id = $1 AND course_id = $2 LIMIT 1`,
+    [chapterId, courseId],
+  );
+  if (!result.rowCount) throw new Error("Forbidden");
+  return { ...access, chapterId };
+}
+
+export async function assertCourseChapterAccess(
+  courseId: string,
+  chapterId: string,
+): Promise<{ session: SessionPayload; courseId: string; chapterId: string }> {
+  const session = await assertLmsAccess(courseId);
+  const result = await db.query(
+    `SELECT 1 FROM lms_chapters
+      WHERE id = $1 AND course_id = $2 LIMIT 1`,
+    [chapterId, courseId],
+  );
+  if (!result.rowCount) throw new Error("Forbidden");
+  return { session, courseId, chapterId };
+}
+
 /**
  * Asserts the caller is a teacher assigned to `chapterId` (or admin).
  * Use this before any teacher-specific action on a chapter.
@@ -170,6 +208,13 @@ export async function assertMentorForStudent(
   const ok = await isMentorAssignedToStudent(session.user_id, studentId, courseId);
   if (!ok) throw new Error("Forbidden: not assigned to this student");
   return session;
+}
+
+export async function assertMentorForStudentCourse(
+  studentId: string,
+  courseId: string,
+): Promise<SessionPayload> {
+  return assertMentorForStudent(studentId, courseId);
 }
 
 /**

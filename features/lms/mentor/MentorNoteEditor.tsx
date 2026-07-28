@@ -6,11 +6,12 @@ import { Save, CheckCircle } from "lucide-react";
 
 type Props = {
   studentId: string;
+  courseId: string;
   initialContent: string;
   initialUpdatedAt: string | null;
 };
 
-export function MentorNoteEditor({ studentId, initialContent, initialUpdatedAt }: Props) {
+export function MentorNoteEditor({ studentId, courseId, initialContent, initialUpdatedAt }: Props) {
   const [content, setContent]   = useState(initialContent);
   const [saved, setSaved]       = useState(false);
   const [saving, setSaving]     = useState(false);
@@ -26,7 +27,7 @@ export function MentorNoteEditor({ studentId, initialContent, initialUpdatedAt }
       const r = await fetch("/api/lms/mentor/notes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ studentId, content: text }),
+        body: JSON.stringify({ studentId, courseId, content: text }),
       });
       if (!r.ok) throw new Error((await r.json()).error);
       setSaved(true);
@@ -37,7 +38,7 @@ export function MentorNoteEditor({ studentId, initialContent, initialUpdatedAt }
     } finally {
       setSaving(false);
     }
-  }, [studentId]);
+  }, [studentId, courseId]);
 
   // Auto-save 2s after last keystroke
   function handleChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
