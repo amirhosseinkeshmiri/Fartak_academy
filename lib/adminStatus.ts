@@ -13,6 +13,8 @@ export type AdminStatusPresentation = {
 
 const ADMIN_STATUS_PRESENTATIONS: Record<string, AdminStatusPresentation> = {
   draft: { label: "پیش‌نویس", tone: "warning" },
+  scheduled: { label: "برنامه‌ریزی‌شده", tone: "info" },
+  rescheduled: { label: "زمان تغییر کرده", tone: "warning" },
   published: { label: "منتشرشده", tone: "success" },
   archived: { label: "بایگانی‌شده", tone: "neutral" },
   active: { label: "فعال", tone: "success" },

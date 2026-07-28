@@ -2,6 +2,7 @@ export const COURSE_WORKSPACE_SECTIONS = [
   { key: "overview", label: "نمای کلی", segment: "" },
   { key: "sales", label: "صفحه و فروش", segment: "sales" },
   { key: "content", label: "محتوای آموزشی", segment: "content" },
+  { key: "schedule", label: "برنامه برگزاری", segment: "schedule" },
   { key: "students", label: "دانشجویان", segment: "students" },
   { key: "team", label: "تیم آموزشی", segment: "team" },
   { key: "assignments", label: "تکالیف و ارزیابی", segment: "assignments" },
@@ -23,7 +24,10 @@ export function isCourseWorkspaceSectionActive(
   segment: string,
 ): boolean {
   const href = courseWorkspaceHref(commerceCourseId, segment);
-  if (segment === "sales" && pathname === `${courseWorkspaceHref(commerceCourseId)}/edit`) {
+  if (
+    segment === "sales" &&
+    pathname === `${courseWorkspaceHref(commerceCourseId)}/edit`
+  ) {
     return true;
   }
   return pathname === href;

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import {
   BookOpen,
+  CalendarClock,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
@@ -22,7 +23,10 @@ import {
   LearnerStat,
   ReturnedTaskNotice,
 } from "@/features/lms/student/LearnerWorkspaceUI";
-import { assertStudentCourseAccess } from "@/utils/lmsRbac";
+import {
+  assertStudentCourseAccess,
+  StudentCourseAccessError,
+} from "@/utils/lmsRbac";
 
 export const dynamic = "force-dynamic";
 
@@ -47,13 +51,21 @@ export default async function LmsCourseDetailPage({
   const session = await getSession();
   if (!session) redirect("/login");
 
-  const { course, error } = await getLmsCourse(courseSlug);
-  if (!course || error) notFound();
+  const courseResult = await getLmsCourse(courseSlug);
+  if (courseResult.status >= 500) {
+    throw new Error("LMS_COURSE_LOAD_FAILED");
+  }
+  const { course } = courseResult;
+  if (!course) notFound();
 
   try {
     await assertStudentCourseAccess(course.id);
-  } catch {
-    redirect("/dashboard/lms");
+  } catch (error) {
+    if (error instanceof StudentCourseAccessError) {
+      if (error.code === "UNAUTHENTICATED") redirect("/login");
+      redirect("/dashboard/lms?access=denied");
+    }
+    throw error;
   }
 
   const workspace = await getStudentCourseWorkspace(
@@ -76,19 +88,46 @@ export default async function LmsCourseDetailPage({
     (total, chapter) => total + chapter.submitted_task_count,
     0,
   );
+  const returnedTasks = workspace.chapters.reduce(
+    (total, chapter) => total + chapter.returned_task_count,
+    0,
+  );
+  const remainingTasks =
+    Math.max(totalTasks - submittedTasks, 0) + returnedTasks;
 
-  const nextChapter =
-    workspace.chapters.find((chapter) => chapter.returned_task_count > 0) ??
-    workspace.chapters.find(
-      (chapter) =>
-        chapter.completed_lesson_count < chapter.lesson_count ||
-        chapter.submitted_task_count < chapter.task_count,
-    ) ??
-    workspace.chapters[0];
   const courseComplete =
-    totalLessons > 0 &&
-    completedLessons === totalLessons &&
-    submittedTasks === totalTasks;
+    totalLessons > 0 && completedLessons === totalLessons;
+  const learningStatus = courseComplete
+    ? "تکمیل‌شده"
+    : completedLessons === 0 && submittedTasks === 0
+      ? "شروع نشده"
+      : "در حال یادگیری";
+  const returnedChapter = workspace.chapters.find(
+    (chapter) => chapter.returned_task_count > 0,
+  );
+  const unsubmittedChapter = workspace.chapters.find(
+    (chapter) => chapter.submitted_task_count < chapter.task_count,
+  );
+  const incompleteChapter = workspace.chapters.find(
+    (chapter) => chapter.completed_lesson_count < chapter.lesson_count,
+  );
+  const nextChapter =
+    returnedChapter ??
+    unsubmittedChapter ??
+    incompleteChapter ??
+    workspace.chapters[0];
+  const nextActionLabel = returnedChapter
+    ? "اصلاح تکلیف"
+    : unsubmittedChapter
+      ? "ارسال تکلیف"
+      : incompleteChapter
+        ? "ادامه یادگیری"
+        : "مرور دوره";
+  const nextActionHref = nextChapter
+    ? `/dashboard/lms/${courseSlug}/${nextChapter.id}${
+        returnedChapter || unsubmittedChapter ? "#tasks" : ""
+      }`
+    : null;
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-10">
@@ -115,6 +154,9 @@ export default async function LmsCourseDetailPage({
                 {course.description}
               </p>
             )}
+            <p className="mt-4 inline-flex rounded-full bg-white/15 px-3 py-1 text-sm font-semibold">
+              وضعیت یادگیری: {learningStatus}
+            </p>
             <div className="mt-5 max-w-xl rounded-2xl bg-white/10 p-4 backdrop-blur-sm">
               <div className="mb-2 flex items-center justify-between text-sm">
                 <span>پیشرفت کل دوره</span>
@@ -130,21 +172,21 @@ export default async function LmsCourseDetailPage({
             </div>
           </div>
 
-          {nextChapter && (
+          {nextChapter && nextActionHref && (
             <div className="rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-sm">
               <p className="flex items-center gap-2 text-xs text-blue-100">
                 <Sparkles className="size-4" aria-hidden="true" />
-                {courseComplete ? "مرور مسیر آموزشی" : "گام بعدی پیشنهادی"}
+                {nextActionLabel === "مرور دوره"
+                  ? "مرور مسیر آموزشی"
+                  : "گام بعدی پیشنهادی"}
               </p>
               <p className="mt-2 font-semibold">{nextChapter.title}</p>
               <Button
                 asChild
                 className="mt-4 w-full bg-white text-blue-800 hover:bg-blue-50"
               >
-                <Link
-                  href={`/dashboard/lms/${courseSlug}/${nextChapter.id}`}
-                >
-                  {courseComplete ? "مرور فصل" : "ادامه یادگیری"}
+                <Link href={nextActionHref}>
+                  {nextActionLabel}
                   <ChevronLeft aria-hidden="true" />
                 </Link>
               </Button>
@@ -164,14 +206,25 @@ export default async function LmsCourseDetailPage({
           value={`${completedLessons.toLocaleString("fa-IR")} / ${totalLessons.toLocaleString("fa-IR")}`}
         />
         <LearnerStat
-          label="تکالیف ارسال‌شده"
-          value={`${submittedTasks.toLocaleString("fa-IR")} / ${totalTasks.toLocaleString("fa-IR")}`}
+          label="تکالیف باقی‌مانده"
+          value={remainingTasks.toLocaleString("fa-IR")}
+          helper={`${submittedTasks.toLocaleString("fa-IR")} از ${totalTasks.toLocaleString("fa-IR")} تکلیف ارسال شده`}
         />
         <LearnerStat
           label="منتور دوره"
           value={workspace.mentor?.mentor_name ?? "تعیین نشده"}
         />
       </div>
+
+      <LearnerPanel
+        title="برنامه برگزاری"
+        description="زمان جلسات دوره پس از اعلام برنامه در همین بخش نمایش داده می‌شود."
+        icon={CalendarClock}
+      >
+        <p className="rounded-xl bg-muted/50 p-4 text-sm leading-7 text-muted-foreground">
+          برنامه برگزاری این دوره هنوز اعلام نشده است.
+        </p>
+      </LearnerPanel>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
         <LearnerPanel

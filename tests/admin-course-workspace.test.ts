@@ -43,6 +43,7 @@ test("workspace section routes are stable and active by direct URL", () => {
       "نمای کلی",
       "صفحه و فروش",
       "محتوای آموزشی",
+      "برنامه برگزاری",
       "دانشجویان",
       "تیم آموزشی",
       "تکالیف و ارزیابی",

@@ -7,6 +7,15 @@ const coursePage = readFileSync(
   "app/(userDashboard)/dashboard/lms/[courseSlug]/page.tsx",
   "utf8",
 );
+const courseListPage = readFileSync(
+  "app/(userDashboard)/dashboard/lms/page.tsx",
+  "utf8",
+);
+const courseErrorBoundary = readFileSync(
+  "app/(userDashboard)/dashboard/lms/[courseSlug]/error.tsx",
+  "utf8",
+);
+const lmsRbac = readFileSync("utils/lmsRbac.ts", "utf8");
 const chapterPage = readFileSync(
   "app/(userDashboard)/dashboard/lms/[courseSlug]/[chapterId]/page.tsx",
   "utf8",
@@ -24,13 +33,80 @@ test("student course and chapter workspaces preserve existing LMS authorization"
   for (const source of [coursePage, chapterPage]) {
     assert.match(source, /getSession\(\)/);
     assert.match(source, /assertStudent(?:Course|Chapter)Access\(course\.id/);
-    assert.match(source, /redirect\("\/dashboard\/lms"\)/);
   }
+  assert.match(coursePage, /redirect\("\/dashboard\/lms\?access=denied"\)/);
+  assert.match(chapterPage, /redirect\("\/dashboard\/lms"\)/);
   assert.match(
     chapterPage,
     /workspace\.chapters\.findIndex\([\s\S]+item\.id === chapterId/,
   );
   assert.doesNotMatch(workspaceLoader, /requireAdmin|requireTeacher|requireMentor/);
+});
+
+test("student course access distinguishes expected denial from infrastructure failure", () => {
+  for (const code of [
+    "UNAUTHENTICATED",
+    "WRONG_ROLE",
+    "NO_LMS_ENROLLMENT",
+  ]) {
+    assert.match(lmsRbac, new RegExp(`"${code}"`));
+  }
+  assert.match(lmsRbac, /throw new StudentCourseAccessError\("NO_LMS_ENROLLMENT"\)/);
+  assert.match(coursePage, /error instanceof StudentCourseAccessError/);
+  assert.match(coursePage, /if \(error\.code === "UNAUTHENTICATED"\) redirect\("\/login"\)/);
+  assert.match(coursePage, /throw error/);
+  assert.doesNotMatch(
+    coursePage,
+    /catch\s*\{\s*redirect\("\/dashboard\/lms"\)/,
+  );
+  assert.match(coursePage, /courseResult\.status >= 500[\s\S]+throw new Error/);
+});
+
+test("course list shows safe denial feedback and a native full-card course link", () => {
+  assert.match(courseListPage, /access === "denied"/);
+  assert.match(courseListPage, /دسترسی آموزشی شما به این دوره فعال نیست/);
+  assert.match(
+    courseListPage,
+    /href=\{`\/dashboard\/lms\/\$\{c\.slug\}`\}/,
+  );
+  for (const cta of ["شروع دوره", "ادامه دوره", "مشاهده دوره"]) {
+    assert.match(courseListPage, new RegExp(cta));
+  }
+  assert.doesNotMatch(courseListPage, /onClick=/);
+  assert.doesNotMatch(
+    courseListPage,
+    /<Link[\s\S]*href=\{`\/dashboard\/lms\/\$\{c\.slug\}`\}[\s\S]*<Button/,
+  );
+  assert.match(courseListPage, /lms_course_route_unavailable/);
+  assert.match(courseListPage, /invalid_slug/);
+});
+
+test("course workspace derives learning state and exposes no fabricated schedule", () => {
+  for (const state of ["شروع نشده", "در حال یادگیری", "تکمیل‌شده"]) {
+    assert.match(coursePage, new RegExp(state));
+  }
+  for (const action of [
+    "اصلاح تکلیف",
+    "ارسال تکلیف",
+    "ادامه یادگیری",
+    "مرور دوره",
+  ]) {
+    assert.match(coursePage, new RegExp(action));
+  }
+  assert.match(coursePage, /title="برنامه برگزاری"/);
+  assert.match(
+    coursePage,
+    /برنامه برگزاری این دوره هنوز اعلام نشده است/,
+  );
+  assert.doesNotMatch(coursePage, /starts_at|ends_at|meeting_url|next_session/);
+});
+
+test("course workspace has a narrow safe retry boundary", () => {
+  assert.match(courseErrorBoundary, /"use client"/);
+  assert.match(courseErrorBoundary, /reset/);
+  assert.match(courseErrorBoundary, /تلاش مجدد/);
+  assert.match(courseErrorBoundary, /href="\/dashboard\/lms"/);
+  assert.doesNotMatch(courseErrorBoundary, /error\.message|error\.stack/);
 });
 
 test("workspace summary scopes progress, tasks, teachers, and mentors", () => {
@@ -53,7 +129,7 @@ test("course workspace presents progress, ordered chapters, team, and next actio
     "گام بعدی پیشنهادی",
     "مسیر فصل‌ها",
     "درس‌های تکمیل‌شده",
-    "تکالیف ارسال‌شده",
+    "تکالیف باقی‌مانده",
     "مدرس فصل",
     "منتور دوره",
     "گفت‌وگو با منتور",

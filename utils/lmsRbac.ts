@@ -1,6 +1,9 @@
 import { db } from "@/utils/db";
 import { requireAuth } from "@/utils/authGuard";
-import { SessionPayload } from "@/data-layer/user/getSession";
+import {
+  getSession,
+  type SessionPayload,
+} from "@/data-layer/user/getSession";
 import {
   canAccessLmsChat,
   canSendLmsChatMessage,
@@ -102,6 +105,19 @@ async function isMentorAssignedToCourse(
 
 // ── Public RBAC assertions ────────────────────────────────────────────────────
 
+export type StudentCourseAccessDenialCode =
+  | "UNAUTHENTICATED"
+  | "WRONG_ROLE"
+  | "NO_LMS_ENROLLMENT";
+
+export class StudentCourseAccessError extends Error {
+  readonly name = "StudentCourseAccessError";
+
+  constructor(public readonly code: StudentCourseAccessDenialCode) {
+    super(code);
+  }
+}
+
 /**
  * Asserts that the caller may view chapters/lessons for `courseId`.
  * - Admin: always allowed.
@@ -135,10 +151,17 @@ export async function assertLmsAccess(courseId: string): Promise<SessionPayload>
 export async function assertStudentCourseAccess(
   courseId: string,
 ): Promise<{ session: SessionPayload; courseId: string }> {
-  const session = await requireAuth();
-  if (session.role !== "user") throw new Error("Forbidden");
+  const session = await getSession();
+  if (!session) {
+    throw new StudentCourseAccessError("UNAUTHENTICATED");
+  }
+  if (session.role !== "user") {
+    throw new StudentCourseAccessError("WRONG_ROLE");
+  }
   const enrolled = await isLmsEnrolled(session.user_id, courseId);
-  if (!enrolled) throw new Error("Forbidden");
+  if (!enrolled) {
+    throw new StudentCourseAccessError("NO_LMS_ENROLLMENT");
+  }
   return { session, courseId };
 }
 

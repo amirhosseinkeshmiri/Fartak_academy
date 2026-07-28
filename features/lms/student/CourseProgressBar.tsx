@@ -10,6 +10,11 @@ export function CourseProgressBar({ completed, total }: Props) {
       </div>
       <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
         <div
+          role="progressbar"
+          aria-label="پیشرفت دوره"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={pct}
           className="h-full bg-primary rounded-full transition-all duration-300"
           style={{ width: `${pct}%` }}
         />
