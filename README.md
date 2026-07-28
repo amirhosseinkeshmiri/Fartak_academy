@@ -56,6 +56,10 @@ The complete template is in [`.env.example`](.env.example).
 
 - `DATABASE_URL`, `JWT_SECRET`, and `SEP_TERMINAL_ID` are treated as required by
   the current environment validation.
+- `APP_ORIGIN` is the server-only canonical public origin used by administrator
+  mutation checks behind a reverse proxy. Set it to the exact public HTTPS
+  origin without a path; when absent, validated `X-Forwarded-Host` and
+  `X-Forwarded-Proto` headers are used before the direct request host.
 - `MELIPAYAMAK_OTP_TOKEN` is required for sending login OTP messages.
 - `SEP_CALLBACK_URL` is server-only runtime configuration used when payment
   initialization requests a SEP token. Production must set it to

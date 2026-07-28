@@ -5,6 +5,7 @@ import { TaskFileManager } from "@/features/lms/tasks/TaskFileManager";
 import { getTaskFiles } from "@/data-layer/lms/tasks/getTaskFiles";
 import { redirect, notFound } from "next/navigation";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = { title: "فرتاک ادمین | ویرایش تکلیف" };
 
@@ -22,6 +23,14 @@ export default async function AdminEditTaskPage({
     task.course_id !== courseId
   ) notFound();
   const taskFiles = await getTaskFiles(taskId);
+  const serializableTaskFiles = taskFiles.map((file) => ({
+    id: file.id,
+    task_id: file.task_id,
+    original_name: file.original_name,
+    mime_type: file.mime_type,
+    size_bytes: file.size_bytes,
+    created_at: file.created_at,
+  }));
 
   async function updateTask(fd: FormData) {
     "use server";
@@ -85,10 +94,14 @@ export default async function AdminEditTaskPage({
         </div>
         <div className="flex gap-2 pt-2">
           <Button type="submit">ذخیره تغییرات</Button>
-          <Button type="button" variant="outline" onClick={() => history.back()}>انصراف</Button>
+          <Button asChild type="button" variant="outline">
+            <Link href={`/admin/lms/courses/${courseId}/chapters/${chapterId}/tasks`}>
+              انصراف
+            </Link>
+          </Button>
         </div>
       </form>
-      <TaskFileManager taskId={taskId} initialFiles={taskFiles} />
+      <TaskFileManager taskId={taskId} initialFiles={serializableTaskFiles} />
     </div>
   );
 }

@@ -59,9 +59,20 @@ export default async function TeacherChapterPage({
 
   const lessons = lessonsResult.lessons;
   const files   = filesResult.rows;
+  const serializableTaskFiles = taskFiles.map((file) => ({
+    id: file.id,
+    task_id: file.task_id,
+    original_name: file.original_name,
+    mime_type: file.mime_type,
+    size_bytes: file.size_bytes,
+    created_at: file.created_at,
+  }));
 
   const subsMap = Object.groupBy(submissions, (submission) => submission.task_id);
-  const taskFilesMap = Object.groupBy(taskFiles, (file) => file.task_id);
+  const taskFilesMap = Object.groupBy(
+    serializableTaskFiles,
+    (file) => file.task_id,
+  );
 
   const pendingCount = tasks.reduce(
     (n, t) => n + (subsMap[t.id] ?? []).filter((s) => ["submitted", "reviewing"].includes(s.status)).length,

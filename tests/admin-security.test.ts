@@ -5,6 +5,7 @@ import test from "node:test";
 import {
   hasOnlyObjectKeys,
   isTrustedSameOriginMutation,
+  resolveTrustedRequestOrigin,
 } from "../lib/adminRequestSecurity.ts";
 import { neutralizeSpreadsheetCell } from "../lib/spreadsheetSecurity.ts";
 
@@ -18,6 +19,7 @@ test("administrator mutation origin checks reject cross-site browser requests", 
           "sec-fetch-site": "cross-site",
         },
       }),
+      "",
     ),
     false,
   );
@@ -27,6 +29,7 @@ test("administrator mutation origin checks reject cross-site browser requests", 
         method: "POST",
         headers: { origin: "https://academy.example" },
       }),
+      "",
     ),
     true,
   );
@@ -36,6 +39,80 @@ test("administrator mutation origin checks reject cross-site browser requests", 
         method: "POST",
         headers: { origin: "not a URL" },
       }),
+      "",
+    ),
+    false,
+  );
+});
+
+test("administrator origins resolve through validated reverse-proxy headers", () => {
+  const request = new Request("http://internal-container:3000/api/lms/admin/example", {
+    method: "POST",
+    headers: {
+      origin: "https://academy.example",
+      "x-forwarded-host": "Academy.Example, internal-container:3000",
+      "x-forwarded-proto": "https, http",
+    },
+  });
+  assert.equal(resolveTrustedRequestOrigin(request, ""), "https://academy.example");
+  assert.equal(isTrustedSameOriginMutation(request, ""), true);
+});
+
+test("configured origin has priority and malicious proxy values fail closed", () => {
+  const configured = new Request("http://internal:3000/api", {
+    method: "POST",
+    headers: {
+      origin: "https://academy.example",
+      "x-forwarded-host": "attacker.example",
+      "x-forwarded-proto": "https",
+    },
+  });
+  assert.equal(
+    isTrustedSameOriginMutation(configured, "https://academy.example"),
+    true,
+  );
+  for (const headers of [
+    {
+      origin: "https://academy.example",
+      "x-forwarded-host": "academy.example/path",
+      "x-forwarded-proto": "https",
+    },
+    {
+      origin: "https://academy.example",
+      "x-forwarded-host": "academy.example@attacker.example",
+      "x-forwarded-proto": "https",
+    },
+    {
+      origin: "not a URL",
+      "x-forwarded-host": "academy.example",
+      "x-forwarded-proto": "https",
+    },
+  ]) {
+    assert.equal(
+      isTrustedSameOriginMutation(
+        new Request("http://internal:3000/api", { method: "POST", headers }),
+        "",
+      ),
+      false,
+    );
+  }
+});
+
+test("missing Origin preserves the existing non-browser policy", () => {
+  assert.equal(
+    isTrustedSameOriginMutation(
+      new Request("https://academy.example/api", { method: "POST" }),
+      "",
+    ),
+    true,
+  );
+  assert.equal(
+    isTrustedSameOriginMutation(
+      new Request("https://academy.example/api", {
+        method: "POST",
+        headers: { "sec-fetch-site": "cross-site" },
+      }),
+      "",
     ),
     false,
   );

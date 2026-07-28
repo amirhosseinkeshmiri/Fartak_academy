@@ -3,6 +3,7 @@ import { db } from "@/utils/db";
 import { Button } from "@/components/ui/button";
 import { redirect, notFound } from "next/navigation";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = { title: "فرتاک ادمین | تکلیف جدید" };
 
@@ -85,12 +86,10 @@ export default async function AdminNewTaskPage({
         </div>
         <div className="flex gap-2 pt-2">
           <Button type="submit">ایجاد تکلیف</Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => history.back()}
-          >
-            انصراف
+          <Button asChild type="button" variant="outline">
+            <Link href={`/admin/lms/courses/${courseId}/chapters/${chapterId}/tasks`}>
+              انصراف
+            </Link>
           </Button>
         </div>
       </form>
