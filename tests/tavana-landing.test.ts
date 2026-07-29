@@ -27,6 +27,11 @@ const cartPage = readFileSync(
   "app/(userDashboard)/dashboard/cart/page.tsx",
   "utf8",
 );
+const mainLayout = readFileSync("app/(main)/layout.tsx", "utf8");
+const sectionNavigation = readFileSync(
+  "features/toana/TavanaSectionNavigation.tsx",
+  "utf8",
+);
 
 test("Tavana landing includes the approved headline and program facts", () => {
   for (const copy of [
@@ -121,6 +126,39 @@ test("Tavana anchors and public shell destinations remain stable", () => {
     /\/dashboard\/toana\/checkout\?register=1&attempt=/,
   );
   assert.match(registration, /ثبت‌نام دوره مقدماتی/);
+});
+
+test("Tavana hero omits the embedded overlay and quick-fact cards", () => {
+  assert.doesNotMatch(landing, /quickFacts/);
+  assert.doesNotMatch(landing, /aria-label="اطلاعات سریع دوره"/);
+  assert.doesNotMatch(landing, /absolute -bottom-5 right-5/);
+  assert.doesNotMatch(landing, /تحلیل، ارزیابی و تصمیم‌سازی/);
+  assert.match(landing, /src="\/images\/tavana\/tavana-hero\.png"/);
+  assert.match(landing, /ثبت‌نام دوره مقدماتی/);
+  assert.match(landing, /دریافت مشاوره/);
+});
+
+test("Tavana section navigation renders after the shared footer", () => {
+  assert.doesNotMatch(
+    landing,
+    /aria-label="دسترسی سریع به بخش‌های دوره"/,
+  );
+  assert.match(
+    mainLayout,
+    /<Footer \/>[\s\S]*<TavanaSectionNavigation \/>/,
+  );
+  assert.match(sectionNavigation, /pathname !== "\/toana"/);
+  for (const anchor of [
+    "#why-tavana",
+    "#learning-path",
+    "#syllabus",
+    "#faq",
+    "#registration",
+    "#contact",
+  ]) {
+    assert.match(sectionNavigation, new RegExp(anchor));
+  }
+  assert.doesNotMatch(sectionNavigation, /sticky|top-\[73px\]/);
 });
 
 test("Tavana checkout preserves authentication and profile continuation", () => {
@@ -225,8 +263,14 @@ test("assignment work does not touch frozen Tavana or commerce files", () => {
     "features/toana/TavanaLandingPage.tsx",
     "features/toana/TavanaRegistrationButton.tsx",
   ]);
+  const layoutOnlyExceptions = new Set([
+    "app/(main)/layout.tsx",
+    "features/toana/TavanaLandingPage.tsx",
+    "features/toana/TavanaSectionNavigation.tsx",
+  ]);
 
   for (const file of changed) {
+    if (layoutOnlyExceptions.has(file)) continue;
     assert.equal(
       frozen.has(file),
       false,

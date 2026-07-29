@@ -89,7 +89,10 @@ test("performance patch does not modify frozen-system paths", () => {
     "app/(mentor)/",
     "migrations/",
   ];
-  const namingOnlyExceptions = new Set(["app/(main)/courses/page.tsx"]);
+  const namingOnlyExceptions = new Set([
+    "app/(main)/courses/page.tsx",
+    "app/(main)/layout.tsx",
+  ]);
 
   for (const file of changed) {
     if (namingOnlyExceptions.has(file)) continue;

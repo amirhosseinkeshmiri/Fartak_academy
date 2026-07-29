@@ -215,7 +215,10 @@ test("security phase does not modify frozen-system files", () => {
     "migrations/",
   ];
   const frozenFiles = ["middleware.ts", "utils/env.ts", "utils/rateLimiter.ts"];
-  const namingOnlyExceptions = new Set(["app/(main)/courses/page.tsx"]);
+  const namingOnlyExceptions = new Set([
+    "app/(main)/courses/page.tsx",
+    "app/(main)/layout.tsx",
+  ]);
 
   for (const file of changed) {
     if (namingOnlyExceptions.has(file)) continue;

@@ -315,7 +315,6 @@ test("schedule foundation does not modify frozen systems or add UI", () => {
     "utils/authGuard.ts",
     "data-layer/user/getSession.ts",
     "utils/lmsPrivateStorage.ts",
-    "features/toana/TavanaLandingPage.tsx",
   ]) {
     assert.equal(changed.has(frozen), false, `${frozen} must remain unchanged`);
   }

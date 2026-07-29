@@ -3,17 +3,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 import {
   ArrowLeft,
-  Award,
   BookOpenCheck,
-  CalendarDays,
   CheckCircle2,
-  FileCheck2,
   GraduationCap,
   MapPin,
   MessageCircle,
   Network,
   Phone,
-  Presentation,
   UserRoundCheck,
   UsersRound,
 } from "lucide-react";
@@ -26,24 +22,6 @@ import {
   type TavanaFaqItem,
   type TavanaLearningItem,
 } from "./TavanaInteractiveSections";
-
-const quickFacts = [
-  {
-    label: "دستاورد دوره",
-    value: "گواهی پایان دوره",
-    icon: Award,
-  },
-  {
-    label: "نوع برگزاری",
-    value: "آنلاین و آفلاین",
-    icon: Presentation,
-  },
-  {
-    label: "طول دوره",
-    value: "۸ هفته",
-    icon: CalendarDays,
-  },
-] as const;
 
 const learningItems: TavanaLearningItem[] = [
   {
@@ -272,67 +250,9 @@ export default async function TavanaLandingPage() {
                 className="object-cover"
               />
             </div>
-            <div className="absolute -bottom-5 right-5 flex items-center gap-3 rounded-2xl border border-white/30 bg-white px-4 py-3 text-slate-900 shadow-xl sm:right-8">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#017FF0]/10 text-[#017FF0]">
-                <FileCheck2 aria-hidden="true" className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-xs text-slate-500">مسیر حرفه‌ای</p>
-                <p className="text-sm font-bold">تحلیل، ارزیابی و تصمیم‌سازی</p>
-              </div>
-            </div>
           </div>
         </div>
       </section>
-
-      <section
-        aria-label="اطلاعات سریع دوره"
-        className="relative z-10 -mt-1 border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 lg:-mt-12 lg:bg-transparent lg:dark:bg-transparent"
-      >
-        <div className="container mx-auto grid gap-3 px-5 py-6 sm:grid-cols-3 sm:px-8 lg:px-12 lg:py-0">
-          {quickFacts.map(({ label, value, icon: Icon }) => (
-            <article
-              key={label}
-              className="flex min-h-28 items-center gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
-            >
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#017FF0]/10 text-[#017FF0]">
-                <Icon aria-hidden="true" className="h-6 w-6" />
-              </div>
-              <div>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {label}
-                </p>
-                <p className="mt-1 font-bold">{value}</p>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <nav
-        aria-label="دسترسی سریع به بخش‌های دوره"
-        className="sticky top-[73px] z-20 hidden border-b border-slate-200 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95 lg:block"
-      >
-        <ul className="container mx-auto flex items-center justify-center gap-8 px-12 py-4 text-sm font-semibold">
-          {[
-            ["معرفی دوره", "#why-tavana"],
-            ["مسیر آموزشی", "#learning-path"],
-            ["سرفصل‌ها", "#syllabus"],
-            ["سؤالات متداول", "#faq"],
-            ["ثبت‌نام", "#registration"],
-            ["ارتباط با ما", "#contact"],
-          ].map(([label, href]) => (
-            <li key={href}>
-              <Link
-                href={href}
-                className="rounded-md text-slate-600 transition-colors hover:text-[#017FF0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#017FF0] focus-visible:ring-offset-4 dark:text-slate-300"
-              >
-                {label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
 
       <section
         id="learning-path"
