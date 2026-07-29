@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ExternalLink, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,10 @@ import {
 } from "@/lib/lmsScheduleDisplay";
 import { isSafeLmsMeetingUrl } from "@/lib/lmsScheduleMeetingUrl";
 import { getAdminStatusPresentation } from "@/lib/adminStatus";
+import {
+  mutationMessage,
+  safelyParseMutationResponse,
+} from "@/lib/clientMutation";
 
 type ChapterOption = {
   id: string;
@@ -79,7 +83,7 @@ export function ScheduleManager({
   chapters: ChapterOption[];
 }) {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const [pending, setPending] = useState(false);
   const [editing, setEditing] = useState<
     AdminLmsScheduleItem | "create" | null
   >(null);
@@ -157,19 +161,17 @@ export function ScheduleManager({
       headers: body ? { "Content-Type": "application/json" } : undefined,
       body: body ? JSON.stringify(body) : undefined,
     });
-    const payload = await response.json().catch(() => ({}));
+    const payload = await safelyParseMutationResponse(response);
     return { response, payload };
   }
 
   function finish(response: Response, payload: Record<string, unknown>) {
     setResult({
       tone: response.ok ? "success" : "error",
-      message:
-        typeof payload.message === "string"
-          ? payload.message
-          : response.ok
-            ? "تغییرات ثبت شد."
-            : "ثبت تغییرات انجام نشد.",
+      message: mutationMessage(
+        payload,
+        response.ok ? "تغییرات ثبت شد." : "ثبت تغییرات انجام نشد.",
+      ),
       fieldErrors:
         payload.fieldErrors && typeof payload.fieldErrors === "object"
           ? (payload.fieldErrors as Record<string, string[]>)
@@ -182,21 +184,42 @@ export function ScheduleManager({
     }
   }
 
+  async function runMutation(
+    operation: () => Promise<{
+      response: Response;
+      payload: Record<string, unknown>;
+    }>,
+  ) {
+    if (pending) return;
+    setPending(true);
+    setResult(null);
+    try {
+      const { response, payload } = await operation();
+      finish(response, payload);
+    } catch {
+      setResult({
+        tone: "error",
+        message: "ارتباط با سرور برقرار نشد. دوباره تلاش کنید.",
+      });
+    } finally {
+      setPending(false);
+    }
+  }
+
   function submitForm(event: React.FormEvent) {
     event.preventDefault();
-    if (!editing) return;
-    startTransition(async () => {
+    if (!editing || pending) return;
+    void runMutation(async () => {
       const target = editing === "create" ? base : `${base}/${editing.id}`;
       const body =
         editing === "create"
           ? { input: form }
           : { action: "update", input: form };
-      const { response, payload } = await jsonMutation(
+      return jsonMutation(
         target,
         editing === "create" ? "POST" : "PATCH",
         body,
       );
-      finish(response, payload);
     });
   }
 
@@ -210,41 +233,37 @@ export function ScheduleManager({
         : action === "complete"
           ? "این جلسه به‌عنوان برگزارشده ثبت شود؟"
           : "این پیش‌نویس برای همیشه حذف شود؟";
-    if (!window.confirm(confirmation)) return;
-    startTransition(async () => {
-      const { response, payload } = await jsonMutation(
+    if (pending || !window.confirm(confirmation)) return;
+    void runMutation(() =>
+      jsonMutation(
         `${base}/${item.id}`,
         action === "delete" ? "DELETE" : "PATCH",
         action === "delete" ? undefined : { action },
-      );
-      finish(response, payload);
-    });
+      ),
+    );
   }
 
   function submitReschedule(event: React.FormEvent) {
     event.preventDefault();
-    if (!rescheduling) return;
-    startTransition(async () => {
-      const { response, payload } = await jsonMutation(
-        `${base}/${rescheduling.id}`,
-        "PATCH",
-        { action: "reschedule", ...rescheduleTimes },
-      );
-      finish(response, payload);
-    });
+    if (!rescheduling || pending) return;
+    void runMutation(() =>
+      jsonMutation(`${base}/${rescheduling.id}`, "PATCH", {
+        action: "reschedule",
+        ...rescheduleTimes,
+      }),
+    );
   }
 
   function move(index: number, direction: -1 | 1) {
     const target = index + direction;
-    if (target < 0 || target >= initialItems.length) return;
+    if (pending || target < 0 || target >= initialItems.length) return;
     const ids = initialItems.map((item) => item.id);
     [ids[index], ids[target]] = [ids[target], ids[index]];
-    startTransition(async () => {
-      const { response, payload } = await jsonMutation(base, "PATCH", {
+    void runMutation(() =>
+      jsonMutation(base, "PATCH", {
         orderedIds: ids,
-      });
-      finish(response, payload);
-    });
+      }),
+    );
   }
 
   return (

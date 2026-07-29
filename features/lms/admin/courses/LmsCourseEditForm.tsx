@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { LmsCourse } from "@/features/lms/courses/types/lmsCourse";
 import { LmsCourseImage } from "@/components/LmsCourseImage";
@@ -32,7 +32,8 @@ export function LmsCourseEditForm({ course, updateAction }: Props) {
   const [imageUrl, setImageUrl] = useState(course.image ?? "");
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
-  const [isPending, startTransition] = useTransition();
+  const [isPending, setIsPending] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -48,18 +49,32 @@ export function LmsCourseEditForm({ course, updateAction }: Props) {
     fd.append("courseHref", course.slug);
     if (imageUrl) fd.append("oldPath", imageUrl);
 
-    const res = await fetch("/api/upload", { method: "POST", body: fd });
-    const json = await res.json();
-    if (!res.ok) setUploadError(json.error ?? "خطا در آپلود تصویر");
-    else setImageUrl(json.url);
-    setUploading(false);
+    try {
+      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error();
+      setImageUrl(json.url);
+    } catch {
+      setUploadError("خطا در آپلود تصویر");
+    } finally {
+      setUploading(false);
+    }
   }
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (isPending) return;
     const fd = new FormData(e.currentTarget);
     fd.set("image", imageUrl);
-    startTransition(() => updateAction(fd));
+    setIsPending(true);
+    setSaveError("");
+    try {
+      await updateAction(fd);
+    } catch {
+      setSaveError("ذخیره تغییرات انجام نشد. دوباره تلاش کنید.");
+    } finally {
+      setIsPending(false);
+    }
   }
 
   return (
@@ -156,6 +171,11 @@ export function LmsCourseEditForm({ course, updateAction }: Props) {
           </select>
         </div>
 
+        {saveError && (
+          <p role="alert" className="text-sm text-destructive">
+            {saveError}
+          </p>
+        )}
         <div className="flex gap-3 mt-2">
           <Button type="submit" disabled={isPending || uploading}>
             {isPending ? "در حال ذخیره..." : "ذخیره تغییرات"}

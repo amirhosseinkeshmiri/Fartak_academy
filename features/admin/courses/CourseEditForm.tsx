@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { AdminCourse, courseType } from "@/features/courses/types/course";
 import { CourseImage } from "@/components/CourseImage";
@@ -9,13 +9,28 @@ import Image from "next/image";
 import Link from "next/link";
 
 const TEXT_FIELDS = [
-  { name: "title",    label: "عنوان دوره (فارسی)",   type: "text",   required: true },
-  { name: "title_en", label: "عنوان دوره (انگلیسی)", type: "text",   required: true },
-  { name: "teacher",  label: "نام مدرس",              type: "text",   required: true },
-  { name: "href",     label: "آدرس صفحه",              type: "text",   required: true },
-  { name: "price",    label: "قیمت (تومان)",           type: "number", required: true },
-  { name: "duration", label: "مدت زمان (ساعت)",        type: "number", required: true },
-  { name: "spot_license", label: "شناسه دوره اسپات پلیر (Course ID)", type: "text", required: false },
+  { name: "title", label: "عنوان دوره (فارسی)", type: "text", required: true },
+  {
+    name: "title_en",
+    label: "عنوان دوره (انگلیسی)",
+    type: "text",
+    required: true,
+  },
+  { name: "teacher", label: "نام مدرس", type: "text", required: true },
+  { name: "href", label: "آدرس صفحه", type: "text", required: true },
+  { name: "price", label: "قیمت (تومان)", type: "number", required: true },
+  {
+    name: "duration",
+    label: "مدت زمان (ساعت)",
+    type: "number",
+    required: true,
+  },
+  {
+    name: "spot_license",
+    label: "شناسه دوره اسپات پلیر (Course ID)",
+    type: "text",
+    required: false,
+  },
 ] as const;
 
 type Props = {
@@ -30,7 +45,8 @@ export function CourseEditForm({ course, updateAction }: Props) {
   const [uploadingSign, setUploadingSign] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const [signError, setSignError] = useState("");
-  const [isPending, startTransition] = useTransition();
+  const [isPending, setIsPending] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const signInputRef = useRef<HTMLInputElement>(null);
 
@@ -46,15 +62,16 @@ export function CourseEditForm({ course, updateAction }: Props) {
     fd.append("courseHref", course.href);
     if (imageUrl) fd.append("oldPath", imageUrl);
 
-    const res = await fetch("/api/upload", { method: "POST", body: fd });
-    const json = await res.json();
-
-    if (!res.ok) {
-      setUploadError(json.error ?? "خطا در آپلود تصویر");
-    } else {
+    try {
+      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error();
       setImageUrl(json.url);
+    } catch {
+      setUploadError("خطا در آپلود تصویر");
+    } finally {
+      setUploading(false);
     }
-    setUploading(false);
   }
 
   async function handleSignChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -71,30 +88,43 @@ export function CourseEditForm({ course, updateAction }: Props) {
     // oldPath only if the current value is a full URL path (uploaded previously).
     if (signUrl.startsWith("/")) fd.append("oldPath", signUrl);
 
-    const res = await fetch("/api/upload", { method: "POST", body: fd });
-    const json = await res.json();
-
-    if (!res.ok) {
-      setSignError(json.error ?? "خطا در آپلود امضا");
-    } else {
+    try {
+      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error();
       setSignUrl(json.url);
+    } catch {
+      setSignError("خطا در آپلود امضا");
+    } finally {
+      setUploadingSign(false);
     }
-    setUploadingSign(false);
   }
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (isPending) return;
     const fd = new FormData(e.currentTarget);
     fd.set("image", imageUrl);
     fd.set("sign_href", signUrl);
-    startTransition(() => updateAction(fd));
+    setIsPending(true);
+    setSaveError("");
+    try {
+      await updateAction(fd);
+    } catch {
+      setSaveError("ذخیره تغییرات انجام نشد. دوباره تلاش کنید.");
+    } finally {
+      setIsPending(false);
+    }
   }
 
   return (
     <div className="flex flex-col gap-6 max-w-2xl">
       <h1 className="text-2xl font-bold">ویرایش دوره</h1>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4 border rounded-xl p-6">
+      <form
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-4 border rounded-xl p-6"
+      >
         {TEXT_FIELDS.map((f) => (
           <div key={f.name} className="flex flex-col gap-1">
             <label className="text-sm font-medium">{f.label}</label>
@@ -102,7 +132,9 @@ export function CourseEditForm({ course, updateAction }: Props) {
               name={f.name}
               type={f.type}
               required={f.required}
-              defaultValue={course[f.name as keyof courseType] as string | number}
+              defaultValue={
+                course[f.name as keyof courseType] as string | number
+              }
               className="border rounded-lg px-3 py-2 bg-background text-sm"
             />
           </div>
@@ -192,9 +224,7 @@ export function CourseEditForm({ course, updateAction }: Props) {
             onChange={handleFileChange}
           />
 
-          {uploadError && (
-            <p className="text-xs text-red-500">{uploadError}</p>
-          )}
+          {uploadError && <p className="text-xs text-red-500">{uploadError}</p>}
         </div>
 
         {/* امضای مدرس */}
@@ -244,9 +274,7 @@ export function CourseEditForm({ course, updateAction }: Props) {
             onChange={handleSignChange}
           />
 
-          {signError && (
-            <p className="text-xs text-red-500">{signError}</p>
-          )}
+          {signError && <p className="text-xs text-red-500">{signError}</p>}
         </div>
 
         {/* توضیحات */}
@@ -274,12 +302,19 @@ export function CourseEditForm({ course, updateAction }: Props) {
           </select>
         </div>
 
+        {saveError && (
+          <p role="alert" className="text-sm text-destructive">
+            {saveError}
+          </p>
+        )}
         <div className="flex gap-3 mt-2">
           <Button type="submit" disabled={isPending || uploading}>
             {isPending ? "در حال ذخیره..." : "ذخیره تغییرات"}
           </Button>
           <Link href="/admin/courses">
-            <Button type="button" variant="outline">انصراف</Button>
+            <Button type="button" variant="outline">
+              انصراف
+            </Button>
           </Link>
         </div>
       </form>

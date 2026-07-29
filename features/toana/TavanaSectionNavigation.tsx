@@ -1,16 +1,7 @@
-"use client";
-
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import {
-  isTavanaSectionNavigationPath,
-  tavanaSectionLinks,
-} from "./tavanaSectionNavigationModel";
+import { tavanaSectionLinks } from "./tavanaSectionNavigationModel";
 
 export function TavanaSectionNavigation() {
-  const pathname = usePathname();
-  if (!isTavanaSectionNavigationPath(pathname)) return null;
-
   return (
     <nav
       aria-label="دسترسی سریع به بخش‌های دوره"

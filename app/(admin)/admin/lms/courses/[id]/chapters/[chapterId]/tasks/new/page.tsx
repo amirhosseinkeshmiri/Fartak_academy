@@ -1,6 +1,7 @@
 import { adminCreateTask } from "@/data-layer/lms/tasks/adminLmsTasks";
 import { db } from "@/utils/db";
 import { Button } from "@/components/ui/button";
+import { AdminSubmitButton } from "@/features/admin/ui/AdminSubmitButton";
 import { redirect, notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -18,19 +19,25 @@ export default async function AdminNewTaskPage({
     `SELECT ch.title, lc.title AS course_title
        FROM lms_chapters ch JOIN lms_courses lc ON lc.id = ch.course_id
       WHERE ch.id = $1 AND ch.course_id = $2`,
-    [chapterId, courseId]
+    [chapterId, courseId],
   );
   if (!chapterRow.rows[0]) notFound();
   const chapter = chapterRow.rows[0];
 
   async function createTask(fd: FormData) {
     "use server";
-    const title       = (fd.get("title") as string)?.trim();
+    const title = (fd.get("title") as string)?.trim();
     const description = (fd.get("description") as string)?.trim() || null;
-    const dueDate     = (fd.get("due_date") as string) || null;
-    const maxScore    = parseInt(fd.get("max_score") as string) || 100;
+    const dueDate = (fd.get("due_date") as string) || null;
+    const maxScore = parseInt(fd.get("max_score") as string) || 100;
     if (!title) return;
-    const result = await adminCreateTask({ chapterId, title, description, dueDate, maxScore });
+    const result = await adminCreateTask({
+      chapterId,
+      title,
+      description,
+      dueDate,
+      maxScore,
+    });
     if (!result.success) throw new Error(result.message);
     redirect(`/admin/lms/courses/${courseId}/chapters/${chapterId}/tasks`);
   }
@@ -85,9 +92,13 @@ export default async function AdminNewTaskPage({
           </div>
         </div>
         <div className="flex gap-2 pt-2">
-          <Button type="submit">ایجاد تکلیف</Button>
+          <AdminSubmitButton pendingLabel="در حال ذخیره...">
+            ایجاد تکلیف
+          </AdminSubmitButton>
           <Button asChild type="button" variant="outline">
-            <Link href={`/admin/lms/courses/${courseId}/chapters/${chapterId}/tasks`}>
+            <Link
+              href={`/admin/lms/courses/${courseId}/chapters/${chapterId}/tasks`}
+            >
               انصراف
             </Link>
           </Button>

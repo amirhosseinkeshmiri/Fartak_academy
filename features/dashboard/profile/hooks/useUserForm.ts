@@ -18,16 +18,19 @@ export function useUserForm(refresh: () => void) {
       setUser(res);
       if (res) {
         form.reset({
-          first_name:      res.first_name      ?? "",
-          last_name:       res.last_name       ?? "",
-          first_name_en:   res.first_name_en   ?? "",
-          last_name_en:    res.last_name_en    ?? "",
-          age:             res.age             ?? undefined,
-          national_code:   res.national_code   ? Number(res.national_code) : undefined,
-          company_name:    res.company_name    ?? "",
+          first_name: res.first_name ?? "",
+          last_name: res.last_name ?? "",
+          first_name_en: res.first_name_en ?? "",
+          last_name_en: res.last_name_en ?? "",
+          age: res.age ?? undefined,
+          national_code: res.national_code
+            ? Number(res.national_code)
+            : undefined,
+          company_name: res.company_name ?? "",
           company_name_en: res.company_name_en ?? "",
-          signup_model:    (res.signup_model   as UserInfoForm["signup_model"]) ?? undefined,
-          gender:          (res.gender         as UserInfoForm["gender"])       ?? undefined,
+          signup_model:
+            (res.signup_model as UserInfoForm["signup_model"]) ?? undefined,
+          gender: (res.gender as UserInfoForm["gender"]) ?? undefined,
         });
       }
     }
@@ -39,7 +42,7 @@ export function useUserForm(refresh: () => void) {
   });
 
   const onSubmit = async (values: UserInfoForm) => {
-    if (!user) return;
+    if (!user || loading) return;
 
     const payload = {
       ...values,
@@ -47,10 +50,15 @@ export function useUserForm(refresh: () => void) {
     };
 
     setLoading(true);
-    await addUser(payload);
-    setLoading(false);
-    toast.success("اطلاعات ثبت شد. هم اکنون میتوانید خرید کنید");
-    refresh();
+    try {
+      await addUser(payload);
+      toast.success("اطلاعات ثبت شد. هم اکنون میتوانید خرید کنید");
+      refresh();
+    } catch {
+      toast.error("ذخیره اطلاعات انجام نشد. دوباره تلاش کنید.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return {

@@ -1,9 +1,13 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import type { ChapterTeacherCandidate } from "@/data-layer/lms/assignments/chapterTeacherOwnership";
+import {
+  mutationMessage,
+  safelyParseMutationResponse,
+} from "@/lib/clientMutation";
 
 type Props = {
   commerceCourseId: string;
@@ -24,7 +28,7 @@ export function ChapterTeacherAssign({
   );
   const [selected, setSelected] = useState(currentTeacher?.id ?? "");
   const [loading, setLoading] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const [isPending, setIsPending] = useState(false);
   const [result, setResult] = useState<{
     tone: "success" | "error";
     message: string;
@@ -65,10 +69,11 @@ export function ChapterTeacherAssign({
     };
   }, [query, currentTeacher]);
 
-  function assign() {
-    if (!selected) return;
-    startTransition(async () => {
-      setResult(null);
+  async function assign() {
+    if (!selected || isPending) return;
+    setIsPending(true);
+    setResult(null);
+    try {
       const response = await fetch("/api/lms/admin/assignments/teacher", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -79,45 +84,66 @@ export function ChapterTeacherAssign({
           teacherId: selected,
         }),
       });
-      const body = await response.json();
+      const body = await safelyParseMutationResponse(response);
       setResult({
         tone: response.ok ? "success" : "error",
-        message:
-          body.message ??
-          (response.ok
-            ? "مدرس فصل ثبت شد."
-            : "ثبت مدرس فصل انجام نشد."),
+        message: mutationMessage(
+          body,
+          response.ok ? "مدرس فصل ثبت شد." : "ثبت مدرس فصل انجام نشد.",
+        ),
       });
       if (response.ok) router.refresh();
-    });
+    } catch {
+      setResult({
+        tone: "error",
+        message: "ارتباط با سرور برقرار نشد. دوباره تلاش کنید.",
+      });
+    } finally {
+      setIsPending(false);
+    }
   }
 
-  function remove() {
-    if (!currentTeacher || !confirm("تخصیص مدرس از این فصل حذف شود؟")) return;
-    startTransition(async () => {
-      setResult(null);
+  async function remove() {
+    if (
+      !currentTeacher ||
+      isPending ||
+      !confirm("تخصیص مدرس از این فصل حذف شود؟")
+    )
+      return;
+    setIsPending(true);
+    setResult(null);
+    try {
       const params = new URLSearchParams({ commerceCourseId, lmsCourseId });
       const response = await fetch(
         `/api/lms/admin/assignments/teacher/${chapterId}?${params}`,
         { method: "DELETE" },
       );
-      const body = await response.json();
+      const body = await safelyParseMutationResponse(response);
       setResult({
         tone: response.ok ? "success" : "error",
-        message:
-          body.message ??
-          (response.ok
-            ? "مدرس فصل حذف شد."
-            : "حذف مدرس فصل انجام نشد."),
+        message: mutationMessage(
+          body,
+          response.ok ? "مدرس فصل حذف شد." : "حذف مدرس فصل انجام نشد.",
+        ),
       });
       if (response.ok) setSelected("");
       if (response.ok) router.refresh();
-    });
+    } catch {
+      setResult({
+        tone: "error",
+        message: "ارتباط با سرور برقرار نشد. دوباره تلاش کنید.",
+      });
+    } finally {
+      setIsPending(false);
+    }
   }
 
   return (
     <div className="space-y-2">
-      <label className="block text-xs font-medium" htmlFor={`teacher-search-${chapterId}`}>
+      <label
+        className="block text-xs font-medium"
+        htmlFor={`teacher-search-${chapterId}`}
+      >
         جست‌وجوی مدرس
       </label>
       <input
@@ -157,7 +183,11 @@ export function ChapterTeacherAssign({
           onClick={assign}
           disabled={!selected || isPending}
         >
-          {isPending ? "در حال ثبت..." : currentTeacher ? "تغییر مدرس" : "تعیین مدرس"}
+          {isPending
+            ? "در حال ثبت..."
+            : currentTeacher
+              ? "تغییر مدرس"
+              : "تعیین مدرس"}
         </Button>
         {currentTeacher && (
           <Button

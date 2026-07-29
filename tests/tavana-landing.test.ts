@@ -2,15 +2,9 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import {
-  isTavanaSectionNavigationPath,
-  tavanaSectionLinks,
-} from "../features/toana/tavanaSectionNavigationModel.ts";
+import { tavanaSectionLinks } from "../features/toana/tavanaSectionNavigationModel.ts";
 
-const landing = readFileSync(
-  "features/toana/TavanaLandingPage.tsx",
-  "utf8",
-);
+const landing = readFileSync("features/toana/TavanaLandingPage.tsx", "utf8");
 const interactions = readFileSync(
   "features/toana/TavanaInteractiveSections.tsx",
   "utf8",
@@ -40,7 +34,7 @@ const sectionNavigation = readFileSync(
 test("Tavana landing includes the approved headline and program facts", () => {
   for (const copy of [
     "صندوق نوآوری و شکوفایی برگزار می‌نماید",
-    "دوره <span className=\"text-[#FF9B28]\">توانا</span>",
+    'دوره <span className="text-[#FF9B28]">توانا</span>',
     "توانمندسازی کارشناسان ارزیاب صندوق‌های پژوهش و فناوری کشور",
     "گواهی پایان دوره",
     "آنلاین و آفلاین",
@@ -52,25 +46,18 @@ test("Tavana landing includes the approved headline and program facts", () => {
     "۹۳ ساعت",
     "با بهره‌مندی از یارانه آموزشی صندوق نوآوری و شکوفایی",
   ]) {
-    assert.match(landing, new RegExp(copy.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+    assert.match(
+      landing,
+      new RegExp(copy.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+    );
   }
   assert.match(landing, /در مجموع ۹۳ ساعت آموزش را تشکیل می‌دهند/);
   assert.doesNotMatch(landing, /تخفیف صندوق|حمایت مالی صندوق|تضمینی|صددرصد/);
 });
 
-test("Tavana learning section contains all nine approved subjects", () => {
-  const subjects = [
-    "آشنایی با مدل‌های کسب‌وکار",
-    "تدوین طرح کسب‌وکار",
-    "آشنایی با صندوق‌های پژوهش و فناوری",
-    "آشنایی با ارزیابی تسهیلات",
-    "روش‌های تأمین مالی",
-    "مطالعات بازار",
-    "امکان‌سنجی مالی و اقتصادی با استفاده از Excel",
-    "اصول حقوقی قراردادها و شرکت‌ها",
-    "تاب‌آوری کسب‌وکار در شرایط بحران",
-  ];
-  for (const subject of subjects) assert.match(landing, new RegExp(subject));
+test("Tavana no longer declares public syllabus cards", () => {
+  assert.doesNotMatch(landing, /const learningItems/);
+  assert.doesNotMatch(landing, /<TavanaSyllabus/);
 });
 
 test("syllabus and FAQ work with pointer, tap, focus, and keyboard semantics", () => {
@@ -84,33 +71,13 @@ test("syllabus and FAQ work with pointer, tap, focus, and keyboard semantics", (
   assert.doesNotMatch(interactions, /<div[^>]+onClick=/);
 });
 
-test("server-to-client Tavana props contain icon identifiers, not components", () => {
-  const learningItemsSource = landing.slice(
-    landing.indexOf("const learningItems"),
-    landing.indexOf("const faqItems"),
-  );
-  for (const icon of [
-    "briefcase",
-    "file-check",
-    "landmark",
-    "book-check",
-    "handshake",
-    "target",
-    "chart",
-    "scale",
-    "network",
-  ]) {
-    assert.match(learningItemsSource, new RegExp(`icon: "${icon}"`));
-  }
+test("database-driven Tavana syllabus is absent from the public page", () => {
   assert.doesNotMatch(
-    learningItemsSource,
-    /icon:\s*(?:BriefcaseBusiness|FileCheck2|Building2|BookOpenCheck|Handshake|Target|BarChart3|Scale|Network),/,
+    landing,
+    /TavanaSyllabus|learningItems|publishedChapters/,
   );
-  assert.match(interactions, /const learningIcons =/);
-  assert.match(interactions, /const Icon = learningIcons\[icon\]/);
-  assert.match(landing, /id: String\(chapter\.id\)/);
-  assert.match(landing, /title: String\(chapter\.title\)/);
-  assert.match(landing, /lessonCount: Number\(chapter\.lesson_count\)/);
+  assert.doesNotMatch(landing, /آنچه در توانا می‌آموزید|id="syllabus"/);
+  assert.doesNotMatch(landing, /const \{ course, syllabus \}/);
 });
 
 test("Tavana anchors and public shell destinations remain stable", () => {
@@ -118,7 +85,6 @@ test("Tavana anchors and public shell destinations remain stable", () => {
     "intro",
     "learning-path",
     "why-tavana",
-    "syllabus",
     "registration",
     "faq",
     "contact",
@@ -143,35 +109,75 @@ test("Tavana hero omits the embedded overlay and quick-fact cards", () => {
   assert.match(landing, /دریافت مشاوره/);
 });
 
-test("Tavana section navigation renders after the shared footer", () => {
-  assert.doesNotMatch(
-    landing,
-    /aria-label="دسترسی سریع به بخش‌های دوره"/,
-  );
-  assert.match(
-    mainLayout,
-    /<Footer \/>[\s\S]*<TavanaSectionNavigation \/>/,
-  );
-  assert.equal(isTavanaSectionNavigationPath("/toana"), true);
-  assert.equal(isTavanaSectionNavigationPath("/toana/"), true);
-  for (const pathname of ["/", "/courses", "/contact", "/dashboard", "/admin"]) {
-    assert.equal(isTavanaSectionNavigationPath(pathname), false);
-  }
+test("Tavana section navigation renders before the shared footer", () => {
+  assert.match(landing, /<\/main>[\s\S]*<TavanaSectionNavigation \/>/);
+  assert.match(mainLayout, /\{children\}[\s\S]*<\/main>[\s\S]*<Footer \/>/);
   assert.deepEqual(tavanaSectionLinks, [
     ["معرفی دوره", "#why-tavana"],
     ["مسیر آموزشی", "#learning-path"],
-    ["سرفصل‌ها", "#syllabus"],
     ["سؤالات متداول", "#faq"],
     ["ثبت‌نام", "#registration"],
     ["ارتباط با ما", "#contact"],
   ]);
   assert.doesNotMatch(sectionNavigation, /className="hidden/);
   assert.match(sectionNavigation, /overflow-x-auto/);
-  assert.doesNotMatch(sectionNavigation, /sticky|top-\[73px\]/);
+  assert.doesNotMatch(
+    sectionNavigation,
+    /sticky|top-\[73px\]|usePathname|return null/,
+  );
+  assert.doesNotMatch(sectionNavigation, /#syllabus|سرفصل‌ها/);
+});
+
+test("hero registration is informational while final registration remains active", () => {
+  const hero = landing.slice(
+    landing.indexOf('id="intro"'),
+    landing.indexOf('id="learning-path"'),
+  );
+  const finalRegistration = landing.slice(
+    landing.indexOf('id="registration"'),
+    landing.indexOf('id="faq"'),
+  );
+  assert.match(hero, /href="#registration"/);
+  assert.match(hero, /مشاهده شرایط ثبت‌نام/);
+  assert.doesNotMatch(
+    hero,
+    /<RegistrationButton|displayedPrice|هزینه ثبت‌نام|تومان/,
+  );
+  assert.match(
+    hero,
+    /text-base font-bold leading-8 text-\[#FFD59A\] sm:text-lg/,
+  );
+  assert.match(finalRegistration, /<RegistrationButton/);
+  assert.match(finalRegistration, /displayedPrice/);
+  assert.match(finalRegistration, /هزینه ثبت‌نام:/);
+});
+
+test("why Tavana uses a large heading and unboxed semantic benefits", () => {
+  const whyTavana = landing.slice(
+    landing.indexOf('id="why-tavana"'),
+    landing.indexOf('id="registration"'),
+  );
+  assert.match(
+    whyTavana,
+    /text-4xl font-extrabold[\s\S]*sm:text-5xl lg:text-6xl/,
+  );
+  assert.match(whyTavana, /<ul[\s\S]*benefits\.map[\s\S]*<li/);
+  assert.doesNotMatch(whyTavana, /<article|rounded-3xl border|shadow/);
+  for (const benefit of [
+    "مسیر آموزشی یکپارچه",
+    "آموزش کاربردی و تخصصی",
+    "منتور اختصاصی",
+    "تمرکز بر چالش‌های واقعی ارزیابی",
+  ]) {
+    assert.match(landing, new RegExp(benefit));
+  }
 });
 
 test("Tavana checkout preserves authentication and profile continuation", () => {
-  assert.match(checkoutPage, /redirect\(`\/login\?url=\$\{encodeURIComponent\(continuationUrl\)\}`\)/);
+  assert.match(
+    checkoutPage,
+    /redirect\(`\/login\?url=\$\{encodeURIComponent\(continuationUrl\)\}`\)/,
+  );
   assert.match(
     checkoutPage,
     /`\/dashboard\/profile\?course=\$\{encodeURIComponent\(continuationUrl\)\}`/,
@@ -187,14 +193,23 @@ test("Tavana checkout validates enrollment and commerce linkage server-side", ()
   assert.match(checkoutPage, /FROM lms_enrollments enrollment/);
   assert.match(checkoutPage, /FROM enrollments enrollment/);
   assert.match(checkoutPage, /commerce\.is_listed = TRUE/);
-  assert.match(checkoutPage, /redirect\(`\/dashboard\/lms\/\$\{course\.slug\}`\)/);
+  assert.match(
+    checkoutPage,
+    /redirect\(`\/dashboard\/lms\/\$\{course\.slug\}`\)/,
+  );
   assert.match(checkoutPage, /tavana_checkout_enrollment_inconsistency/);
-  assert.doesNotMatch(checkoutPage, /INSERT INTO (?:cart|enrollments|lms_enrollments)/);
+  assert.doesNotMatch(
+    checkoutPage,
+    /INSERT INTO (?:cart|enrollments|lms_enrollments)/,
+  );
 });
 
 test("Tavana checkout consumes one explicit attempt before existing APIs", () => {
   assert.match(registration, /crypto\.randomUUID\(\)/);
-  assert.match(registration, /sessionStorage\.setItem\(`tavana-checkout-attempt:/);
+  assert.match(
+    registration,
+    /sessionStorage\.setItem\(`tavana-checkout-attempt:/,
+  );
   assert.match(checkoutContinuation, /started\.current/);
   assert.match(
     checkoutContinuation,
@@ -252,7 +267,9 @@ test("Tavana contact content is reused and no unsupported price is hardcoded", (
 });
 
 test("Tavana links that open new tabs remain safely related", () => {
-  const unsafe = landing.match(/target="_blank"(?![^>]*rel="noopener noreferrer")/g);
+  const unsafe = landing.match(
+    /target="_blank"(?![^>]*rel="noopener noreferrer")/g,
+  );
   assert.equal(unsafe, null);
 });
 

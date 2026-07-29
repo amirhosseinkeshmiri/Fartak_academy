@@ -1,19 +1,39 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CourseImage } from "@/components/CourseImage";
 import Link from "next/link";
 
 const TEXT_FIELDS = [
-  { name: "title",     label: "عنوان دوره (فارسی)",   type: "text",   required: true  },
-  { name: "title_en",  label: "عنوان دوره (انگلیسی)", type: "text",   required: true  },
-  { name: "teacher",   label: "نام مدرس",              type: "text",   required: true  },
-  { name: "href",      label: "آدرس صفحه",              type: "text",   required: true  },
-  { name: "price",     label: "قیمت (تومان)",           type: "number", required: true  },
-  { name: "duration",  label: "مدت زمان (ساعت)",        type: "number", required: true  },
-  { name: "sign_href", label: "آدرس امضای مدرس",       type: "text",   required: false },
-  { name: "spot_license", label: "شناسه دوره اسپات پلیر (Course ID)", type: "text", required: false },
+  { name: "title", label: "عنوان دوره (فارسی)", type: "text", required: true },
+  {
+    name: "title_en",
+    label: "عنوان دوره (انگلیسی)",
+    type: "text",
+    required: true,
+  },
+  { name: "teacher", label: "نام مدرس", type: "text", required: true },
+  { name: "href", label: "آدرس صفحه", type: "text", required: true },
+  { name: "price", label: "قیمت (تومان)", type: "number", required: true },
+  {
+    name: "duration",
+    label: "مدت زمان (ساعت)",
+    type: "number",
+    required: true,
+  },
+  {
+    name: "sign_href",
+    label: "آدرس امضای مدرس",
+    type: "text",
+    required: false,
+  },
+  {
+    name: "spot_license",
+    label: "شناسه دوره اسپات پلیر (Course ID)",
+    type: "text",
+    required: false,
+  },
 ] as const;
 
 type FieldName = (typeof TEXT_FIELDS)[number]["name"];
@@ -26,10 +46,13 @@ export function CourseNewForm({ createAction }: Props) {
   const [imageUrl, setImageUrl] = useState("");
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
-  const [isPending, startTransition] = useTransition();
+  const [isPending, setIsPending] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   // Keep a ref to each named input so we can read href at upload time.
-  const inputRefs = useRef<Partial<Record<FieldName, HTMLInputElement | null>>>({});
+  const inputRefs = useRef<Partial<Record<FieldName, HTMLInputElement | null>>>(
+    {},
+  );
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -46,35 +69,50 @@ export function CourseNewForm({ createAction }: Props) {
     fd.append("file", file);
     if (hrefValue) fd.append("courseHref", hrefValue);
 
-    const res = await fetch("/api/upload", { method: "POST", body: fd });
-    const json = await res.json();
-
-    if (!res.ok) {
-      setUploadError(json.error ?? "خطا در آپلود تصویر");
-    } else {
+    try {
+      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error();
       setImageUrl(json.url);
+    } catch {
+      setUploadError("خطا در آپلود تصویر");
+    } finally {
+      setUploading(false);
     }
-    setUploading(false);
   }
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (isPending) return;
     const fd = new FormData(e.currentTarget);
     // imageUrl may be empty for courses with no image — that becomes NULL in the DB.
     fd.set("image", imageUrl);
-    startTransition(() => createAction(fd));
+    setIsPending(true);
+    setSaveError("");
+    try {
+      await createAction(fd);
+    } catch {
+      setSaveError("ذخیره دوره انجام نشد. دوباره تلاش کنید.");
+    } finally {
+      setIsPending(false);
+    }
   }
 
   return (
     <div className="flex flex-col gap-6 max-w-2xl">
       <h1 className="text-2xl font-bold">افزودن دوره جدید</h1>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4 border rounded-xl p-6">
+      <form
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-4 border rounded-xl p-6"
+      >
         {TEXT_FIELDS.map((f) => (
           <div key={f.name} className="flex flex-col gap-1">
             <label className="text-sm font-medium">{f.label}</label>
             <input
-              ref={(el) => { inputRefs.current[f.name] = el; }}
+              ref={(el) => {
+                inputRefs.current[f.name] = el;
+              }}
               name={f.name}
               type={f.type}
               required={f.required}
@@ -166,9 +204,7 @@ export function CourseNewForm({ createAction }: Props) {
             onChange={handleFileChange}
           />
 
-          {uploadError && (
-            <p className="text-xs text-red-500">{uploadError}</p>
-          )}
+          {uploadError && <p className="text-xs text-red-500">{uploadError}</p>}
         </div>
 
         {/* توضیحات */}
@@ -194,12 +230,19 @@ export function CourseNewForm({ createAction }: Props) {
           </select>
         </div>
 
+        {saveError && (
+          <p role="alert" className="text-sm text-destructive">
+            {saveError}
+          </p>
+        )}
         <div className="flex gap-3 mt-2">
           <Button type="submit" disabled={isPending || uploading}>
             {isPending ? "در حال ذخیره..." : "ذخیره دوره"}
           </Button>
           <Link href="/admin/courses">
-            <Button type="button" variant="outline">انصراف</Button>
+            <Button type="button" variant="outline">
+              انصراف
+            </Button>
           </Link>
         </div>
       </form>

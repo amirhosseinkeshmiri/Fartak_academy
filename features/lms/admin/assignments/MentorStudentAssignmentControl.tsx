@@ -1,9 +1,13 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import type { MentorCandidate } from "@/data-layer/lms/assignments/mentorCommunicationAdmin";
+import {
+  mutationMessage,
+  safelyParseMutationResponse,
+} from "@/lib/clientMutation";
 
 export function MentorStudentAssignmentControl({
   courseId,
@@ -23,7 +27,7 @@ export function MentorStudentAssignmentControl({
   );
   const [selected, setSelected] = useState(currentMentor?.id ?? "");
   const [loading, setLoading] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
@@ -57,41 +61,66 @@ export function MentorStudentAssignmentControl({
     };
   }, [query, currentMentor]);
 
-  function assign() {
-    if (!selected) return;
-    startTransition(async () => {
-      setMessage("");
+  async function assign() {
+    if (!selected || pending) return;
+    setPending(true);
+    setMessage("");
+    try {
       const response = await fetch("/api/lms/admin/assignments/mentor", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mentorId: selected, studentId, courseId }),
       });
-      const body = await response.json();
-      setMessage(body.message ?? "ثبت تخصیص انجام نشد.");
+      const body = await safelyParseMutationResponse(response);
+      setMessage(
+        mutationMessage(
+          body,
+          response.ok ? "تخصیص منتور ثبت شد." : "ثبت تخصیص انجام نشد.",
+        ),
+      );
       if (response.ok) router.refresh();
-    });
+    } catch {
+      setMessage("ارتباط با سرور برقرار نشد. دوباره تلاش کنید.");
+    } finally {
+      setPending(false);
+    }
   }
 
-  function remove() {
-    if (!assignmentId || !confirm("تخصیص منتور این دانشجو حذف شود؟")) return;
-    startTransition(async () => {
+  async function remove() {
+    if (!assignmentId || pending || !confirm("تخصیص منتور این دانشجو حذف شود؟"))
+      return;
+    setPending(true);
+    setMessage("");
+    try {
       const params = new URLSearchParams({ studentId, courseId });
       const response = await fetch(
         `/api/lms/admin/assignments/mentor/${assignmentId}?${params}`,
         { method: "DELETE" },
       );
-      const body = await response.json();
-      setMessage(body.message ?? "حذف تخصیص انجام نشد.");
+      const body = await safelyParseMutationResponse(response);
+      setMessage(
+        mutationMessage(
+          body,
+          response.ok ? "تخصیص منتور حذف شد." : "حذف تخصیص انجام نشد.",
+        ),
+      );
       if (response.ok) {
         setSelected("");
         router.refresh();
       }
-    });
+    } catch {
+      setMessage("ارتباط با سرور برقرار نشد. دوباره تلاش کنید.");
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
     <div className="space-y-2">
-      <label htmlFor={`mentor-search-${studentId}`} className="text-xs font-medium">
+      <label
+        htmlFor={`mentor-search-${studentId}`}
+        className="text-xs font-medium"
+      >
         جست‌وجوی منتور
       </label>
       <input
@@ -112,7 +141,11 @@ export function MentorStudentAssignmentControl({
         className="w-full rounded-lg border bg-background px-3 py-2 text-sm"
       >
         <option value="">
-          {loading ? "در حال دریافت..." : options.length ? "انتخاب منتور" : "منتوری یافت نشد"}
+          {loading
+            ? "در حال دریافت..."
+            : options.length
+              ? "انتخاب منتور"
+              : "منتوری یافت نشد"}
         </option>
         {options.map((mentor) => (
           <option key={mentor.id} value={mentor.id}>
@@ -122,15 +155,28 @@ export function MentorStudentAssignmentControl({
       </select>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" onClick={assign} disabled={!selected || pending}>
-          {pending ? "در حال ثبت..." : currentMentor ? "تغییر منتور" : "تعیین منتور"}
+          {pending
+            ? "در حال ثبت..."
+            : currentMentor
+              ? "تغییر منتور"
+              : "تعیین منتور"}
         </Button>
         {assignmentId && (
-          <Button size="sm" variant="destructive" onClick={remove} disabled={pending}>
+          <Button
+            size="sm"
+            variant="destructive"
+            onClick={remove}
+            disabled={pending}
+          >
             حذف تخصیص
           </Button>
         )}
       </div>
-      {message && <p role="status" className="text-xs text-muted-foreground">{message}</p>}
+      {message && (
+        <p role="status" className="text-xs text-muted-foreground">
+          {message}
+        </p>
+      )}
     </div>
   );
 }

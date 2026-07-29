@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import MainHeader from "@/components/header/MainHeader";
 import Footer from "@/components/footer/Footer";
-import { TavanaSectionNavigation } from "@/features/toana/TavanaSectionNavigation";
 
 export const metadata: Metadata = {
   title: "پنل آموزشی فرتاک سنجش فناوری پیشرو",
@@ -16,11 +15,8 @@ export default function RootLayout({
   return (
     <div className="flex flex-col min-h-screen">
       <MainHeader />
-      <main className="flex-grow">
-      {children}
-      </main>
+      <main className="flex-grow">{children}</main>
       <Footer />
-      <TavanaSectionNavigation />
     </div>
   );
 }
