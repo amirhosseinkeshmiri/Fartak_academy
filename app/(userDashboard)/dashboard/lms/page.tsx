@@ -12,7 +12,7 @@ import type { Metadata } from "next";
 import { LmsCourseImage } from "@/components/LmsCourseImage";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "فرتاک | دوره‌های آموزشی من" };
+export const metadata: Metadata = { title: "فرتاک | توانای من" };
 
 function isSafeCourseSlug(slug: unknown): slug is string {
   if (typeof slug !== "string") return false;
@@ -39,12 +39,12 @@ export default async function UserLmsCoursesPage({
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold flex items-center gap-2">
           <GraduationCap className="w-6 h-6" />
-          دوره‌های آموزشی من
+          توانای من
         </h1>
         <Link href="/dashboard/lms/profile">
           <Button variant="outline" size="sm">
             <UserCircle className="w-4 h-4 me-1" />
-            پروفایل آموزشی
+            پروفایل توانا
           </Button>
         </Link>
       </div>
@@ -64,7 +64,7 @@ export default async function UserLmsCoursesPage({
 
       {courses.length === 0 ? (
         <div className="border rounded-xl p-10 text-center text-muted-foreground">
-          شما در هیچ دوره آموزشی ثبت‌نام نشده‌اید
+          هنوز در توانا ثبت‌نام نشده‌اید
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

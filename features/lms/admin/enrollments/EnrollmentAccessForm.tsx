@@ -40,9 +40,7 @@ export function EnrollmentAccessForm({
   return (
     <form action={formAction} className="flex flex-col gap-4">
       {state.status !== "idle" && (
-        <AdminAlert tone={state.status}>
-          {state.message}
-        </AdminAlert>
+        <AdminAlert tone={state.status}>{state.message}</AdminAlert>
       )}
 
       <div className="flex flex-col gap-3 sm:flex-row">
@@ -69,7 +67,7 @@ export function EnrollmentAccessForm({
         </AdminField>
 
         <AdminField
-          label="دوره آموزشی"
+          label="توانا"
           htmlFor="enrollment-course"
           required
           className="flex-1"

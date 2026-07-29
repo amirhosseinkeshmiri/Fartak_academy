@@ -14,12 +14,12 @@ const CATALOG_IMAGE_SIZES =
   "(max-width: 1535px) 294px, 358px";
 
 export const metadata: Metadata = {
-  title: "فرتاک - دوره‌های آموزشی برتر",
+  title: "فرتاک - دوره‌ها",
   description:
     "دوره‌های آنلاین برنامه‌نویسی، طراحی و مهارت‌های فنی با اساتید فرتاک",
   openGraph: {
-    title: "دوره‌های آموزشی فرتاک",
-    description: "یادگیری مهارت‌های جدید با بهترین دوره‌های آموزشی",
+    title: "دوره‌های فرتاک",
+    description: "یادگیری مهارت‌های جدید با دوره‌های فرتاک",
     url: "https://academy.fartaksfp.com/courses",
     siteName: "فرتاک",
     type: "website",

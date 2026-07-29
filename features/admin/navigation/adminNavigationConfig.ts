@@ -32,8 +32,8 @@ export const adminNavigation: readonly AdminNavigationGroup[] = [
     label: "دوره‌ها",
     icon: BookOpen,
     children: [
-      { label: "دوره‌های فروش", href: "/admin/courses" },
-      { label: "دوره‌های آموزشی", href: "/admin/lms/courses" },
+      { label: "دوره‌ها", href: "/admin/courses" },
+      { label: "توانا", href: "/admin/lms/courses" },
     ],
   },
   {

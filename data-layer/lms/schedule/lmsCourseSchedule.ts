@@ -124,7 +124,7 @@ async function assertScheduleAncestry(
     return {
       success: false,
       code: "NOT_FOUND",
-      message: "دوره آموزشی موردنظر یافت نشد.",
+      message: "توانای موردنظر یافت نشد.",
     };
   }
 

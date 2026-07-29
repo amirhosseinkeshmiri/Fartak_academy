@@ -23,19 +23,21 @@ export async function adminGetAllLmsCourses(): Promise<LmsCourse[]> {
     `SELECT id, slug, title, title_en, description, image, status, price::float8 AS price,
             instructor_name, instructor_bio, commerce_course_id, created_at, updated_at
        FROM lms_courses
-      ORDER BY created_at DESC`
+      ORDER BY created_at DESC`,
   );
   return result.rows;
 }
 
-export async function adminGetLmsCourseById(id: string): Promise<LmsCourse | null> {
+export async function adminGetLmsCourseById(
+  id: string,
+): Promise<LmsCourse | null> {
   await requireAdmin();
   const result = await db.query<LmsCourse>(
     `SELECT id, slug, title, title_en, description, image, status, price::float8 AS price,
             instructor_name, instructor_bio, commerce_course_id, created_at, updated_at
        FROM lms_courses
       WHERE id = $1`,
-    [id]
+    [id],
   );
   return result.rows[0] ?? null;
 }
@@ -72,7 +74,7 @@ export async function adminCreateLmsCourse(data: {
     return {
       success: false,
       code: "VALIDATION_ERROR",
-      message: titleError ?? slugError ?? "اطلاعات دوره آموزشی معتبر نیست.",
+      message: titleError ?? slugError ?? "اطلاعات توانا معتبر نیست.",
       fieldErrors: {
         ...(titleError ? { title: [titleError] } : {}),
         ...(slugError ? { slug: [slugError] } : {}),
@@ -81,23 +83,23 @@ export async function adminCreateLmsCourse(data: {
   }
   try {
     await db.query(
-    `INSERT INTO lms_courses
+      `INSERT INTO lms_courses
        (slug, title, title_en, description, image, price, status, instructor_name, instructor_bio)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-    [
-      data.slug.trim().toLowerCase(),
-      data.title.trim(),
-      nullify(data.title_en),
-      nullify(data.description),
-      nullify(data.image),
-      data.price,
-      data.status,
-      nullify(data.instructor_name),
-      nullify(data.instructor_bio),
-    ]
-  );
+      [
+        data.slug.trim().toLowerCase(),
+        data.title.trim(),
+        nullify(data.title_en),
+        nullify(data.description),
+        nullify(data.image),
+        data.price,
+        data.status,
+        nullify(data.instructor_name),
+        nullify(data.instructor_bio),
+      ],
+    );
     REVALIDATE_PATHS.forEach((p) => revalidatePath(p));
-    return { success: true, message: "دوره آموزشی با موفقیت ایجاد شد." };
+    return { success: true, message: "توانا با موفقیت ایجاد شد." };
   } catch (error) {
     const databaseCode =
       typeof error === "object" && error && "code" in error
@@ -110,7 +112,7 @@ export async function adminCreateLmsCourse(data: {
       message:
         databaseCode === "23505"
           ? "این آدرس صفحه قبلاً برای دوره دیگری استفاده شده است."
-          : "ایجاد دوره آموزشی انجام نشد.",
+          : "ایجاد توانا انجام نشد.",
     };
   }
 }
@@ -127,14 +129,14 @@ export async function adminUpdateLmsCourse(
     status: string;
     instructor_name: string;
     instructor_bio: string;
-  }>
+  }>,
 ): Promise<AdminMutationResult> {
   await requireAdmin();
   if (!isCanonicalUuid(id)) {
     return {
       success: false,
       code: "VALIDATION_ERROR",
-      message: "شناسه دوره آموزشی معتبر نیست.",
+      message: "شناسه توانا معتبر نیست.",
     };
   }
   if (
@@ -158,18 +160,24 @@ export async function adminUpdateLmsCourse(
     return {
       success: false,
       code: "VALIDATION_ERROR",
-      message: "اطلاعات دوره آموزشی معتبر نیست.",
+      message: "اطلاعات توانا معتبر نیست.",
     };
   }
 
-  const nullableFields = new Set(["image", "title_en", "description", "instructor_name", "instructor_bio"]);
+  const nullableFields = new Set([
+    "image",
+    "title_en",
+    "description",
+    "instructor_name",
+    "instructor_bio",
+  ]);
 
   const entries: [string, unknown][] = [];
   for (const [key, val] of Object.entries(data)) {
     if (val === undefined) continue;
     const colVal =
       nullableFields.has(key) && typeof val === "string"
-        ? (val.trim() || null)
+        ? val.trim() || null
         : val;
     entries.push([key, colVal]);
   }
@@ -197,11 +205,11 @@ export async function adminUpdateLmsCourse(
       return {
         success: false,
         code: "NOT_FOUND",
-        message: "دوره آموزشی موردنظر یافت نشد.",
+        message: "توانای موردنظر یافت نشد.",
       };
     }
     REVALIDATE_PATHS.forEach((p) => revalidatePath(p));
-    return { success: true, message: "دوره آموزشی با موفقیت ویرایش شد." };
+    return { success: true, message: "توانا با موفقیت ویرایش شد." };
   } catch (error) {
     const databaseCode =
       typeof error === "object" && error && "code" in error
@@ -214,7 +222,7 @@ export async function adminUpdateLmsCourse(
       message:
         databaseCode === "23505"
           ? "این آدرس صفحه قبلاً برای دوره دیگری استفاده شده است."
-          : "ویرایش دوره آموزشی انجام نشد.",
+          : "ویرایش توانا انجام نشد.",
     };
   }
 }
@@ -227,7 +235,7 @@ export async function adminDeleteLmsCourse(
     return {
       success: false,
       code: "VALIDATION_ERROR",
-      message: "شناسه دوره آموزشی معتبر نیست.",
+      message: "شناسه توانا معتبر نیست.",
     };
   }
   try {
@@ -239,11 +247,11 @@ export async function adminDeleteLmsCourse(
       return {
         success: false,
         code: "NOT_FOUND",
-        message: "دوره آموزشی موردنظر یافت نشد.",
+        message: "توانای موردنظر یافت نشد.",
       };
     }
     REVALIDATE_PATHS.forEach((p) => revalidatePath(p));
-    return { success: true, message: "دوره آموزشی با موفقیت حذف شد." };
+    return { success: true, message: "توانا با موفقیت حذف شد." };
   } catch (error) {
     const databaseCode =
       typeof error === "object" && error && "code" in error
@@ -261,7 +269,7 @@ export async function adminDeleteLmsCourse(
     return {
       success: false,
       code: "DATABASE_ERROR",
-      message: "حذف دوره آموزشی انجام نشد. لطفاً دوباره تلاش کنید.",
+      message: "حذف توانا انجام نشد. لطفاً دوباره تلاش کنید.",
     };
   }
 }

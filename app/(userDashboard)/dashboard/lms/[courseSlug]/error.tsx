@@ -14,14 +14,14 @@ export default function LmsCourseError({
       <h1 className="text-xl font-bold">بارگذاری فضای دوره انجام نشد</h1>
       <p className="text-sm leading-7 text-muted-foreground">
         مشکلی موقت در دریافت اطلاعات دوره رخ داده است. دوباره تلاش کنید یا به
-        دوره‌های آموزشی خود بازگردید.
+        توانای خود بازگردید.
       </p>
       <div className="flex flex-wrap justify-center gap-2">
         <Button type="button" onClick={reset}>
           تلاش مجدد
         </Button>
         <Button asChild variant="outline">
-          <Link href="/dashboard/lms">دوره‌های آموزشی من</Link>
+          <Link href="/dashboard/lms">توانای من</Link>
         </Button>
       </div>
     </div>

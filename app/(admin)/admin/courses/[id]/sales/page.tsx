@@ -2,10 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { getAdminCourseWorkspace } from "@/data-layer/admin/getAdminCourseWorkspace";
-import {
-  AdminCard,
-  AdminStatusBadge,
-} from "@/features/admin/ui/AdminPage";
+import { AdminCard, AdminStatusBadge } from "@/features/admin/ui/AdminPage";
 import { WorkspaceSectionHeader } from "@/features/admin/courses/workspace/CourseWorkspaceUI";
 
 export default async function CourseWorkspaceSalesPage({
@@ -64,7 +61,7 @@ export default async function CourseWorkspaceSalesPage({
           </p>
         </div>
         <div>
-          <p className="text-sm text-muted-foreground">دوره آموزشی مرتبط</p>
+          <p className="text-sm text-muted-foreground">توانای مرتبط</p>
           <p className="mt-2 font-semibold">
             {workspace.identity.educationalCourseId ? "متصل است" : "متصل نیست"}
           </p>

@@ -45,7 +45,7 @@ export default async function MentorAssignmentsPage() {
       {courses.rows.length === 0 ? (
         <AdminEmptyState
           title="دوره توانای متصل وجود ندارد"
-          description="پس از اتصال دوره فروش و آموزشی، مدیریت منتورها در دسترس قرار می‌گیرد."
+          description="پس از اتصال دوره و توانا، مدیریت منتورها در دسترس قرار می‌گیرد."
         />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
@@ -57,7 +57,8 @@ export default async function MentorAssignmentsPage() {
               <h2 className="font-semibold">{course.title}</h2>
               <p className="mt-2 text-sm text-muted-foreground">
                 {course.assigned_count.toLocaleString("fa-IR")} از{" "}
-                {course.student_count.toLocaleString("fa-IR")} دانشجو دارای منتور
+                {course.student_count.toLocaleString("fa-IR")} دانشجو دارای
+                منتور
               </p>
               <Button asChild variant="outline" className="mt-4">
                 <Link

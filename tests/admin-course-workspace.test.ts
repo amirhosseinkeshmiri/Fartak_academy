@@ -116,7 +116,7 @@ test("missing education is explained and never auto-created", () => {
     "features/admin/courses/workspace/CourseWorkspaceUI.tsx",
     "utf8",
   );
-  assert.match(ui, /دوره آموزشی مرتبط وجود ندارد/);
+  assert.match(ui, /توانای مرتبط وجود ندارد/);
   assert.match(ui, /ارتباط به‌صورت خودکار ساخته نمی‌شود/);
   assert.doesNotMatch(ui, /createEducationalCourse|adminCreateLmsCourse/);
 });

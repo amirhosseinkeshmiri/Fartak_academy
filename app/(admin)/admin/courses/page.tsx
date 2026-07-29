@@ -20,17 +20,17 @@ export default async function AdminCoursesPage() {
   return (
     <AdminPage>
       <AdminPageHeader
-        breadcrumbs={[{ label: "دوره‌ها" }, { label: "دوره‌های فروش" }]}
-        title="دوره‌های فروش"
+        breadcrumbs={[{ label: "دوره‌ها" }]}
+        title="دوره‌ها"
         description="مدیریت اطلاعات عمومی، قیمت و وضعیت عرضه دوره‌ها"
         actions={
-        <Button asChild>
-          <Link href="/admin/courses/new">افزودن دوره</Link>
-        </Button>
+          <Button asChild>
+            <Link href="/admin/courses/new">افزودن دوره</Link>
+          </Button>
         }
       />
 
-      <AdminTableContainer label="دوره‌های فروش">
+      <AdminTableContainer label="دوره‌ها">
         <table className="w-full text-sm">
           <thead className="bg-muted text-muted-foreground">
             <tr>
@@ -45,7 +45,10 @@ export default async function AdminCoursesPage() {
           </thead>
           <tbody>
             {courses.map((course) => (
-              <tr key={course.id} className="border-t hover:bg-muted/30 transition-colors">
+              <tr
+                key={course.id}
+                className="border-t hover:bg-muted/30 transition-colors"
+              >
                 <td className="p-3 font-medium">{course.title}</td>
                 <td className="p-3 text-muted-foreground">{course.teacher}</td>
                 <td className="p-3">{course.price.toLocaleString()} تومان</td>
@@ -59,13 +62,23 @@ export default async function AdminCoursesPage() {
                 <td className="p-3">
                   <div className="flex flex-wrap gap-2">
                     <Button asChild size="sm">
-                      <Link href={`/admin/courses/${course.id}`}>مدیریت دوره</Link>
+                      <Link href={`/admin/courses/${course.id}`}>
+                        مدیریت دوره
+                      </Link>
                     </Button>
                     <Button asChild size="sm" variant="outline">
-                      <Link href={`/courses/${course.href}`} target="_blank" rel="noopener noreferrer">مشاهده</Link>
+                      <Link
+                        href={`/courses/${course.href}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        مشاهده
+                      </Link>
                     </Button>
                     <Button asChild size="sm" variant="ghost">
-                      <Link href={`/admin/courses/${course.id}/edit`}>ویرایش</Link>
+                      <Link href={`/admin/courses/${course.id}/edit`}>
+                        ویرایش
+                      </Link>
                     </Button>
                     <DeleteCourseButton
                       courseId={course.id}
@@ -79,11 +92,11 @@ export default async function AdminCoursesPage() {
         </table>
         {courses.length === 0 && (
           <AdminEmptyState
-            title="هنوز دوره فروشی ایجاد نشده است"
-            description="برای نمایش و فروش یک دوره در سایت، نخستین دوره فروش را ایجاد کنید."
+            title="هنوز دوره‌ای ایجاد نشده است"
+            description="برای نمایش و فروش در سایت، نخستین دوره را ایجاد کنید."
             action={
               <Button asChild>
-                <Link href="/admin/courses/new">افزودن دوره فروش</Link>
+                <Link href="/admin/courses/new">افزودن دوره</Link>
               </Button>
             }
           />

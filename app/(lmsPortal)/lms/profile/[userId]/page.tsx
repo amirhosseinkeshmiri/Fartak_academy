@@ -40,13 +40,24 @@ export default async function LmsUserProfilePage({ params }: Props) {
 
   if (!profile) notFound();
 
-  const backHref  = isAdmin ? "/admin/lms/enrollments" : isMentor ? "/lms/mentor/students" : "/dashboard/lms";
-  const backLabel = isAdmin ? "ثبت‌نام LMS" : isMentor ? "دانشجویانم" : "دوره‌های LMS";
+  const backHref = isAdmin
+    ? "/admin/lms/enrollments"
+    : isMentor
+      ? "/lms/mentor/students"
+      : "/dashboard/lms";
+  const backLabel = isAdmin
+    ? "دسترسی آموزشی"
+    : isMentor
+      ? "دانشجویانم"
+      : "توانای من";
 
   return (
     <div className="flex flex-col gap-6 max-w-2xl px-6 md:px-10 pt-24 pb-10 mx-auto">
       <div className="flex items-center gap-2">
-        <Link href={backHref} className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1">
+        <Link
+          href={backHref}
+          className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1"
+        >
           <ArrowRight className="w-3.5 h-3.5" /> {backLabel}
         </Link>
         <span className="text-muted-foreground/40">/</span>

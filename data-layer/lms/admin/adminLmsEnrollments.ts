@@ -93,7 +93,7 @@ export async function adminEnrollUser(
     return {
       success: false,
       code: "VALIDATION_ERROR",
-      message: "دوره آموزشی انتخاب‌شده معتبر نیست.",
+      message: "توانای انتخاب‌شده معتبر نیست.",
       fieldErrors: { courseId: ["یک دوره معتبر انتخاب کنید."] },
     };
   }
@@ -127,7 +127,7 @@ export async function adminEnrollUser(
       code: created ? undefined : "ALREADY_EXISTS",
       message: created
         ? "دسترسی آموزشی کاربر با موفقیت ثبت شد."
-        : "این کاربر از قبل به دوره آموزشی دسترسی دارد.",
+        : "این کاربر از قبل به توانا دسترسی دارد.",
     };
   } catch (err) {
     console.error(

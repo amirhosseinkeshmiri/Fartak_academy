@@ -36,11 +36,9 @@ export default async function CourseWorkspaceSettingsPage({
           </div>
         </div>
         <div>
-          <p className="text-sm text-muted-foreground">وضعیت آموزش</p>
+          <p className="text-sm text-muted-foreground">وضعیت توانا</p>
           <div className="mt-2">
-            <AdminStatusBadge
-              status={workspace.education.status ?? "inactive"}
-            >
+            <AdminStatusBadge status={workspace.education.status ?? "inactive"}>
               {workspace.education.status ?? "متصل نیست"}
             </AdminStatusBadge>
           </div>
@@ -52,7 +50,7 @@ export default async function CourseWorkspaceSettingsPage({
           </p>
         </div>
         <div>
-          <p className="text-sm text-muted-foreground">نشانی صفحه آموزش</p>
+          <p className="text-sm text-muted-foreground">نشانی صفحه توانا</p>
           <p className="mt-2" dir="ltr">
             {workspace.education.pageAddress
               ? `/dashboard/lms/${workspace.education.pageAddress}`
@@ -66,16 +64,18 @@ export default async function CourseWorkspaceSettingsPage({
         </Button>
         {workspace.identity.educationalCourseId && (
           <Button asChild variant="outline">
-            <Link href={`/admin/lms/courses/${workspace.identity.educationalCourseId}/edit`}>
+            <Link
+              href={`/admin/lms/courses/${workspace.identity.educationalCourseId}/edit`}
+            >
               ویرایش تنظیمات آموزش
             </Link>
           </Button>
         )}
       </AdminCard>
       <AdminAlert tone="warning">
-        حذف دائمی دوره‌ها فقط از فهرست‌های عملیاتی موجود انجام می‌شود و ممکن
-        است سوابق مرتبط را تحت تأثیر قرار دهد. این فضای کاری عملیات حذف جدیدی
-        اضافه نمی‌کند.
+        حذف دائمی دوره‌ها فقط از فهرست‌های عملیاتی موجود انجام می‌شود و ممکن است
+        سوابق مرتبط را تحت تأثیر قرار دهد. این فضای کاری عملیات حذف جدیدی اضافه
+        نمی‌کند.
       </AdminAlert>
     </div>
   );

@@ -67,7 +67,7 @@ export async function POST(
         {
           success: false,
           code: "NOT_FOUND",
-          message: "دوره آموزشی مرتبط یافت نشد.",
+          message: "توانای مرتبط یافت نشد.",
         },
         { status: 404 },
       );

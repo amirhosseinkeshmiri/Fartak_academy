@@ -46,7 +46,7 @@ export default async function TeacherAssignmentsPage() {
   LEFT JOIN users_info  ui ON ui.user_id = tca.teacher_id::uuid
        JOIN lms_chapters ch ON ch.id = tca.chapter_id
        JOIN lms_courses  lc ON lc.id = ch.course_id
-      ORDER BY lc.title, ch.order_index`
+      ORDER BY lc.title, ch.order_index`,
   );
 
   const assignments = result.rows;
@@ -58,9 +58,9 @@ export default async function TeacherAssignmentsPage() {
         title="استادان فصل"
         description="فهرست استادان فعلی فصل‌ها؛ تغییر استاد از بخش محتوای هر دوره انجام می‌شود."
         actions={
-        <Button asChild variant="outline">
-          <Link href="/admin/lms/courses">دوره‌های آموزشی</Link>
-        </Button>
+          <Button asChild variant="outline">
+            <Link href="/admin/lms/courses">توانا</Link>
+          </Button>
         }
       />
 
@@ -77,7 +77,10 @@ export default async function TeacherAssignmentsPage() {
           </thead>
           <tbody>
             {assignments.map((a) => (
-              <tr key={a.id} className="border-t hover:bg-muted/30 transition-colors">
+              <tr
+                key={a.id}
+                className="border-t hover:bg-muted/30 transition-colors"
+              >
                 <td className="p-3">{a.course_title}</td>
                 <td className="p-3 font-medium">{a.chapter_title}</td>
                 <td className="p-3">
@@ -102,7 +105,7 @@ export default async function TeacherAssignmentsPage() {
         {assignments.length === 0 && (
           <AdminEmptyState
             title="هنوز استادی به فصل‌ها اختصاص داده نشده است"
-            description="برای تعیین استاد، دوره آموزشی را باز کنید و از بخش مدیریت فصل‌ها استفاده کنید."
+            description="برای تعیین استاد، دوره توانا را باز کنید و از بخش مدیریت فصل‌ها استفاده کنید."
           />
         )}
       </AdminTableContainer>

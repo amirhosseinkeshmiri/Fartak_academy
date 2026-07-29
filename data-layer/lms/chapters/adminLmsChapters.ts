@@ -26,7 +26,9 @@ export type TeacherOption = {
 
 // ── Queries ───────────────────────────────────────────────────────────────────
 
-export async function adminGetChaptersForCourse(courseId: string): Promise<AdminChapterRow[]> {
+export async function adminGetChaptersForCourse(
+  courseId: string,
+): Promise<AdminChapterRow[]> {
   await requireAdmin();
   const result = await db.query<AdminChapterRow>(
     `SELECT c.id, c.course_id, c.title, c.description, c.order_index,
@@ -41,12 +43,14 @@ export async function adminGetChaptersForCourse(courseId: string): Promise<Admin
   LEFT JOIN users_info  ui ON ui.user_id = tca.teacher_id::uuid
       WHERE c.course_id = $1
       ORDER BY c.order_index ASC, c.created_at ASC`,
-    [courseId]
+    [courseId],
   );
   return result.rows;
 }
 
-export async function adminGetChapterById(chapterId: string): Promise<AdminChapterRow | null> {
+export async function adminGetChapterById(
+  chapterId: string,
+): Promise<AdminChapterRow | null> {
   await requireAdmin();
   const result = await db.query<AdminChapterRow>(
     `SELECT c.id, c.course_id, c.title, c.description, c.order_index,
@@ -60,7 +64,7 @@ export async function adminGetChapterById(chapterId: string): Promise<AdminChapt
   LEFT JOIN users       u  ON u.id = tca.teacher_id::uuid
   LEFT JOIN users_info  ui ON ui.user_id = tca.teacher_id::uuid
       WHERE c.id = $1`,
-    [chapterId]
+    [chapterId],
   );
   return result.rows[0] ?? null;
 }
@@ -72,7 +76,7 @@ export async function adminGetTeacherOptions(): Promise<TeacherOption[]> {
        FROM users u
   LEFT JOIN users_info ui ON ui.user_id = u.id
       WHERE u.role = 'teacher'
-      ORDER BY ui.first_name ASC NULLS LAST`
+      ORDER BY ui.first_name ASC NULLS LAST`,
   );
   return result.rows;
 }
@@ -116,7 +120,7 @@ export async function adminCreateChapter(data: {
       return {
         success: false,
         code: "NOT_FOUND",
-        message: "دوره آموزشی موردنظر یافت نشد.",
+        message: "توانای موردنظر یافت نشد.",
       };
     }
     const maxIdx = await client.query<{ max: number }>(
@@ -162,7 +166,7 @@ export async function adminCreateChapter(data: {
 export async function adminUpdateChapter(
   chapterId: string,
   courseId: string,
-  data: { title: string; description: string }
+  data: { title: string; description: string },
 ): Promise<AdminMutationResult> {
   await requireAdmin();
   const titleError = validateRequiredText(data.title, {
@@ -249,7 +253,7 @@ export async function adminDeleteChapterAction(
 export async function adminMoveChapter(
   chapterId: string,
   direction: "up" | "down",
-  courseId: string
+  courseId: string,
 ): Promise<AdminMutationResult> {
   await requireAdmin();
   if (
@@ -266,7 +270,9 @@ export async function adminMoveChapter(
   const client = await db.connect();
   try {
     await client.query("BEGIN");
-    await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [courseId]);
+    await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [
+      courseId,
+    ]);
     const current = await client.query<{ order_index: number }>(
       `SELECT order_index
          FROM lms_chapters

@@ -43,7 +43,9 @@ export async function generateMetadata({
   const { courseSlug } = await params;
   const data = await getLmsCourse(courseSlug);
   return {
-    title: data.course ? `${data.course.title} | فرتاک LMS` : "دوره | فرتاک",
+    title: data.course
+      ? `${data.course.title} | توانای فرتاک`
+      : "توانا | فرتاک",
   };
 }
 
@@ -142,7 +144,7 @@ export default async function LmsCourseDetailPage({
         className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
       >
         <Link href="/dashboard/lms" className="hover:text-foreground">
-          دوره‌های آموزشی من
+          توانای من
         </Link>
         <ChevronLeft className="size-4" aria-hidden="true" />
         <span className="font-medium text-foreground">{course.title}</span>

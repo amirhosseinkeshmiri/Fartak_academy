@@ -29,12 +29,12 @@ export default async function StudentAssignmentsPage({
       <header>
         <h1 className="text-2xl font-bold">تکالیف من</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          تکالیف دوره‌های آموزشی و اقدام بعدی شما
+          تکالیف توانا و اقدام بعدی شما
         </p>
       </header>
       {assignments.length === 0 ? (
         <div className="rounded-xl border p-10 text-center text-sm text-muted-foreground">
-          هنوز تکلیفی برای دوره‌های آموزشی شما ثبت نشده است.
+          هنوز تکلیفی برای توانای شما ثبت نشده است.
         </div>
       ) : (
         <div className="space-y-3">
@@ -48,25 +48,61 @@ export default async function StudentAssignmentsPage({
                   </p>
                 </div>
                 <span className="rounded-full bg-muted px-2.5 py-1 text-xs">
-                  {item.status ? labels[item.status] ?? item.status : "نیازمند اقدام"}
+                  {item.status
+                    ? (labels[item.status] ?? item.status)
+                    : "نیازمند اقدام"}
                 </span>
               </div>
               <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                <span>مهلت: {item.due_date ? new Date(item.due_date).toLocaleDateString("fa-IR") : "بدون مهلت"}</span>
-                {item.is_late && <span className="text-destructive">با تأخیر</span>}
-                {item.latest_revision_number && <span>نسخه {item.latest_revision_number.toLocaleString("fa-IR")}</span>}
-                {item.status === "graded" && <span>نمره: {item.score ?? "—"} از {item.max_score}</span>}
+                <span>
+                  مهلت:{" "}
+                  {item.due_date
+                    ? new Date(item.due_date).toLocaleDateString("fa-IR")
+                    : "بدون مهلت"}
+                </span>
+                {item.is_late && (
+                  <span className="text-destructive">با تأخیر</span>
+                )}
+                {item.latest_revision_number && (
+                  <span>
+                    نسخه {item.latest_revision_number.toLocaleString("fa-IR")}
+                  </span>
+                )}
+                {item.status === "graded" && (
+                  <span>
+                    نمره: {item.score ?? "—"} از {item.max_score}
+                  </span>
+                )}
               </div>
               <Button asChild size="sm" variant="outline" className="mt-4">
-                <Link href={`/dashboard/lms/${item.course_slug}/${item.chapter_id}#tasks`}>
+                <Link
+                  href={`/dashboard/lms/${item.course_slug}/${item.chapter_id}#tasks`}
+                >
                   مشاهده تکلیف
                 </Link>
               </Button>
             </article>
           ))}
-          <nav aria-label="صفحه‌بندی تکالیف" className="flex justify-between pt-2">
-            {page > 1 ? <Button asChild variant="outline"><Link href={`/dashboard/assignments?page=${page - 1}`}>صفحه قبل</Link></Button> : <span />}
-            {hasNext && <Button asChild variant="outline"><Link href={`/dashboard/assignments?page=${page + 1}`}>صفحه بعد</Link></Button>}
+          <nav
+            aria-label="صفحه‌بندی تکالیف"
+            className="flex justify-between pt-2"
+          >
+            {page > 1 ? (
+              <Button asChild variant="outline">
+                <Link href={`/dashboard/assignments?page=${page - 1}`}>
+                  صفحه قبل
+                </Link>
+              </Button>
+            ) : (
+              <span />
+            )}
+            {hasNext && (
+              <Button asChild variant="outline">
+                <Link href={`/dashboard/assignments?page=${page + 1}`}>
+                  صفحه بعد
+                </Link>
+              </Button>
+            )}
           </nav>
         </div>
       )}

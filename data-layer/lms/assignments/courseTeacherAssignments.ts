@@ -31,11 +31,7 @@ export type CourseTeacherMutationResult = {
   success: boolean;
   status: number;
   message: string;
-  code?:
-    | "VALIDATION_ERROR"
-    | "NOT_FOUND"
-    | "CONFLICT"
-    | "DATABASE_ERROR";
+  code?: "VALIDATION_ERROR" | "NOT_FOUND" | "CONFLICT" | "DATABASE_ERROR";
   assignment?: CourseTeacherAssignment;
   error?: {
     code:
@@ -124,7 +120,10 @@ export async function adminAssignCourseTeacher(
       status: 400,
       message: "شناسه دوره یا استاد نامعتبر است.",
       code: "VALIDATION_ERROR",
-      error: { code: "INVALID_ID", message: "شناسه دوره یا استاد نامعتبر است." },
+      error: {
+        code: "INVALID_ID",
+        message: "شناسه دوره یا استاد نامعتبر است.",
+      },
     };
   }
 
@@ -141,9 +140,12 @@ export async function adminAssignCourseTeacher(
       return {
         success: false,
         status: 404,
-        message: "دوره LMS یافت نشد.",
+        message: "توانای موردنظر یافت نشد.",
         code: "NOT_FOUND",
-        error: { code: "COURSE_NOT_FOUND", message: "دوره LMS یافت نشد." },
+        error: {
+          code: "COURSE_NOT_FOUND",
+          message: "توانای موردنظر یافت نشد.",
+        },
       };
     }
 
@@ -159,7 +161,10 @@ export async function adminAssignCourseTeacher(
         status: 404,
         message: "کاربر انتخاب‌شده یافت نشد.",
         code: "NOT_FOUND",
-        error: { code: "USER_NOT_FOUND", message: "کاربر انتخاب‌شده یافت نشد." },
+        error: {
+          code: "USER_NOT_FOUND",
+          message: "کاربر انتخاب‌شده یافت نشد.",
+        },
       };
     }
 

@@ -84,32 +84,34 @@ export type CourseWorkspaceRecentStudent = {
   occurredAt: string;
 };
 
-function workspaceWarnings(row: WorkspaceRow): AdminCourseWorkspace["warnings"] {
+function workspaceWarnings(
+  row: WorkspaceRow,
+): AdminCourseWorkspace["warnings"] {
   const warnings: AdminCourseWorkspace["warnings"] = [];
   if (!row.educational_course_id) {
     warnings.push({
       code: "EDUCATIONAL_COURSE_NOT_LINKED",
       message:
-        "برای این دوره فروش هنوز دوره آموزشی مرتبط ثبت نشده است. امکانات محتوا، پیشرفت و تکلیف تا زمان ایجاد ارتباط در دسترس نیست.",
+        "برای این دوره هنوز توانای مرتبط ثبت نشده است. امکانات محتوا، پیشرفت و تکلیف تا زمان ایجاد ارتباط در دسترس نیست.",
     });
     return warnings;
   }
   if (row.education_status === "draft") {
     warnings.push({
       code: "EDUCATIONAL_COURSE_DRAFT",
-      message: "دوره آموزشی مرتبط هنوز در وضعیت پیش‌نویس است.",
+      message: "توانای مرتبط هنوز در وضعیت پیش‌نویس است.",
     });
   }
   if (row.education_status === "archived") {
     warnings.push({
       code: "EDUCATIONAL_COURSE_ARCHIVED",
-      message: "دوره آموزشی مرتبط بایگانی شده است.",
+      message: "توانای مرتبط بایگانی شده است.",
     });
   }
   if (row.chapter_count === 0) {
     warnings.push({
       code: "NO_CONTENT",
-      message: "هنوز فصلی برای دوره آموزشی ایجاد نشده است.",
+      message: "هنوز فصلی برای توانا ایجاد نشده است.",
     });
   }
   if (row.education_access_count === 0) {

@@ -26,7 +26,11 @@ export function WorkspaceSectionHeader({
 export function WorkspaceStats({
   items,
 }: {
-  items: ReadonlyArray<{ label: string; value: string | number; hint?: string }>;
+  items: ReadonlyArray<{
+    label: string;
+    value: string | number;
+    hint?: string;
+  }>;
 }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -77,12 +81,12 @@ export function EducationNotLinked({
   return (
     <AdminCard>
       <AdminEmptyState
-        title="دوره آموزشی مرتبط وجود ندارد"
-        description="این دوره در صفحه عمومی و فروش فعال است، اما هنوز به یک دوره آموزشی متصل نشده است. در این مرحله ارتباط به‌صورت خودکار ساخته نمی‌شود."
+        title="توانای مرتبط وجود ندارد"
+        description="این دوره در صفحه عمومی و فروش فعال است، اما هنوز به توانا متصل نشده است. در این مرحله ارتباط به‌صورت خودکار ساخته نمی‌شود."
         action={
           <div className="flex flex-wrap justify-center gap-2">
             <Button asChild variant="outline">
-              <Link href="/admin/lms/courses">مشاهده دوره‌های آموزشی</Link>
+              <Link href="/admin/lms/courses">مشاهده توانا</Link>
             </Button>
             <Button asChild variant="ghost">
               <Link href={`/admin/courses/${commerceCourseId}/sales`}>

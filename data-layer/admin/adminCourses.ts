@@ -40,7 +40,9 @@ function validateDisplayCourseDate(value: string): void {
   }
 
   const [, year, month, day] = match;
-  const parsed = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  const parsed = new Date(
+    Date.UTC(Number(year), Number(month) - 1, Number(day)),
+  );
   if (
     parsed.getUTCFullYear() !== Number(year) ||
     parsed.getUTCMonth() + 1 !== Number(month) ||
@@ -76,7 +78,10 @@ function validateCourseFields(
       if (error) errors[field] = [error];
     }
   }
-  if (data.price !== undefined && (!Number.isFinite(data.price) || data.price < 0)) {
+  if (
+    data.price !== undefined &&
+    (!Number.isFinite(data.price) || data.price < 0)
+  ) {
     errors.price = ["قیمت باید یک عدد نامنفی باشد."];
   }
   if (
@@ -96,7 +101,9 @@ function validateCourseFields(
       validateDisplayStudentCount(data.display_student_count);
     }
   } catch {
-    errors.display_student_count = ["تعداد عمومی دانشجویان باید یک عدد صحیح نامنفی باشد."];
+    errors.display_student_count = [
+      "تعداد عمومی دانشجویان باید یک عدد صحیح نامنفی باشد.",
+    ];
   }
   try {
     if (data.display_course_date !== undefined) {
@@ -126,7 +133,7 @@ export async function adminGetAllCourses(): Promise<AdminCourse[]> {
       duration::int AS duration, href, sign_href, spot_license
     FROM courses
     ORDER BY created_at DESC
-    `
+    `,
   );
   return result.rows as AdminCourse[];
 }
@@ -159,7 +166,7 @@ export async function adminCreateCourse(data: {
 
   try {
     const created = await db.query<{ id: string }>(
-    `
+      `
     INSERT INTO courses
       (
         title, title_en, description, teacher, thumbnail_url, price, status,
@@ -169,22 +176,22 @@ export async function adminCreateCourse(data: {
     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
     RETURNING id
     `,
-    [
-      data.title,
-      data.title_en,
-      data.description,
-      data.teacher,
-      nullify(data.image),      // empty string → NULL
-      data.price,
-      data.status,
-      data.duration,
-      data.href,
-      nullify(data.sign_href),  // empty string → NULL
-      nullify(data.spot_license), // empty string → NULL
-      data.display_student_count,
-      data.display_course_date,
-    ]
-  );
+      [
+        data.title,
+        data.title_en,
+        data.description,
+        data.teacher,
+        nullify(data.image), // empty string → NULL
+        data.price,
+        data.status,
+        data.duration,
+        data.href,
+        nullify(data.sign_href), // empty string → NULL
+        nullify(data.spot_license), // empty string → NULL
+        data.display_student_count,
+        data.display_course_date,
+      ],
+    );
     revalidatePath("/admin/courses");
     revalidatePath("/courses");
     return {
@@ -205,7 +212,9 @@ export async function adminCreateCourse(data: {
   }
 }
 
-export async function adminGetCourseById(id: string): Promise<AdminCourse | null> {
+export async function adminGetCourseById(
+  id: string,
+): Promise<AdminCourse | null> {
   await requireAdmin();
   const result = await db.query(
     `
@@ -224,7 +233,7 @@ export async function adminGetCourseById(id: string): Promise<AdminCourse | null
     FROM courses
     WHERE courses.id = $1
     `,
-    [id]
+    [id],
   );
   return (result.rows[0] as AdminCourse) ?? null;
 }
@@ -245,7 +254,7 @@ export async function adminUpdateCourse(
     spot_license: string;
     display_student_count: number;
     display_course_date: string;
-  }>
+  }>,
 ): Promise<AdminMutationResult> {
   await requireAdmin();
   if (!isValidCourseId(id)) {
@@ -283,7 +292,7 @@ export async function adminUpdateCourse(
     const colVal =
       (key === "image" || key === "sign_href" || key === "spot_license") &&
       typeof val === "string"
-        ? (val.trim() || null) // empty / whitespace → SQL NULL
+        ? val.trim() || null // empty / whitespace → SQL NULL
         : val;
     entries.push([colName, colVal]);
   }
@@ -413,7 +422,7 @@ export async function adminDeleteCourse(
       ? {
           status: "archived",
           message:
-            "این دوره سابقه خرید، ثبت‌نام، گواهی یا محتوای LMS دارد؛ برای حفظ سوابق آرشیو شد و دیگر قابل خرید نیست.",
+            "این دوره سابقه خرید، ثبت‌نام، گواهی یا محتوای توانا دارد؛ برای حفظ سوابق آرشیو شد و دیگر قابل خرید نیست.",
         }
       : {
           status: "deleted",

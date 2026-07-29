@@ -21,21 +21,18 @@ export default async function EnrollmentsPage({
   const { page } = await searchParams;
   const result = await getEnrollmentsReportPage(page);
   const rows = result.items;
-  const isMissingPage =
-    result.total > 0 && result.page > result.totalPages;
+  const isMissingPage = result.total > 0 && result.page > result.totalPages;
 
   return (
     <AdminPage>
       <AdminPageHeader
         breadcrumbs={[{ label: "ثبت‌نام‌ها" }, { label: "خریدها" }]}
         title="خریدهای دوره"
-        description={`${result.total.toLocaleString("fa-IR")} ثبت‌نام حاصل از خرید یا ثبت‌نام دستی دوره‌های فروش`}
+        description={`${result.total.toLocaleString("fa-IR")} ثبت‌نام حاصل از خرید یا ثبت‌نام دستی دوره‌ها`}
         actions={
-        <a href="/api/admin/export/enrollments" download>
-          <Button size="sm">
-            خروجی اکسل (همه)
-          </Button>
-        </a>
+          <a href="/api/admin/export/enrollments" download>
+            <Button size="sm">خروجی اکسل (همه)</Button>
+          </a>
         }
       />
 
@@ -51,7 +48,10 @@ export default async function EnrollmentsPage({
           </thead>
           <tbody>
             {rows.map((row, i) => (
-              <tr key={i} className="border-t hover:bg-muted/30 transition-colors">
+              <tr
+                key={i}
+                className="border-t hover:bg-muted/30 transition-colors"
+              >
                 <td className="p-3">{row.full_name}</td>
                 <td className="p-3 font-mono">{row.phone}</td>
                 <td className="p-3">{row.course_title}</td>

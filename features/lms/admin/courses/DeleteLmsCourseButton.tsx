@@ -13,7 +13,7 @@ export function DeleteLmsCourseButton({
   return (
     <ConfirmMutationForm
       action={adminDeleteLmsCourseAction.bind(null, courseId)}
-      confirmation={`دوره آموزشی «${courseTitle}» برای همیشه حذف شود؟\nتمام فصل‌ها، درس‌ها، فایل‌ها، تکالیف و پاسخ‌های دانشجویان آن نیز حذف می‌شوند و این عملیات برگشت‌پذیر نیست.`}
+      confirmation={`دوره توانای «${courseTitle}» برای همیشه حذف شود؟\nتمام فصل‌ها، درس‌ها، فایل‌ها، تکالیف و پاسخ‌های دانشجویان آن نیز حذف می‌شوند و این عملیات برگشت‌پذیر نیست.`}
       pendingLabel="در حال حذف..."
       buttonProps={{
         size: "sm",

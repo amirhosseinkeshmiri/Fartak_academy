@@ -23,7 +23,7 @@ export function CourseWorkspaceHeader({
         <div className="flex flex-wrap items-center gap-2">
           <span>وضعیت فروش:</span>
           <AdminStatusBadge status={workspace.commerce.status} />
-          <span className="mr-2">آموزش:</span>
+          <span className="mr-2">توانا:</span>
           {workspace.education.status ? (
             <AdminStatusBadge status={workspace.education.status} />
           ) : (
@@ -34,13 +34,19 @@ export function CourseWorkspaceHeader({
       actions={
         <>
           <Button asChild variant="outline">
-            <Link href={`/courses/${workspace.identity.pageAddress}`} target="_blank" rel="noopener noreferrer">
+            <Link
+              href={`/courses/${workspace.identity.pageAddress}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               مشاهده صفحه
               <ExternalLink className="size-4" aria-hidden="true" />
             </Link>
           </Button>
           <Button asChild variant="outline">
-            <Link href={`/admin/courses/${workspace.identity.commerceCourseId}/edit`}>
+            <Link
+              href={`/admin/courses/${workspace.identity.commerceCourseId}/edit`}
+            >
               ویرایش اطلاعات فروش
             </Link>
           </Button>

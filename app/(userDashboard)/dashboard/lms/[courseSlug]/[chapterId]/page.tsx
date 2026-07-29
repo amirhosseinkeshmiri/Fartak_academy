@@ -71,10 +71,7 @@ export default async function LmsChapterPage({
     redirect("/dashboard/lms");
   }
 
-  const workspace = await getStudentCourseWorkspace(
-    course.id,
-    session.user_id,
-  );
+  const workspace = await getStudentCourseWorkspace(course.id, session.user_id);
   const chapterIndex = workspace.chapters.findIndex(
     (item) => item.id === chapterId,
   );
@@ -162,7 +159,7 @@ export default async function LmsChapterPage({
         className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
       >
         <Link href="/dashboard/lms" className="hover:text-foreground">
-          دوره‌های آموزشی
+          توانای من
         </Link>
         <ChevronLeft className="size-4" aria-hidden="true" />
         <Link
@@ -296,8 +293,12 @@ export default async function LmsChapterPage({
                             )}
                             {lesson.duration_min && (
                               <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
-                                <Clock className="size-3.5" aria-hidden="true" />
-                                {lesson.duration_min.toLocaleString("fa-IR")} دقیقه
+                                <Clock
+                                  className="size-3.5"
+                                  aria-hidden="true"
+                                />
+                                {lesson.duration_min.toLocaleString("fa-IR")}{" "}
+                                دقیقه
                               </p>
                             )}
                           </div>
