@@ -260,7 +260,6 @@ export default async function TavanaLandingPage() {
       >
         <div className="container mx-auto px-5 sm:px-8 lg:px-12">
           <div className="mx-auto max-w-3xl text-center">
-            <p className="text-sm font-bold text-[#017FF0]">ساختار برنامه</p>
             <h2 className="mt-3 text-3xl font-extrabold leading-[1.5] sm:text-4xl">
               مسیر کامل آموزش تا تجربه عملی
             </h2>
@@ -278,21 +277,21 @@ export default async function TavanaLandingPage() {
             {[
               {
                 step: "مرحله اول",
-                title: "آموزش مقدماتی",
-                value: "۴۸ ساعت",
+                title: "آموزش مقدماتی و پیشرفته",
+                value: "۹۳ ساعت",
                 icon: BookOpenCheck,
-              },
-              {
-                step: "مرحله دوم",
-                title: "آموزش پیشرفته",
-                value: "۴۵ ساعت",
-                icon: GraduationCap,
               },
               {
                 step: "مرحله سوم",
                 title: "کارورزی و منتورینگ",
                 value: "۲ ماه",
                 icon: UsersRound,
+              },
+              {
+                step: "ـ",
+                title: "نحوه برگزاری",
+                value: "آنلاین + آفلاین",
+                icon: GraduationCap,
               },
             ].map(({ step, title, value, icon: Icon }, index) => (
               <li
