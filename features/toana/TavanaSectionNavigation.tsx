@@ -2,27 +2,22 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-
-const links = [
-  ["معرفی دوره", "#why-tavana"],
-  ["مسیر آموزشی", "#learning-path"],
-  ["سرفصل‌ها", "#syllabus"],
-  ["سؤالات متداول", "#faq"],
-  ["ثبت‌نام", "#registration"],
-  ["ارتباط با ما", "#contact"],
-] as const;
+import {
+  isTavanaSectionNavigationPath,
+  tavanaSectionLinks,
+} from "./tavanaSectionNavigationModel";
 
 export function TavanaSectionNavigation() {
   const pathname = usePathname();
-  if (pathname !== "/toana") return null;
+  if (!isTavanaSectionNavigationPath(pathname)) return null;
 
   return (
     <nav
       aria-label="دسترسی سریع به بخش‌های دوره"
-      className="hidden border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 lg:block"
+      className="overflow-x-auto border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950"
     >
-      <ul className="container mx-auto flex items-center justify-center gap-8 px-12 py-4 text-sm font-semibold">
-        {links.map(([label, href]) => (
+      <ul className="mx-auto flex w-max min-w-full items-center gap-5 px-5 py-4 text-sm font-semibold sm:gap-8 sm:px-8 lg:container lg:justify-center lg:px-12">
+        {tavanaSectionLinks.map(([label, href]) => (
           <li key={href}>
             <Link
               href={href}

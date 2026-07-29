@@ -312,20 +312,6 @@ export default async function TavanaLandingPage() {
             ))}
           </ol>
 
-          <div className="mx-auto mt-6 flex max-w-2xl flex-col items-center justify-between gap-4 rounded-2xl border border-[#017FF0]/20 bg-[#017FF0]/6 px-6 py-5 text-center sm:flex-row sm:text-right">
-            <div>
-              <p className="text-sm text-slate-600 dark:text-slate-300">
-                مجموع بخش‌های مقدماتی و پیشرفته
-              </p>
-              <p className="mt-1 text-xl font-extrabold text-[#017FF0]">
-                ۹۳ ساعت آموزش مقدماتی و پیشرفته
-              </p>
-            </div>
-            <p className="max-w-56 text-xs leading-6 text-slate-500 dark:text-slate-400">
-              دوره ۲ ماهه کارورزی و منتورینگ، مرحله‌ای جدا از مجموع ۹۳ ساعت
-              آموزش است.
-            </p>
-          </div>
         </div>
       </section>
 

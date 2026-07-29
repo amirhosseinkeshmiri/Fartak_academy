@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import {
+  isTavanaSectionNavigationPath,
+  tavanaSectionLinks,
+} from "../features/toana/tavanaSectionNavigationModel.ts";
 
 const landing = readFileSync(
   "features/toana/TavanaLandingPage.tsx",
@@ -44,12 +48,13 @@ test("Tavana landing includes the approved headline and program facts", () => {
     "۴۸ ساعت",
     "۴۵ ساعت",
     "۲ ماه",
-    "۹۳ ساعت آموزش مقدماتی و پیشرفته",
+    "آموزش مقدماتی و پیشرفته",
+    "۹۳ ساعت",
     "با بهره‌مندی از یارانه آموزشی صندوق نوآوری و شکوفایی",
   ]) {
     assert.match(landing, new RegExp(copy.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   }
-  assert.match(landing, /مرحله‌ای جدا از مجموع ۹۳ ساعت/);
+  assert.match(landing, /در مجموع ۹۳ ساعت آموزش را تشکیل می‌دهند/);
   assert.doesNotMatch(landing, /تخفیف صندوق|حمایت مالی صندوق|تضمینی|صددرصد/);
 });
 
@@ -147,17 +152,21 @@ test("Tavana section navigation renders after the shared footer", () => {
     mainLayout,
     /<Footer \/>[\s\S]*<TavanaSectionNavigation \/>/,
   );
-  assert.match(sectionNavigation, /pathname !== "\/toana"/);
-  for (const anchor of [
-    "#why-tavana",
-    "#learning-path",
-    "#syllabus",
-    "#faq",
-    "#registration",
-    "#contact",
-  ]) {
-    assert.match(sectionNavigation, new RegExp(anchor));
+  assert.equal(isTavanaSectionNavigationPath("/toana"), true);
+  assert.equal(isTavanaSectionNavigationPath("/toana/"), true);
+  for (const pathname of ["/", "/courses", "/contact", "/dashboard", "/admin"]) {
+    assert.equal(isTavanaSectionNavigationPath(pathname), false);
   }
+  assert.deepEqual(tavanaSectionLinks, [
+    ["معرفی دوره", "#why-tavana"],
+    ["مسیر آموزشی", "#learning-path"],
+    ["سرفصل‌ها", "#syllabus"],
+    ["سؤالات متداول", "#faq"],
+    ["ثبت‌نام", "#registration"],
+    ["ارتباط با ما", "#contact"],
+  ]);
+  assert.doesNotMatch(sectionNavigation, /className="hidden/);
+  assert.match(sectionNavigation, /overflow-x-auto/);
   assert.doesNotMatch(sectionNavigation, /sticky|top-\[73px\]/);
 });
 
