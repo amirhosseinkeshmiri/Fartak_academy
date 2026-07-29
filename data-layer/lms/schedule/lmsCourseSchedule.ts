@@ -255,26 +255,25 @@ export async function getStudentCourseSchedule(
   await assertExactStudentScheduleAccess(courseId, userId);
   const result = await db.query<LmsScheduleDbRow>(
     `SELECT
-       item.id, item.course_id, item.chapter_id, item.teacher_id,
+       item.id, item.course_id, chapter.id AS chapter_id, item.teacher_id,
        item.title, item.description, item.starts_at, item.ends_at,
        item.delivery_type, item.location, item.status, item.sort_order,
        item.rescheduled_from, item.created_at, item.updated_at,
        chapter.title AS chapter_title,
        CASE
          WHEN teacher.id IS NULL THEN NULL
-         ELSE COALESCE(
-           NULLIF(
-             TRIM(
-               COALESCE(teacher_info.first_name, '') || ' ' ||
-               COALESCE(teacher_info.last_name, '')
-             ),
-             ''
+         ELSE NULLIF(
+           TRIM(
+             COALESCE(teacher_info.first_name, '') || ' ' ||
+             COALESCE(teacher_info.last_name, '')
            ),
-           teacher.phone
+           ''
          )
        END AS teacher_name
      FROM lms_course_schedule_items item
-     LEFT JOIN lms_chapters chapter ON chapter.id = item.chapter_id
+     LEFT JOIN lms_chapters chapter
+       ON chapter.id = item.chapter_id
+      AND chapter.course_id = item.course_id
      LEFT JOIN users teacher ON teacher.id = item.teacher_id
      LEFT JOIN users_info teacher_info ON teacher_info.user_id = teacher.id
      WHERE item.course_id = $1
@@ -295,26 +294,25 @@ export async function getNextStudentCourseSession(
   await assertExactStudentScheduleAccess(courseId, userId);
   const result = await db.query<LmsScheduleDbRow>(
     `SELECT
-       item.id, item.course_id, item.chapter_id, item.teacher_id,
+       item.id, item.course_id, chapter.id AS chapter_id, item.teacher_id,
        item.title, item.description, item.starts_at, item.ends_at,
        item.delivery_type, item.location, item.status, item.sort_order,
        item.rescheduled_from, item.created_at, item.updated_at,
        chapter.title AS chapter_title,
        CASE
          WHEN teacher.id IS NULL THEN NULL
-         ELSE COALESCE(
-           NULLIF(
-             TRIM(
-               COALESCE(teacher_info.first_name, '') || ' ' ||
-               COALESCE(teacher_info.last_name, '')
-             ),
-             ''
+         ELSE NULLIF(
+           TRIM(
+             COALESCE(teacher_info.first_name, '') || ' ' ||
+             COALESCE(teacher_info.last_name, '')
            ),
-           teacher.phone
+           ''
          )
        END AS teacher_name
      FROM lms_course_schedule_items item
-     LEFT JOIN lms_chapters chapter ON chapter.id = item.chapter_id
+     LEFT JOIN lms_chapters chapter
+       ON chapter.id = item.chapter_id
+      AND chapter.course_id = item.course_id
      LEFT JOIN users teacher ON teacher.id = item.teacher_id
      LEFT JOIN users_info teacher_info ON teacher_info.user_id = teacher.id
      WHERE item.course_id = $1

@@ -28,6 +28,15 @@ const workspaceUi = readFileSync(
   "features/lms/student/LearnerWorkspaceUI.tsx",
   "utf8",
 );
+const scheduleUi = readFileSync(
+  "features/lms/student/StudentCourseSchedule.tsx",
+  "utf8",
+);
+const scheduleData = readFileSync(
+  "data-layer/lms/schedule/lmsCourseSchedule.ts",
+  "utf8",
+);
+const scheduleTypes = readFileSync("features/lms/schedule/types.ts", "utf8");
 
 test("student course and chapter workspaces preserve existing LMS authorization", () => {
   for (const source of [coursePage, chapterPage]) {
@@ -40,20 +49,25 @@ test("student course and chapter workspaces preserve existing LMS authorization"
     chapterPage,
     /workspace\.chapters\.findIndex\([\s\S]+item\.id === chapterId/,
   );
-  assert.doesNotMatch(workspaceLoader, /requireAdmin|requireTeacher|requireMentor/);
+  assert.doesNotMatch(
+    workspaceLoader,
+    /requireAdmin|requireTeacher|requireMentor/,
+  );
 });
 
 test("student course access distinguishes expected denial from infrastructure failure", () => {
-  for (const code of [
-    "UNAUTHENTICATED",
-    "WRONG_ROLE",
-    "NO_LMS_ENROLLMENT",
-  ]) {
+  for (const code of ["UNAUTHENTICATED", "WRONG_ROLE", "NO_LMS_ENROLLMENT"]) {
     assert.match(lmsRbac, new RegExp(`"${code}"`));
   }
-  assert.match(lmsRbac, /throw new StudentCourseAccessError\("NO_LMS_ENROLLMENT"\)/);
+  assert.match(
+    lmsRbac,
+    /throw new StudentCourseAccessError\("NO_LMS_ENROLLMENT"\)/,
+  );
   assert.match(coursePage, /error instanceof StudentCourseAccessError/);
-  assert.match(coursePage, /if \(error\.code === "UNAUTHENTICATED"\) redirect\("\/login"\)/);
+  assert.match(
+    coursePage,
+    /if \(error\.code === "UNAUTHENTICATED"\) redirect\("\/login"\)/,
+  );
   assert.match(coursePage, /throw error/);
   assert.doesNotMatch(
     coursePage,
@@ -65,10 +79,7 @@ test("student course access distinguishes expected denial from infrastructure fa
 test("course list shows safe denial feedback and a native full-card course link", () => {
   assert.match(courseListPage, /access === "denied"/);
   assert.match(courseListPage, /دسترسی آموزشی شما به این دوره فعال نیست/);
-  assert.match(
-    courseListPage,
-    /href=\{`\/dashboard\/lms\/\$\{c\.slug\}`\}/,
-  );
+  assert.match(courseListPage, /href=\{`\/dashboard\/lms\/\$\{c\.slug\}`\}/);
   for (const cta of ["شروع دوره", "ادامه دوره", "مشاهده دوره"]) {
     assert.match(courseListPage, new RegExp(cta));
   }
@@ -81,7 +92,7 @@ test("course list shows safe denial feedback and a native full-card course link"
   assert.match(courseListPage, /invalid_slug/);
 });
 
-test("course workspace derives learning state and exposes no fabricated schedule", () => {
+test("course workspace loads the enrollment-scoped schedule without replacing learning priority", () => {
   for (const state of ["شروع نشده", "در حال یادگیری", "تکمیل‌شده"]) {
     assert.match(coursePage, new RegExp(state));
   }
@@ -93,12 +104,122 @@ test("course workspace derives learning state and exposes no fabricated schedule
   ]) {
     assert.match(coursePage, new RegExp(action));
   }
-  assert.match(coursePage, /title="برنامه برگزاری"/);
   assert.match(
     coursePage,
-    /برنامه برگزاری این دوره هنوز اعلام نشده است/,
+    /getStudentCourseSchedule\(course\.id, session\.user_id\)/,
   );
+  assert.match(
+    coursePage,
+    /getNextStudentCourseSession\(course\.id, session\.user_id\)/,
+  );
+  assert.match(coursePage, /deriveLmsCourseDeliveryStatus\(schedule\)/);
+  assert.match(coursePage, /<StudentCourseSchedule/);
+  assert.match(coursePage, /returnedChapter \?\?/);
+  assert.match(coursePage, /unsubmittedChapter \?\?/);
+  assert.match(coursePage, /incompleteChapter \?\?/);
   assert.doesNotMatch(coursePage, /starts_at|ends_at|meeting_url|next_session/);
+});
+
+test("student schedule access remains exact LMS enrollment access", () => {
+  assert.match(scheduleData, /assertStudentCourseAccess\(courseId\)/);
+  assert.match(scheduleData, /access\.session\.user_id !== userId/);
+  assert.match(
+    scheduleData,
+    /item\.status IN \('scheduled', 'completed', 'cancelled', 'rescheduled'\)/,
+  );
+  assert.match(
+    scheduleData,
+    /item\.status IN \('scheduled', 'rescheduled'\)[\s\S]*item\.starts_at > NOW\(\)/,
+  );
+  assert.doesNotMatch(scheduleData, /FROM enrollments|JOIN enrollments/);
+  assert.doesNotMatch(scheduleData, /catch[\s\S]*return \[\]/);
+});
+
+test("student schedule chapter links require same-course ancestry", () => {
+  const studentReads = scheduleData.match(
+    /export async function getStudentCourseSchedule([\s\S]*?)export async function createCourseScheduleItem/,
+  )?.[1];
+  assert.ok(studentReads);
+  assert.match(
+    studentReads,
+    /chapter\.id = item\.chapter_id[\s\S]*chapter\.course_id = item\.course_id/,
+  );
+  assert.match(studentReads, /chapter\.id AS chapter_id/);
+  assert.doesNotMatch(studentReads, /teacher\.phone/);
+  assert.match(
+    scheduleUi,
+    /href=\{`\/dashboard\/lms\/\$\{courseSlug\}\/\$\{item\.chapterId\}`\}/,
+  );
+  assert.match(scheduleUi, /جلسه عمومی دوره/);
+});
+
+test("delivery and learning statuses are presented independently in Persian", () => {
+  for (const label of [
+    "برنامه اعلام نشده",
+    "در انتظار شروع",
+    "در حال برگزاری",
+    "پایان‌یافته",
+  ]) {
+    assert.match(scheduleUi, new RegExp(label));
+  }
+  assert.match(scheduleUi, /وضعیت برگزاری:/);
+  assert.match(coursePage, /وضعیت یادگیری شما:/);
+});
+
+test("next session and timetable expose approved student-safe details", () => {
+  for (const copy of [
+    "جلسه بعدی",
+    "برنامه برگزاری دوره",
+    "تاریخ و ساعت",
+    "فصل مرتبط",
+    "مدرس مشخص نشده",
+    "نوع برگزاری",
+    "لینک ورود نزدیک زمان جلسه در دسترس قرار می‌گیرد.",
+  ]) {
+    assert.match(scheduleUi, new RegExp(copy));
+  }
+  for (const status of [
+    "برنامه‌ریزی‌شده",
+    "برگزارشده",
+    "لغوشده",
+    "زمان تغییر کرده",
+  ]) {
+    assert.match(scheduleUi, new RegExp(status));
+  }
+  assert.match(
+    scheduleUi,
+    /formatScheduleDateTime\(item\.startsAt, item\.endsAt\)/,
+  );
+  assert.match(scheduleUi, /زمان قبلی:/);
+  assert.match(scheduleUi, /item\.rescheduledFrom/);
+  assert.match(scheduleUi, /hidden md:block/);
+  assert.match(scheduleUi, /md:hidden/);
+  assert.doesNotMatch(scheduleUi, /onClick|group-hover|hover:[^"]*block/);
+});
+
+test("schedule empty states distinguish unpublished, ended, and no future session", () => {
+  for (const copy of [
+    "برنامه برگزاری این دوره هنوز اعلام نشده است.",
+    "جلسه آینده‌ای برای این دوره ثبت نشده است.",
+    "جلسه‌های برنامه‌ریزی‌شده این دوره به پایان رسیده‌اند.",
+  ]) {
+    assert.match(scheduleUi, new RegExp(copy));
+  }
+  assert.match(scheduleUi, /items\.length === 0/);
+  assert.match(scheduleUi, /deliveryStatus === "completed"/);
+});
+
+test("student schedule serializes no private teacher data or meeting link", () => {
+  const studentModel = scheduleTypes.match(
+    /export type StudentLmsScheduleItem = \{([\s\S]*?)\n\};/,
+  )?.[1];
+  assert.ok(studentModel);
+  assert.doesNotMatch(studentModel, /meetingUrl|teacherId|email|phone/);
+  assert.doesNotMatch(scheduleUi, /meetingUrl|teacherId|email|phone/);
+  assert.doesNotMatch(
+    scheduleUi,
+    /ویرایش|حذف|لغو جلسه|sortOrder|createdAt|updatedAt/,
+  );
 });
 
 test("course workspace has a narrow safe retry boundary", () => {
@@ -113,10 +234,7 @@ test("workspace summary scopes progress, tasks, teachers, and mentors", () => {
   assert.match(workspaceLoader, /WHERE chapter\.course_id = \$1/);
   assert.match(workspaceLoader, /progress\.user_id = \$2/);
   assert.match(workspaceLoader, /submission\.student_id = \$2/);
-  assert.match(
-    workspaceLoader,
-    /teacher_assignment\.chapter_id = chapter\.id/,
-  );
+  assert.match(workspaceLoader, /teacher_assignment\.chapter_id = chapter\.id/);
   assert.match(workspaceLoader, /assignment\.student_id = \$1/);
   assert.match(workspaceLoader, /assignment\.course_id = \$2/);
   assert.match(workspaceLoader, /chat\.conversation_type = 'mentor_student'/);
@@ -139,7 +257,10 @@ test("course workspace presents progress, ordered chapters, team, and next actio
   assert.match(coursePage, /workspace\.chapters\.map/);
   assert.match(coursePage, /returned_task_count > 0/);
   assert.match(coursePage, /completed_lesson_count < chapter\.lesson_count/);
-  assert.match(coursePage, /href=\{`\/dashboard\/lms\/\$\{courseSlug\}\/\$\{chapter\.id\}`\}/);
+  assert.match(
+    coursePage,
+    /href=\{`\/dashboard\/lms\/\$\{courseSlug\}\/\$\{chapter\.id\}`\}/,
+  );
 });
 
 test("chapter workspace keeps lessons, files, tasks, submissions, and team together", () => {
@@ -159,7 +280,10 @@ test("chapter workspace keeps lessons, files, tasks, submissions, and team toget
   assert.match(chapterPage, /<LessonCompleteButton/);
   assert.match(chapterPage, /<TaskSubmitForm/);
   assert.match(chapterPage, /\/api\/lms\/files\//);
-  assert.match(chapterPage, /getStudentSubmission\(task\.id, session\.user_id\)/);
+  assert.match(
+    chapterPage,
+    /getStudentSubmission\(task\.id, session\.user_id\)/,
+  );
   assert.match(chapterPage, /SUBMISSION_LABELS\[submission\.status\]/);
 });
 
@@ -177,7 +301,10 @@ test("phase four preserves assignment storage and the workspace loader boundary"
   const changed = execFileSync("git", ["diff", "--name-only", "HEAD"], {
     encoding: "utf8",
   });
-  assert.doesNotMatch(changed, /migrations\/021_lms_task_files_and_submission_revisions\.sql/);
+  assert.doesNotMatch(
+    changed,
+    /migrations\/021_lms_task_files_and_submission_revisions\.sql/,
+  );
   assert.doesNotMatch(changed, /utils\/lmsPrivateStorage\.ts/);
   assert.doesNotMatch(workspaceLoader, /lms_task_files|submission_revisions/);
   assert.match(chapterPage, /getSubmissionRevisions|getTaskFiles/);

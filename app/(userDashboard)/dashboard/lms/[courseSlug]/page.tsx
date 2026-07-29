@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import {
   BookOpen,
-  CalendarClock,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
@@ -16,7 +15,12 @@ import { Button } from "@/components/ui/button";
 import { getSession } from "@/data-layer/user/getSession";
 import { getLmsCourse } from "@/data-layer/lms/courses/getLmsCourse";
 import { getStudentCourseWorkspace } from "@/data-layer/lms/student/getStudentCourseWorkspace";
+import {
+  getNextStudentCourseSession,
+  getStudentCourseSchedule,
+} from "@/data-layer/lms/schedule/lmsCourseSchedule";
 import { CourseProgressBar } from "@/features/lms/student/CourseProgressBar";
+import { StudentCourseSchedule } from "@/features/lms/student/StudentCourseSchedule";
 import {
   CompletionState,
   LearnerPanel,
@@ -27,6 +31,7 @@ import {
   assertStudentCourseAccess,
   StudentCourseAccessError,
 } from "@/utils/lmsRbac";
+import { deriveLmsCourseDeliveryStatus } from "@/lib/lmsCourseDeliveryStatus";
 
 export const dynamic = "force-dynamic";
 
@@ -68,10 +73,12 @@ export default async function LmsCourseDetailPage({
     throw error;
   }
 
-  const workspace = await getStudentCourseWorkspace(
-    course.id,
-    session.user_id,
-  );
+  const [workspace, schedule, nextSession] = await Promise.all([
+    getStudentCourseWorkspace(course.id, session.user_id),
+    getStudentCourseSchedule(course.id, session.user_id),
+    getNextStudentCourseSession(course.id, session.user_id),
+  ]);
+  const deliveryStatus = deriveLmsCourseDeliveryStatus(schedule);
   const totalLessons = workspace.chapters.reduce(
     (total, chapter) => total + chapter.lesson_count,
     0,
@@ -95,8 +102,7 @@ export default async function LmsCourseDetailPage({
   const remainingTasks =
     Math.max(totalTasks - submittedTasks, 0) + returnedTasks;
 
-  const courseComplete =
-    totalLessons > 0 && completedLessons === totalLessons;
+  const courseComplete = totalLessons > 0 && completedLessons === totalLessons;
   const learningStatus = courseComplete
     ? "تکمیل‌شده"
     : completedLessons === 0 && submittedTasks === 0
@@ -145,7 +151,9 @@ export default async function LmsCourseDetailPage({
       <header className="overflow-hidden rounded-3xl bg-gradient-to-l from-sky-700 via-blue-700 to-indigo-800 p-6 text-white shadow-lg sm:p-8">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-end">
           <div>
-            <p className="text-sm font-medium text-blue-100">فضای آموزشی دوره</p>
+            <p className="text-sm font-medium text-blue-100">
+              فضای آموزشی دوره
+            </p>
             <h1 className="mt-2 text-2xl font-extrabold leading-10 sm:text-3xl">
               {course.title}
             </h1>
@@ -155,7 +163,7 @@ export default async function LmsCourseDetailPage({
               </p>
             )}
             <p className="mt-4 inline-flex rounded-full bg-white/15 px-3 py-1 text-sm font-semibold">
-              وضعیت یادگیری: {learningStatus}
+              وضعیت یادگیری شما: {learningStatus}
             </p>
             <div className="mt-5 max-w-xl rounded-2xl bg-white/10 p-4 backdrop-blur-sm">
               <div className="mb-2 flex items-center justify-between text-sm">
@@ -216,15 +224,12 @@ export default async function LmsCourseDetailPage({
         />
       </div>
 
-      <LearnerPanel
-        title="برنامه برگزاری"
-        description="زمان جلسات دوره پس از اعلام برنامه در همین بخش نمایش داده می‌شود."
-        icon={CalendarClock}
-      >
-        <p className="rounded-xl bg-muted/50 p-4 text-sm leading-7 text-muted-foreground">
-          برنامه برگزاری این دوره هنوز اعلام نشده است.
-        </p>
-      </LearnerPanel>
+      <StudentCourseSchedule
+        items={schedule}
+        nextSession={nextSession}
+        deliveryStatus={deliveryStatus}
+        courseSlug={courseSlug}
+      />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
         <LearnerPanel
@@ -296,7 +301,10 @@ export default async function LmsCourseDetailPage({
                           />
                           <span className="mr-auto inline-flex items-center gap-1 text-xs font-medium text-primary">
                             ورود به فصل
-                            <ChevronLeft className="size-3.5" aria-hidden="true" />
+                            <ChevronLeft
+                              className="size-3.5"
+                              aria-hidden="true"
+                            />
                           </span>
                         </div>
                       </div>
@@ -333,7 +341,8 @@ export default async function LmsCourseDetailPage({
                 </Button>
               ) : workspace.mentor ? (
                 <p className="rounded-xl bg-muted p-3 text-xs leading-6 text-muted-foreground">
-                  گفت‌وگو پس از ایجاد جلسه پیام توسط منتور در دسترس قرار می‌گیرد.
+                  گفت‌وگو پس از ایجاد جلسه پیام توسط منتور در دسترس قرار
+                  می‌گیرد.
                 </p>
               ) : null}
             </div>
