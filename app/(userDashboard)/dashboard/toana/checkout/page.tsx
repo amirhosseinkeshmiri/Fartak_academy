@@ -7,12 +7,16 @@ import { getSession } from "@/data-layer/user/getSession";
 import { getPublicToanaCourses } from "@/data-layer/lms/courses/getPublicToanaCourses";
 import { TavanaCheckoutContinuation } from "@/features/toana/TavanaCheckoutContinuation";
 import { isCanonicalUuid } from "@/lib/lmsCommunication";
+import { decideCoursePurchaseAvailability } from "@/lib/coursePurchaseAvailability";
 
 export const dynamic = "force-dynamic";
 
 type EligibilityRow = {
   first_name: string | null;
-  commerce_available: boolean;
+  commerce_row_found: boolean;
+  commerce_status: string | null;
+  commerce_is_listed: boolean | null;
+  trusted_tavana_link: boolean;
   lms_enrolled: boolean;
   commerce_enrolled: boolean;
 };
@@ -49,6 +53,7 @@ export default async function TavanaCheckoutPage({
   searchParams: Promise<{ register?: string; attempt?: string }>;
 }) {
   const { register, attempt } = await searchParams;
+  const requestId = crypto.randomUUID();
   if (register !== "1" || !isCanonicalUuid(attempt)) {
     redirect("/toana");
   }
@@ -72,12 +77,17 @@ export default async function TavanaCheckoutPage({
   const eligibility = await db.query<EligibilityRow>(
     `SELECT
        ui.first_name,
+       commerce.id IS NOT NULL AS commerce_row_found,
+       commerce.status AS commerce_status,
+       commerce.is_listed AS commerce_is_listed,
        EXISTS (
          SELECT 1
-           FROM courses commerce
-          WHERE commerce.id = $2
-            AND commerce.is_listed = TRUE
-       ) AS commerce_available,
+         FROM lms_courses trusted_lms
+         WHERE trusted_lms.id = $3
+           AND trusted_lms.program_key = 'tavana'
+           AND trusted_lms.status = 'published'
+           AND trusted_lms.commerce_course_id = $2
+       ) AS trusted_tavana_link,
        EXISTS (
          SELECT 1
            FROM lms_enrollments enrollment
@@ -92,11 +102,21 @@ export default async function TavanaCheckoutPage({
        ) AS commerce_enrolled
      FROM users user_account
      LEFT JOIN users_info ui ON ui.user_id = user_account.id
+     LEFT JOIN courses commerce ON commerce.id = $2
      WHERE user_account.id = $1
      LIMIT 1`,
     [session.user_id, course.commerce_course_id, course.id],
   );
   const status = eligibility.rows[0];
+  const commerceAvailability = decideCoursePurchaseAvailability(
+    {
+      commerceRowFound: status?.commerce_row_found ?? false,
+      status: status?.commerce_status ?? null,
+      isListed: status?.commerce_is_listed ?? null,
+      trustedTavanaLink: status?.trusted_tavana_link ?? false,
+    },
+    "tavana_registration",
+  );
 
   if (!status?.first_name) {
     redirect(
@@ -122,10 +142,18 @@ export default async function TavanaCheckoutPage({
     );
   }
 
-  if (!status.commerce_available) {
+  if (!commerceAvailability.available) {
     console.error("tavana_checkout_unavailable", {
-      reason: "commerce_course_unavailable",
+      requestId,
+      reason: commerceAvailability.reason,
+      lmsCourseId: course.id,
       commerceCourseId: course.commerce_course_id,
+      commerceRowFound: status?.commerce_row_found ?? false,
+      commerceStatus: status?.commerce_status ?? null,
+      isListed: status?.commerce_is_listed ?? null,
+      trustedTavanaLink: status?.trusted_tavana_link ?? false,
+      purchaseContext: "tavana_registration",
+      available: commerceAvailability.available,
     });
     return (
       <CheckoutUnavailable message="دوره توانا در حال حاضر قابل خرید نیست. لطفاً بعداً دوباره تلاش کنید." />

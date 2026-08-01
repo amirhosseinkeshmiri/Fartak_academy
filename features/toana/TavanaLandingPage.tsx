@@ -15,7 +15,6 @@ import { Button } from "@/components/ui/button";
 import { getPublicToanaCourses } from "@/data-layer/lms/courses/getPublicToanaCourses";
 import { TavanaRegistrationButton } from "./TavanaRegistrationButton";
 import { TavanaFaq, type TavanaFaqItem } from "./TavanaInteractiveSections";
-import { TavanaSectionNavigation } from "./TavanaSectionNavigation";
 import { getSession } from "@/data-layer/user/getSession";
 import { getInnovationFundEligibility } from "@/data-layer/cart/getInnovationFundEligibility";
 import { calculateInnovationFundQuote } from "@/lib/cartPricing";
@@ -454,7 +453,6 @@ export default async function TavanaLandingPage() {
           </div>
         </section>
       </div>
-      <TavanaSectionNavigation />
     </>
   );
 }

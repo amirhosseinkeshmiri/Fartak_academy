@@ -17,10 +17,23 @@ function logStage(
   userId: string | null,
   stage: string,
   postgresCode?: string,
+  postgresConstraint?: string,
 ) {
-  const entry = { requestId, method, userId, stage, postgresCode };
+  const entry = {
+    requestId,
+    method,
+    userId,
+    stage,
+    postgresCode,
+    postgresConstraint,
+  };
   if (postgresCode) console.error("user-info mutation failed", entry);
   else console.info("user-info request", entry);
+}
+
+function postgresConstraintName(error: unknown): string | undefined {
+  if (!error || typeof error !== "object" || !("constraint" in error)) return;
+  return typeof error.constraint === "string" ? error.constraint : undefined;
 }
 
 function postgresErrorCode(error: unknown): string | undefined {
@@ -205,7 +218,14 @@ export async function POST(req: Request) {
     );
   } catch (error: unknown) {
     const code = postgresErrorCode(error);
-    logStage(requestId, "POST", session.user_id, "database-error", code);
+    logStage(
+      requestId,
+      "POST",
+      session.user_id,
+      "database-error",
+      code,
+      code === "23505" ? postgresConstraintName(error) : undefined,
+    );
     if (code === "23505") {
       return failure("این کد ملی یا شماره تماس قبلاً ثبت شده است.", 409);
     }

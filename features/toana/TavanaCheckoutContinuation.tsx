@@ -43,10 +43,8 @@ export function TavanaCheckoutContinuation({
         );
 
         if (!tavanaCart) {
-          const addResponse = await fetch("/api/cart", {
+          const addResponse = await fetch("/api/cart/tavana", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ course: commerceCourseId }),
           });
           if (!addResponse.ok) throw new Error("cart preparation failed");
 
@@ -107,7 +105,10 @@ export function TavanaCheckoutContinuation({
       className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center gap-4 text-center"
       aria-live="polite"
     >
-      <Loader2 className="size-12 animate-spin text-primary" aria-hidden="true" />
+      <Loader2
+        className="size-12 animate-spin text-primary"
+        aria-hidden="true"
+      />
       <h1 className="text-xl font-bold">در حال انتقال به درگاه پرداخت</h1>
       <p className="text-sm leading-7 text-muted-foreground">
         سبد خرید و مبلغ نهایی در سرور بررسی می‌شود. لطفاً این صفحه را نبندید.

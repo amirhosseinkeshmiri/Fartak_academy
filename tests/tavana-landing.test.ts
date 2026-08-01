@@ -26,10 +26,12 @@ const cartPage = readFileSync(
   "utf8",
 );
 const mainLayout = readFileSync("app/(main)/layout.tsx", "utf8");
+const tavanaPage = readFileSync("app/(main)/toana/page.tsx", "utf8");
 const sectionNavigation = readFileSync(
   "features/toana/TavanaSectionNavigation.tsx",
   "utf8",
 );
+const tavanaCartRoute = readFileSync("app/api/cart/tavana/route.ts", "utf8");
 
 test("Tavana landing includes the approved headline and program facts", () => {
   for (const copy of [
@@ -44,13 +46,17 @@ test("Tavana landing includes the approved headline and program facts", () => {
     "۲ ماه",
     "آموزش مقدماتی و پیشرفته",
     "۹۳ ساعت",
-    "با بهره‌مندی از یارانه آموزشی صندوق نوآوری و شکوفایی",
   ]) {
     assert.match(
       landing,
       new RegExp(copy.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
     );
   }
+  const hero = landing.slice(0, landing.indexOf('id="learning-path"'));
+  assert.match(
+    hero,
+    /با بهره‌مندی از یارانه آموزشی صندوق نوآوری و شکوفایی/,
+  );
   assert.match(landing, /در مجموع ۹۳ ساعت آموزش را تشکیل می‌دهند/);
   assert.doesNotMatch(landing, /تخفیف صندوق|حمایت مالی صندوق|تضمینی|صددرصد/);
 });
@@ -114,10 +120,22 @@ test("Tavana hero omits the embedded overlay and quick-fact cards", () => {
   assert.match(landing, /دریافت مشاوره/);
 });
 
-test("Tavana section navigation renders before the shared footer", () => {
-  assert.match(landing, /<\/div>[\s\S]*<TavanaSectionNavigation \/>/);
+test("Tavana section navigation renders once between shared header and hero", () => {
+  assert.equal(
+    `${tavanaPage}\n${landing}`.match(/<TavanaSectionNavigation \/>/g)?.length,
+    1,
+  );
+  assert.ok(
+    tavanaPage.indexOf("<TavanaSectionNavigation />") <
+      tavanaPage.indexOf("<TavanaLandingPage />"),
+  );
+  assert.doesNotMatch(landing, /TavanaSectionNavigation/);
+  assert.doesNotMatch(tavanaPage, /<MainHeader|<Footer/);
   assert.doesNotMatch(landing, /<main[\s>]/);
-  assert.match(mainLayout, /\{children\}[\s\S]*<\/main>[\s\S]*<Footer \/>/);
+  assert.match(
+    mainLayout,
+    /<MainHeader \/>[\s\S]*<main[^>]*>\{children\}<\/main>[\s\S]*<Footer \/>/,
+  );
   assert.deepEqual(tavanaSectionLinks, [
     ["معرفی دوره", "#why-tavana"],
     ["مسیر آموزشی", "#learning-path"],
@@ -127,11 +145,27 @@ test("Tavana section navigation renders before the shared footer", () => {
   ]);
   assert.doesNotMatch(sectionNavigation, /className="hidden/);
   assert.match(sectionNavigation, /overflow-x-auto/);
+  assert.match(sectionNavigation, /dir="rtl"/);
+  assert.match(sectionNavigation, /border-b/);
+  assert.doesNotMatch(sectionNavigation, /border-t/);
+  assert.match(tavanaPage, /className="pt-20"/);
   assert.doesNotMatch(
     sectionNavigation,
     /sticky|top-\[73px\]|usePathname|return null/,
   );
-  assert.doesNotMatch(sectionNavigation, /#syllabus|سرفصل‌ها/);
+  assert.doesNotMatch(
+    sectionNavigation,
+    /#curriculum|#mentoring|#syllabus|سرفصل‌ها|تجربه همراهی/,
+  );
+
+  for (const [, target] of tavanaSectionLinks) {
+    const id = target.slice(1);
+    assert.equal(
+      landing.match(new RegExp(`id=["']${id}["']`, "g"))?.length,
+      1,
+      `${target} must identify exactly one landing-page section`,
+    );
+  }
 });
 
 test("Tavana learning path keeps valid list structure and responsive columns", () => {
@@ -261,7 +295,11 @@ test("Tavana checkout validates enrollment and commerce linkage server-side", ()
   assert.match(checkoutPage, /course\?\.commerce_course_id/);
   assert.match(checkoutPage, /FROM lms_enrollments enrollment/);
   assert.match(checkoutPage, /FROM enrollments enrollment/);
-  assert.match(checkoutPage, /commerce\.is_listed = TRUE/);
+  assert.match(checkoutPage, /commerce\.status AS commerce_status/);
+  assert.match(checkoutPage, /trusted_lms\.program_key = 'tavana'/);
+  assert.match(checkoutPage, /trusted_lms\.commerce_course_id = \$2/);
+  assert.match(checkoutPage, /"tavana_registration"/);
+  assert.doesNotMatch(checkoutPage, /commerce\.is_listed = TRUE/);
   assert.match(
     checkoutPage,
     /redirect\(`\/dashboard\/lms\/\$\{course\.slug\}`\)/,
@@ -282,7 +320,7 @@ test("Tavana checkout consumes one explicit attempt before existing APIs", () =>
   assert.match(checkoutContinuation, /started\.current/);
   assert.match(
     checkoutContinuation,
-    /sessionStorage\.removeItem\(attemptKey\)[\s\S]+fetch\("\/api\/cart"/,
+    /sessionStorage\.removeItem\(attemptKey\)[\s\S]+fetch\("\/api\/cart\/tavana"/,
   );
   assert.match(checkoutContinuation, /getCart\(\)/);
   assert.match(checkoutContinuation, /SendPayment\(tavanaCart\.uuid\)/);
@@ -293,6 +331,39 @@ test("Tavana checkout consumes one explicit attempt before existing APIs", () =>
     cartPage,
     /const handleCheckout = async[\s\S]+SendPayment\(cart\[0\]\.uuid, discountCode, withTax\)/,
   );
+});
+
+test("empty-cart Tavana continuation uses a server-derived dedicated add route", () => {
+  assert.match(checkoutContinuation, /if \(!tavanaCart\)/);
+  assert.match(checkoutContinuation, /fetch\("\/api\/cart\/tavana"/);
+  assert.doesNotMatch(
+    checkoutContinuation,
+    /JSON\.stringify\(\{\s*(?:isTavana|purchaseContext)/,
+  );
+  assert.match(tavanaCartRoute, /FROM lms_courses lms/);
+  assert.match(tavanaCartRoute, /lms\.program_key = 'tavana'/);
+  assert.match(tavanaCartRoute, /commerce\.status = 'active'/);
+  assert.doesNotMatch(
+    tavanaCartRoute,
+    /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i,
+  );
+});
+
+test("Tavana rejection diagnostics expose safe availability facts", () => {
+  for (const field of [
+    "requestId",
+    "lmsCourseId",
+    "commerceCourseId",
+    "commerceRowFound",
+    "commerceStatus",
+    "isListed",
+    "trustedTavanaLink",
+    "purchaseContext",
+    "available",
+  ]) {
+    assert.match(checkoutPage, new RegExp(field));
+  }
+  assert.doesNotMatch(checkoutPage, /innovation_fund_answer|national_code|OTP/);
 });
 
 test("Tavana payment failure safely returns to the ordinary cart", () => {
@@ -357,8 +428,11 @@ test("assignment work does not touch frozen Tavana or commerce files", () => {
   ]);
   const layoutOnlyExceptions = new Set([
     "app/(main)/layout.tsx",
+    "app/(main)/toana/page.tsx",
     "features/toana/TavanaLandingPage.tsx",
     "features/toana/TavanaSectionNavigation.tsx",
+    "features/toana/TavanaCheckoutContinuation.tsx",
+    "app/(userDashboard)/dashboard/toana/checkout/page.tsx",
   ]);
 
   for (const file of changed) {

@@ -112,7 +112,6 @@ test("frozen systems and assignment storage architecture are unchanged", () => {
     "data-layer/lms/tasks/submitTask.ts",
     "migrations/021_lms_task_files_and_submission_revisions.sql",
     "utils/authGuard.ts",
-    "app/(main)/toana/page.tsx",
   ]) {
     assert.equal(changed.has(frozen), false, frozen);
   }

@@ -151,6 +151,15 @@ test("profile diagnostics expose stages and PostgreSQL code but no personal valu
   assert.doesNotMatch(userInfoRoute, /console\.(?:info|error)\([^\n]*phone/);
 });
 
+test("profile uniqueness diagnostics log only the safe constraint identifier", () => {
+  assert.match(userInfoRoute, /postgresConstraintName/);
+  assert.match(
+    userInfoRoute,
+    /code === "23505" \? postgresConstraintName\(error\)/,
+  );
+  assert.doesNotMatch(userInfoRoute, /error\.detail|error\.message/);
+});
+
 test("innovation fund option and question use one Persian canonical value", () => {
   assert.equal(INNOVATION_FUND_SIGNUP_MODEL, "صندوق نوآوری و شکوفایی");
   assert.match(profileFields, /SIGNUP_MODEL_OPTIONS\.map/);

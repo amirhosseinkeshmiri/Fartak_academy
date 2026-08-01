@@ -98,6 +98,17 @@ export async function GET() {
               AS cart_course(course_id)
             JOIN courses available_course
               ON available_course.id = cart_course.course_id
+             AND available_course.status = 'active'
+             AND (
+               available_course.is_listed = TRUE
+               OR EXISTS (
+                 SELECT 1
+                 FROM lms_courses trusted_lms
+                 WHERE trusted_lms.commerce_course_id = available_course.id
+                   AND trusted_lms.program_key = 'tavana'
+                   AND trusted_lms.status = 'published'
+               )
+             )
            WHERE c.user_id = $1
              AND c.status = 'pending'
            ORDER BY available_course.id::text
@@ -353,6 +364,7 @@ export async function POST(req: NextRequest) {
           SELECT id
             FROM courses
            WHERE id::text = $2
+             AND status = 'active'
              AND is_listed = TRUE
            FOR KEY SHARE
         ) course

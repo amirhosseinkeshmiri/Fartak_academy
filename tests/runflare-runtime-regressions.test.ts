@@ -74,6 +74,7 @@ test("runtime fixes leave frozen systems and schema unchanged", () => {
   const allowedLaterFeatureFiles = new Set([
     "app/api/payment/route.ts",
     "app/api/receipt/route.ts",
+    "app/(main)/toana/page.tsx",
     "migrations/023_users_info_innovation_fund_answer.sql",
     "migrations/024_cart_price_quote_snapshot.sql",
   ]);

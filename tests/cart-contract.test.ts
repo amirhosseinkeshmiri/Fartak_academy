@@ -10,10 +10,77 @@ import {
   normalizeCourseIds,
   parseCartResponse,
 } from "../lib/cartContract.ts";
+import { decideCoursePurchaseAvailability } from "../lib/coursePurchaseAvailability.ts";
 
 const VALID_ID = "1b336cb1-0a86-4711-81b8-5cfcff74a0d3";
 const DELETED_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 const cart = [{ uuid: "cart-1", courses: [{ id: VALID_ID }] }];
+
+test("public catalogue purchase requires an active listed course", () => {
+  assert.deepEqual(
+    decideCoursePurchaseAvailability(
+      {
+        commerceRowFound: true,
+        status: "active",
+        isListed: true,
+        trustedTavanaLink: false,
+      },
+      "public_catalog",
+    ),
+    { available: true, reason: "available" },
+  );
+  assert.equal(
+    decideCoursePurchaseAvailability(
+      {
+        commerceRowFound: true,
+        status: "active",
+        isListed: false,
+        trustedTavanaLink: false,
+      },
+      "public_catalog",
+    ).available,
+    false,
+  );
+});
+
+test("dedicated Tavana purchase allows only active trusted linkage", () => {
+  const base = {
+    commerceRowFound: true,
+    status: "active",
+    isListed: false,
+    trustedTavanaLink: true,
+  };
+  assert.equal(
+    decideCoursePurchaseAvailability(base, "tavana_registration").available,
+    true,
+  );
+  assert.equal(
+    decideCoursePurchaseAvailability(
+      { ...base, status: "inactive" },
+      "tavana_registration",
+    ).available,
+    false,
+  );
+  assert.equal(
+    decideCoursePurchaseAvailability(
+      { ...base, commerceRowFound: false },
+      "tavana_registration",
+    ).available,
+    false,
+  );
+  assert.equal(
+    decideCoursePurchaseAvailability(
+      { ...base, trustedTavanaLink: false },
+      "tavana_registration",
+    ).available,
+    false,
+  );
+});
+
+test("client-only Tavana flags are not part of the purchase policy", () => {
+  const source = readFileSync("lib/coursePurchaseAvailability.ts", "utf8");
+  assert.doesNotMatch(source, /isTavana|client|request|NextRequest/);
+});
 
 test("existing course UUIDs are not classified as unavailable", () => {
   assert.deepEqual(
@@ -186,6 +253,31 @@ test("payment reads and locks exactly the current valid course set", () => {
     paymentRoute,
     /const validCourseIds = cartRows\.rows\.map\(\(row\) => row\.course_id\)/,
   );
+  assert.match(paymentRoute, /c\.status = 'active'/);
+  assert.match(paymentRoute, /trusted_purchase_lms\.program_key = 'tavana'/);
+});
+
+test("generic cart remains listed-only while dedicated Tavana add is server-derived", () => {
+  const cartRoute = readFileSync("app/api/cart/route.ts", "utf8");
+  const tavanaRoute = readFileSync("app/api/cart/tavana/route.ts", "utf8");
+  const publicCourses = readFileSync("data-layer/course/getCourses.ts", "utf8");
+
+  assert.match(
+    cartRoute,
+    /WHERE id::text = \$2[\s\S]*status = 'active'[\s\S]*is_listed = TRUE/,
+  );
+  assert.match(tavanaRoute, /lms\.program_key = 'tavana'/);
+  assert.match(tavanaRoute, /lms\.status = 'published'/);
+  assert.match(tavanaRoute, /commerce\.status = 'active'/);
+  assert.match(
+    tavanaRoute,
+    /add_to_cart\(\$1, trusted_tavana\.commerce_course_id\)/,
+  );
+  assert.doesNotMatch(
+    tavanaRoute,
+    /request\.json|isTavana|purchaseContext.*body/,
+  );
+  assert.match(publicCourses, /WHERE is_listed = TRUE/);
 });
 
 test("warning count and checkout disabling use the same canonical result", () => {
