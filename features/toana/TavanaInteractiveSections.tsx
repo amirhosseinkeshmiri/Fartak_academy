@@ -35,6 +35,10 @@ export type TavanaLearningItem = {
 export type TavanaFaqItem = {
   question: string;
   answer: string;
+  externalLink?: {
+    href: string;
+    label: string;
+  };
 };
 
 type PublishedChapter = {
@@ -147,10 +151,13 @@ export function TavanaFaq({ items }: { items: TavanaFaqItem[] }) {
 
   return (
     <div className="border-t border-slate-200 dark:border-slate-800">
-      {items.map(({ question, answer }, index) => {
+      {items.map(({ question, answer, externalLink }, index) => {
         const isOpen = openIndex === index;
         const panelId = `tavana-faq-${index}`;
         const buttonId = `tavana-faq-button-${index}`;
+        const answerParts = externalLink
+          ? answer.split(externalLink.label)
+          : [answer];
         return (
           <article
             key={question}
@@ -185,7 +192,22 @@ export function TavanaFaq({ items }: { items: TavanaFaqItem[] }) {
             >
               <div className="overflow-hidden">
                 <p className="pb-6 pl-8 leading-8 text-slate-600 dark:text-slate-300">
-                  {answer}
+                  {externalLink && answerParts.length === 2 ? (
+                    <>
+                      {answerParts[0]}
+                      <a
+                        href={externalLink.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-[#017FF0] underline underline-offset-4"
+                      >
+                        {externalLink.label}
+                      </a>
+                      {answerParts[1]}
+                    </>
+                  ) : (
+                    answer
+                  )}
                 </p>
               </div>
             </div>

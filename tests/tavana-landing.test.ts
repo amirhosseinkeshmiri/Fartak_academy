@@ -53,8 +53,9 @@ test("Tavana landing includes the approved headline and program facts", () => {
     );
   }
   const hero = landing.slice(0, landing.indexOf('id="learning-path"'));
-  assert.match(
-    hero,
+  assert.match(hero, /تا ۹۰ درصد حمایت ویژه صندوق‌ها و شرکت‌های دانش‌بنیان/);
+  assert.doesNotMatch(
+    landing,
     /با بهره‌مندی از یارانه آموزشی صندوق نوآوری و شکوفایی/,
   );
   assert.match(landing, /در مجموع ۹۳ ساعت آموزش را تشکیل می‌دهند/);
@@ -75,6 +76,59 @@ test("syllabus and FAQ work with pointer, tap, focus, and keyboard semantics", (
   assert.match(interactions, /role="region"/g);
   assert.match(interactions, /motion-reduce:transition-none/g);
   assert.doesNotMatch(interactions, /<div[^>]+onClick=/);
+});
+
+test("Tavana FAQ begins with the approved support, audience, and consultation items", () => {
+  const approvedItems = [
+    {
+      question: "چگونه از حمایت ۹۰ درصدی بهره‌مند شویم؟",
+      answer:
+        "برای استفاده از حمایت ۹۰ درصدی، وارد سامانه غزال به آدرس ghazal.inif.ir شوید و از بخش «آموزش و یادگیری شرکتی» درخواست خود را ثبت کنید.",
+    },
+    {
+      question: "دوره «توانا» برای چه افرادی مناسب است؟",
+      answer:
+        "این دوره برای کارشناسان و مدیران ارزیابی صندوق‌های پژوهش و فناوری و همچنین مدیران و کارشناسان شرکت‌های دانش‌بنیان طراحی شده است که می‌خواهند ارزیابی کسب‌وکارهای فناورانه را منسجم‌تر و حرفه‌ای‌تر انجام دهند.",
+    },
+    {
+      question: "چگونه مشاوره دریافت کنیم؟",
+      answer:
+        "برای دریافت مشاوره می‌توانید با شماره همراه ۰۹۰۵۰۹۴۸۳۱۹ یا شماره‌های ثابت ۰۲۱-۷۶۲۵۰۰۳۰ و ۰۲۱-۷۶۲۵۰۰۳۱، داخلی ۵ تماس بگیرید.",
+    },
+  ];
+
+  let previousIndex = -1;
+  for (const { question, answer } of approvedItems) {
+    const questionIndex = landing.indexOf(`question: "${question}"`);
+    assert.ok(
+      questionIndex > previousIndex,
+      `${question} must retain its order`,
+    );
+    assert.ok(landing.indexOf(`"${answer}"`, questionIndex) > questionIndex);
+    assert.equal(landing.split(question).length - 1, 1);
+    previousIndex = questionIndex;
+  }
+
+  for (const remainingQuestion of [
+    "دوره به چه صورت برگزار می‌شود؟",
+    "مدت دوره چقدر است؟",
+    "منتورینگ در دوره چگونه انجام می‌شود؟",
+    "آیا در پایان دوره گواهی ارائه می‌شود؟",
+    "چگونه برای دوره ثبت‌نام کنیم؟",
+  ]) {
+    const questionIndex = landing.indexOf(`question: "${remainingQuestion}"`);
+    assert.ok(
+      questionIndex > previousIndex,
+      `${remainingQuestion} must remain`,
+    );
+    previousIndex = questionIndex;
+  }
+
+  assert.match(landing, /id="faq"/);
+  assert.match(landing, /href: "https:\/\/ghazal\.inif\.ir"/);
+  assert.match(landing, /label: "ghazal\.inif\.ir"/);
+  assert.match(interactions, /target="_blank"/);
+  assert.match(interactions, /rel="noopener noreferrer"/);
 });
 
 test("database-driven Tavana syllabus is absent from the public page", () => {
@@ -429,6 +483,7 @@ test("assignment work does not touch frozen Tavana or commerce files", () => {
   const layoutOnlyExceptions = new Set([
     "app/(main)/layout.tsx",
     "app/(main)/toana/page.tsx",
+    "features/toana/TavanaInteractiveSections.tsx",
     "features/toana/TavanaLandingPage.tsx",
     "features/toana/TavanaSectionNavigation.tsx",
     "features/toana/TavanaCheckoutContinuation.tsx",

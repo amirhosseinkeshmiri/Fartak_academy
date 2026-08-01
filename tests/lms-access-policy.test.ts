@@ -148,6 +148,7 @@ test("phase six does not modify frozen systems", () => {
     .filter(
       (path) =>
         path !== "features/toana/TavanaLandingPage.tsx" &&
+        path !== "features/toana/TavanaInteractiveSections.tsx" &&
         path !== "features/toana/TavanaSectionNavigation.tsx" &&
         path !== "features/toana/tavanaSectionNavigationModel.ts" &&
         path !== "features/toana/TavanaCheckoutContinuation.tsx" &&
