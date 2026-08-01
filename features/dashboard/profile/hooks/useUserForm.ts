@@ -7,6 +7,7 @@ import { getUser } from "@/data-layer/user/getUser";
 import { addUser } from "@/data-layer/user/addUser";
 import { UserInfoPayload } from "@/types/userInfo";
 import { toast } from "react-toastify";
+import { innovationFundAnswerForSave } from "@/lib/signupModels";
 
 export function useUserForm(refresh: () => void) {
   const [loading, setLoading] = useState(false);
@@ -30,6 +31,7 @@ export function useUserForm(refresh: () => void) {
           company_name_en: res.company_name_en ?? "",
           signup_model:
             (res.signup_model as UserInfoForm["signup_model"]) ?? undefined,
+          innovation_fund_answer: res.innovation_fund_answer ?? "",
           gender: (res.gender as UserInfoForm["gender"]) ?? undefined,
         });
       }
@@ -44,9 +46,24 @@ export function useUserForm(refresh: () => void) {
   const onSubmit = async (values: UserInfoForm) => {
     if (!user || loading) return;
 
+    const answerResult = innovationFundAnswerForSave(
+      values.signup_model,
+      values.innovation_fund_answer,
+    );
+    if (!answerResult.success) {
+      form.setError("innovation_fund_answer", {
+        type: "required",
+        message: answerResult.message,
+      });
+      form.setFocus("innovation_fund_answer");
+      return;
+    }
+    form.clearErrors("innovation_fund_answer");
+
     const payload = {
       ...values,
       national_code: String(values.national_code),
+      innovation_fund_answer: answerResult.value ?? "",
     };
 
     setLoading(true);
@@ -54,8 +71,12 @@ export function useUserForm(refresh: () => void) {
       await addUser(payload);
       toast.success("اطلاعات ثبت شد. هم اکنون میتوانید خرید کنید");
       refresh();
-    } catch {
-      toast.error("ذخیره اطلاعات انجام نشد. دوباره تلاش کنید.");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "ذخیره اطلاعات انجام نشد. دوباره تلاش کنید.",
+      );
     } finally {
       setLoading(false);
     }

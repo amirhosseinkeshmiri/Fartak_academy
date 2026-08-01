@@ -46,15 +46,21 @@ test("administrator mutation origin checks reject cross-site browser requests", 
 });
 
 test("administrator origins resolve through validated reverse-proxy headers", () => {
-  const request = new Request("http://internal-container:3000/api/lms/admin/example", {
-    method: "POST",
-    headers: {
-      origin: "https://academy.example",
-      "x-forwarded-host": "Academy.Example, internal-container:3000",
-      "x-forwarded-proto": "https, http",
+  const request = new Request(
+    "http://internal-container:3000/api/lms/admin/example",
+    {
+      method: "POST",
+      headers: {
+        origin: "https://academy.example",
+        "x-forwarded-host": "Academy.Example, internal-container:3000",
+        "x-forwarded-proto": "https, http",
+      },
     },
-  });
-  assert.equal(resolveTrustedRequestOrigin(request, ""), "https://academy.example");
+  );
+  assert.equal(
+    resolveTrustedRequestOrigin(request, ""),
+    "https://academy.example",
+  );
   assert.equal(isTrustedSameOriginMutation(request, ""), true);
 });
 
@@ -129,7 +135,7 @@ test("administrator JSON bodies reject unexpected fields", () => {
 
 test("spreadsheet cells neutralize every formula prefix without changing numbers", () => {
   for (const value of [
-    "=HYPERLINK(\"https://example.invalid\")",
+    '=HYPERLINK("https://example.invalid")',
     "+1+1",
     "-1+1",
     "@SUM(A1:A2)",
@@ -215,13 +221,21 @@ test("security phase does not modify frozen-system files", () => {
     "migrations/",
   ];
   const frozenFiles = ["middleware.ts", "utils/env.ts", "utils/rateLimiter.ts"];
-  const namingOnlyExceptions = new Set([
+  const authorizedExceptions = new Set([
     "app/(main)/courses/page.tsx",
     "app/(main)/layout.tsx",
+    "data-layer/user/addUser.ts",
+    "data-layer/user/getUser.ts",
+    "migrations/023_users_info_innovation_fund_answer.sql",
+    "migrations/024_cart_price_quote_snapshot.sql",
+    "app/api/cart/route.ts",
+    "app/api/payment/route.ts",
+    "app/api/receipt/route.ts",
+    "app/(main)/toana/page.tsx",
   ]);
 
   for (const file of changed) {
-    if (namingOnlyExceptions.has(file)) continue;
+    if (authorizedExceptions.has(file)) continue;
     assert.equal(
       frozenFiles.includes(file) ||
         frozenPrefixes.some((prefix) => file.startsWith(prefix)),

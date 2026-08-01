@@ -1,6 +1,9 @@
+import { INNOVATION_FUND_DISCOUNT_PERCENT } from "./signupModels.ts";
+
 export type AutomaticDiscountSource =
   | "growth_center"
   | "arrazi_companies"
+  | "innovation_fund_tavana"
   | null;
 
 export type CartPricing = {
@@ -23,6 +26,15 @@ export type CartPricing = {
   taxAmountTomans: number;
   finalPayableTomans: number;
   amountRials: number;
+  couponBlockedByAutomaticDiscount: boolean;
+};
+
+export type InnovationFundPriceQuote = {
+  originalAmount: number;
+  automaticDiscountPercent: typeof INNOVATION_FUND_DISCOUNT_PERCENT | 0;
+  automaticDiscountAmount: number;
+  payableAmount: number;
+  discountSource: "innovation_fund" | null;
 };
 
 function normalizePersianText(value: string): string {
@@ -70,6 +82,35 @@ function checkedMoney(value: number): number {
   return value;
 }
 
+export function calculateInnovationFundQuote(
+  originalAmount: number,
+  eligible: boolean,
+): InnovationFundPriceQuote {
+  const original = checkedMoney(originalAmount);
+  if (!eligible) {
+    return {
+      originalAmount: original,
+      automaticDiscountPercent: 0,
+      automaticDiscountAmount: 0,
+      payableAmount: original,
+      discountSource: null,
+    };
+  }
+
+  // BigInt keeps the percentage operation exact for every safe-integer price.
+  // The subsidy rounds down to whole tomans; payable is always the remainder.
+  const discount = Number(
+    (BigInt(original) * BigInt(INNOVATION_FUND_DISCOUNT_PERCENT)) / BigInt(100),
+  );
+  return {
+    originalAmount: original,
+    automaticDiscountPercent: INNOVATION_FUND_DISCOUNT_PERCENT,
+    automaticDiscountAmount: discount,
+    payableAmount: checkedMoney(original - discount),
+    discountSource: "innovation_fund",
+  };
+}
+
 function checkedPercent(value: number | null | undefined): number {
   if (value === null || value === undefined) return 0;
   if (!Number.isFinite(value)) return 0;
@@ -87,11 +128,15 @@ function applyPercent(amount: number, percent: number) {
 export function calculateCartPricing({
   pricesTomans,
   signupModel,
+  innovationFundEligible = false,
+  tavanaCourseFlags,
   manualDiscountPercent,
   withTax = false,
 }: {
   pricesTomans: number[];
   signupModel: string | null;
+  innovationFundEligible?: boolean;
+  tavanaCourseFlags?: boolean[];
   manualDiscountPercent?: number | null;
   withTax?: boolean;
 }): CartPricing {
@@ -99,15 +144,62 @@ export function calculateCartPricing({
   const subtotalTomans = checkedMoney(
     prices.reduce((sum, price) => checkedMoney(sum + price), 0),
   );
-  const automatic = registrationTypeDiscount(signupModel);
-  const automaticResult = applyPercent(subtotalTomans, automatic.percent);
+  if (tavanaCourseFlags && tavanaCourseFlags.length !== prices.length) {
+    throw new Error("Tavana course flags must match cart prices");
+  }
+  const innovationQuotes = prices.map((price, index) =>
+    calculateInnovationFundQuote(
+      price,
+      innovationFundEligible && Boolean(tavanaCourseFlags?.[index]),
+    ),
+  );
+  const innovationDiscount = checkedMoney(
+    innovationQuotes.reduce(
+      (sum, quote) => checkedMoney(sum + quote.automaticDiscountAmount),
+      0,
+    ),
+  );
+  const hasInnovationFundDiscount =
+    innovationFundEligible && Boolean(tavanaCourseFlags?.some(Boolean));
+  const nonTavanaSubtotal = checkedMoney(
+    prices.reduce(
+      (sum, price, index) =>
+        innovationFundEligible && tavanaCourseFlags?.[index]
+          ? sum
+          : checkedMoney(sum + price),
+      0,
+    ),
+  );
+  const registrationAutomatic = registrationTypeDiscount(signupModel);
+  const automatic = hasInnovationFundDiscount
+    ? {
+        percent: INNOVATION_FUND_DISCOUNT_PERCENT,
+        source: "innovation_fund_tavana" as const,
+      }
+    : registrationAutomatic;
+  const automaticDiscount =
+    automatic.source === "innovation_fund_tavana"
+      ? innovationDiscount
+      : applyPercent(subtotalTomans, automatic.percent).discount;
+  const automaticResult = {
+    discount: automaticDiscount,
+    remaining: checkedMoney(subtotalTomans - automaticDiscount),
+  };
   const quantityPercent = quantityDiscountPercent(prices.length);
+  // Preserve the 28% Tavana payable amount. Existing quantity pricing remains
+  // available only to the other lines in a mixed cart.
   const quantityResult = applyPercent(
-    automaticResult.remaining,
+    hasInnovationFundDiscount ? nonTavanaSubtotal : automaticResult.remaining,
     quantityPercent,
   );
-  const manualPercent = checkedPercent(manualDiscountPercent);
-  const manualResult = applyPercent(quantityResult.remaining, manualPercent);
+  const afterQuantity = checkedMoney(
+    automaticResult.remaining - quantityResult.discount,
+  );
+  // Innovation Fund subsidy and coupon codes never stack in the same cart.
+  const manualPercent = hasInnovationFundDiscount
+    ? 0
+    : checkedPercent(manualDiscountPercent);
+  const manualResult = applyPercent(afterQuantity, manualPercent);
   const taxPercent = withTax ? 10 : 0;
   const taxAmountTomans = Math.round(
     (manualResult.remaining * taxPercent) / 100,
@@ -148,5 +240,6 @@ export function calculateCartPricing({
     taxAmountTomans,
     finalPayableTomans,
     amountRials,
+    couponBlockedByAutomaticDiscount: hasInnovationFundDiscount,
   };
 }

@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { safelyParseMutationResponse } from "../lib/clientMutation.ts";
+import {
+  INNOVATION_FUND_ANSWER_REQUIRED_MESSAGE,
+  INNOVATION_FUND_SIGNUP_MODEL,
+  innovationFundAnswerForSave,
+} from "../lib/signupModels.ts";
 
 const read = (path: string) => readFileSync(path, "utf8");
 const schedule = read("features/lms/admin/schedule/ScheduleManager.tsx");
@@ -20,6 +25,14 @@ const taskEdit = read(
   "app/(admin)/admin/lms/courses/[id]/chapters/[chapterId]/tasks/[taskId]/edit/page.tsx",
 );
 const submitButton = read("features/admin/ui/AdminSubmitButton.tsx");
+const userInfoRoute = read("app/api/user-info/route.ts");
+const addUser = read("data-layer/user/addUser.ts");
+const profileFields = read("features/dashboard/profile/UserFormFields.tsx");
+const profileLoader = read("data-layer/user/getUser.ts");
+const userInfoType = read("types/userInfo.ts");
+const innovationFundMigration = read(
+  "migrations/023_users_info_innovation_fund_answer.sql",
+);
 
 test("safe mutation parsing accepts JSON and tolerates empty or non-JSON responses", async () => {
   const json = await safelyParseMutationResponse(
@@ -93,4 +106,101 @@ test("schedule, teacher, and mentor prevent repeated active requests", () => {
   assert.match(schedule, /if \(pending\) return/);
   assert.match(chapterTeacher, /if \(!selected \|\| isPending\) return/);
   assert.match(mentor, /if \(!selected \|\| pending\) return/);
+});
+
+test("profile client and route share a structured POST contract", () => {
+  assert.match(addUser, /fetch\("\/api\/user-info"/);
+  assert.match(addUser, /method: "POST"/);
+  assert.match(addUser, /result\?\.success !== true/);
+  assert.match(userInfoRoute, /export async function GET\(\)/);
+  assert.match(userInfoRoute, /export async function POST\(req: Request\)/);
+  assert.match(
+    userInfoRoute,
+    /success: true, message: "اطلاعات با موفقیت ذخیره شد\."/,
+  );
+});
+
+test("profile save uses one typed upsert for existing and missing rows", () => {
+  assert.match(userInfoRoute, /INSERT INTO users_info/);
+  assert.match(userInfoRoute, /\$1::uuid/);
+  assert.match(userInfoRoute, /\$6::smallint/);
+  assert.match(userInfoRoute, /ON CONFLICT \(user_id\) DO UPDATE SET/);
+  assert.doesNotMatch(userInfoRoute, /insert_user_info\(/);
+  assert.doesNotMatch(
+    userInfoRoute,
+    /UPDATE users_info[\s\S]+INSERT INTO users_info/,
+  );
+});
+
+test("profile diagnostics expose stages and PostgreSQL code but no personal values", () => {
+  for (const stage of [
+    "authenticated",
+    "invalid-json",
+    "validation-failed",
+    "validation-complete",
+    "database-complete",
+    "database-error",
+  ]) {
+    assert.match(userInfoRoute, new RegExp(stage));
+  }
+  assert.match(userInfoRoute, /postgresErrorCode/);
+  assert.doesNotMatch(
+    userInfoRoute,
+    /error instanceof Error \? error\.message/,
+  );
+  assert.doesNotMatch(userInfoRoute, /console\.(?:info|error)\([^\n]*phone/);
+});
+
+test("innovation fund option and question use one Persian canonical value", () => {
+  assert.equal(INNOVATION_FUND_SIGNUP_MODEL, "صندوق نوآوری و شکوفایی");
+  assert.match(profileFields, /SIGNUP_MODEL_OPTIONS\.map/);
+  assert.match(profileFields, /showInnovationFundQuestion/);
+  assert.match(profileFields, /INNOVATION_FUND_QUESTION/);
+  assert.match(profileFields, /<textarea/);
+  assert.match(profileFields, /aria-invalid=/);
+  assert.match(profileFields, /aria-describedby=/);
+});
+
+test("conditional answer validation trims, rejects empty, and clears other models", () => {
+  assert.deepEqual(innovationFundAnswerForSave("آزاد", " پاسخ قدیمی "), {
+    success: true,
+    value: null,
+  });
+  assert.deepEqual(
+    innovationFundAnswerForSave(INNOVATION_FUND_SIGNUP_MODEL, "   "),
+    { success: false, message: INNOVATION_FUND_ANSWER_REQUIRED_MESSAGE },
+  );
+  assert.deepEqual(
+    innovationFundAnswerForSave(INNOVATION_FUND_SIGNUP_MODEL, "  پاسخ معتبر  "),
+    { success: true, value: "پاسخ معتبر" },
+  );
+});
+
+test("profile upsert persists the conditional answer and returns field errors", () => {
+  assert.match(userInfoRoute, /innovationFundAnswerForSave/);
+  assert.match(userInfoRoute, /field[\s\S]*innovation_fund_answer/);
+  assert.match(userInfoRoute, /innovation_fund_answer, registered_at/);
+  assert.match(
+    userInfoRoute,
+    /innovation_fund_answer = EXCLUDED\.innovation_fund_answer/,
+  );
+  assert.doesNotMatch(userInfoRoute, /insert_user_info\(/);
+});
+
+test("profile loading and types preserve nullable existing answers", () => {
+  assert.match(profileLoader, /innovation_fund_answer: null/g);
+  assert.match(userInfoType, /innovation_fund_answer\?: string \| null/);
+  assert.match(profile, /res\.innovation_fund_answer \?\? ""/);
+});
+
+test("innovation fund migration is additive and reversible", () => {
+  assert.match(
+    innovationFundMigration,
+    /ADD COLUMN IF NOT EXISTS innovation_fund_answer TEXT NULL/,
+  );
+  assert.match(
+    innovationFundMigration,
+    /DROP COLUMN IF EXISTS innovation_fund_answer/,
+  );
+  assert.doesNotMatch(innovationFundMigration, /UPDATE users_info|DELETE FROM/);
 });

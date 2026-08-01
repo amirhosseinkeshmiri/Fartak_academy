@@ -2,12 +2,14 @@
 
 import { getSession } from "@/data-layer/user/getSession";
 import { calculateCartPricing, type CartPricing } from "@/lib/cartPricing";
+import { getInnovationFundEligibility } from "./getInnovationFundEligibility";
 import { db } from "@/utils/db";
 
 export type CartPricingResult = {
   pricing: CartPricing;
   discountCodeValid: boolean;
   appliedDiscountCode?: string;
+  discountCodeMessage?: string;
 };
 
 export async function getCartPricing(
@@ -18,16 +20,27 @@ export async function getCartPricing(
   const session = await getSession();
   if (!session) throw new Error("Unauthorized");
 
+  const innovationFundEligibility = await getInnovationFundEligibility(
+    session.user_id,
+  );
+
   const cartRows = await db.query<{
     course_id: string;
     price: string;
     signup_model: string | null;
+    is_tavana: boolean;
   }>(
     `
     SELECT
       course.id::text AS course_id,
       course.price::text,
-      ui.signup_model
+      ui.signup_model,
+      EXISTS (
+        SELECT 1
+        FROM lms_courses lms_course
+        WHERE lms_course.commerce_course_id = course.id
+          AND lms_course.program_key = 'tavana'
+      ) AS is_tavana
     FROM cart
     JOIN courses course
       ON course.id = ANY(COALESCE(cart.courses_id, ARRAY[]::uuid[]))
@@ -43,10 +56,13 @@ export async function getCartPricing(
     throw new Error("Pending cart not found");
   }
   const normalizedCode = discountCode?.trim() ?? "";
+  const innovationFundApplies =
+    innovationFundEligibility.eligible &&
+    cartRows.rows.some((row) => row.is_tavana);
   let manualDiscountPercent = 0;
   let discountCodeValid = normalizedCode.length === 0;
 
-  if (normalizedCode) {
+  if (normalizedCode && !innovationFundApplies) {
     const discount = await db.query<{ value: string }>(
       `
       SELECT value::text
@@ -65,15 +81,28 @@ export async function getCartPricing(
     }
   }
 
+  const pricing = calculateCartPricing({
+    pricesTomans: cartRows.rows.map((row) => Number(row.price)),
+    signupModel: cartRows.rows[0]?.signup_model ?? null,
+    innovationFundEligible: innovationFundEligibility.eligible,
+    tavanaCourseFlags: cartRows.rows.map((row) => row.is_tavana),
+    manualDiscountPercent,
+    withTax,
+  });
+
   return {
-    pricing: calculateCartPricing({
-      pricesTomans: cartRows.rows.map((row) => Number(row.price)),
-      signupModel: cartRows.rows[0]?.signup_model ?? null,
-      manualDiscountPercent,
-      withTax,
-    }),
-    discountCodeValid,
-    ...(discountCodeValid && normalizedCode
+    pricing,
+    discountCodeValid:
+      pricing.couponBlockedByAutomaticDiscount && normalizedCode
+        ? false
+        : discountCodeValid,
+    ...(pricing.couponBlockedByAutomaticDiscount && normalizedCode
+      ? {
+          discountCodeMessage:
+            "برای این ثبت‌نام، یارانه ۷۲ درصدی صندوق نوآوری و شکوفایی اعمال شده و امکان استفاده هم‌زمان از کد تخفیف وجود ندارد.",
+        }
+      : {}),
+    ...(discountCodeValid && normalizedCode && !innovationFundApplies
       ? { appliedDiscountCode: normalizedCode }
       : {}),
   };

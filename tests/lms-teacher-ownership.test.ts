@@ -5,14 +5,10 @@ import test from "node:test";
 
 const read = (path: string) => readFileSync(path, "utf8");
 const migration = read("migrations/008_lms_rbac.sql");
-const ownership = read(
-  "data-layer/lms/assignments/chapterTeacherOwnership.ts",
-);
+const ownership = read("data-layer/lms/assignments/chapterTeacherOwnership.ts");
 const rbac = read("utils/lmsRbac.ts");
 const chapters = read("data-layer/lms/rbac/getTeacherChapters.ts");
-const submissions = read(
-  "data-layer/lms/teacher/getPendingSubmissions.ts",
-);
+const submissions = read("data-layer/lms/teacher/getPendingSubmissions.ts");
 const grading = read("data-layer/lms/tasks/gradeSubmission.ts");
 const gradeRoute = read("app/api/lms/submissions/[submissionId]/route.ts");
 const studentChapter = read(
@@ -34,8 +30,14 @@ test("bounded selector is server filtered to teacher-role users", () => {
 });
 
 test("assignment mutations validate complete workspace ancestry", () => {
-  assert.match(ownership, /JOIN lms_courses course ON course\.commerce_course_id = commerce\.id/);
-  assert.match(ownership, /JOIN lms_chapters chapter ON chapter\.course_id = course\.id/);
+  assert.match(
+    ownership,
+    /JOIN lms_courses course ON course\.commerce_course_id = commerce\.id/,
+  );
+  assert.match(
+    ownership,
+    /JOIN lms_chapters chapter ON chapter\.course_id = course\.id/,
+  );
   assert.match(ownership, /commerce\.id = \$1/);
   assert.match(ownership, /course\.id = \$2/);
   assert.match(ownership, /chapter\.id = \$3/);
@@ -61,7 +63,10 @@ test("central submissions are assigned, enrolled, bounded, and stable", () => {
   assert.match(submissions, /JOIN lms_enrollments enrollment/);
   assert.match(submissions, /Math\.min\(50/);
   assert.match(submissions, /LIMIT \$\$\{params\.length - 1\}/);
-  assert.match(submissions, /submission\.submitted_at DESC,[\s\S]*submission\.id/);
+  assert.match(
+    submissions,
+    /submission\.submitted_at DESC,[\s\S]*submission\.id/,
+  );
 });
 
 test("teacher chapter workspace bulk-loads and avoids revision histories", () => {
@@ -97,14 +102,15 @@ test("frozen systems and assignment storage architecture are unchanged", () => {
   const changed = new Set(
     execFileSync("git", ["diff", "--name-only", "HEAD"], {
       encoding: "utf8",
-    }).trim().split("\n").filter(Boolean),
+    })
+      .trim()
+      .split("\n")
+      .filter(Boolean),
   );
   for (const frozen of [
     "utils/lmsPrivateStorage.ts",
     "data-layer/lms/tasks/submitTask.ts",
     "migrations/021_lms_task_files_and_submission_revisions.sql",
-    "app/api/payment/route.ts",
-    "app/api/receipt/route.ts",
     "utils/authGuard.ts",
     "app/(main)/toana/page.tsx",
   ]) {

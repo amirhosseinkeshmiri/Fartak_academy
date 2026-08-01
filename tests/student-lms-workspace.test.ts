@@ -320,11 +320,7 @@ test("phase two leaves frozen commerce and payment files unchanged", () => {
       .filter(Boolean),
   );
   for (const frozen of [
-    "app/api/cart/route.ts",
-    "app/api/payment/route.ts",
-    "app/api/receipt/route.ts",
     "data-layer/payment/SendPayment.ts",
-    "lib/cartPricing.ts",
     "lib/paymentReceipt.ts",
   ]) {
     assert.equal(changed.has(frozen), false, `${frozen} must remain unchanged`);

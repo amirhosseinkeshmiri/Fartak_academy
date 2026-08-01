@@ -10,6 +10,7 @@ import {
 } from "@/lib/cartContract";
 import { calculateCartPricing } from "@/lib/cartPricing";
 import { randomUUID } from "crypto";
+import { getInnovationFundEligibility } from "@/data-layer/cart/getInnovationFundEligibility";
 
 const CART_BUILD_VERSION = `${
   process.env.GIT_COMMIT_SHA ?? "6142a8b"
@@ -67,14 +68,16 @@ export async function GET() {
   }
 
   try {
-    const result = await db.query<{
-      data: unknown;
-      cart_course_ids: unknown[];
-      available_course_ids: unknown[];
-      locked_course_ids: unknown[];
-      signup_model: string | null;
-    }>(
-      `
+    const [result, innovationFundEligibility] = await Promise.all([
+      db.query<{
+        data: unknown;
+        cart_course_ids: unknown[];
+        available_course_ids: unknown[];
+        locked_course_ids: unknown[];
+        signup_model: string | null;
+        tavana_course_ids: unknown[];
+      }>(
+        `
       SELECT
         get_pending_cart($1) AS data,
         ARRAY(
@@ -114,10 +117,24 @@ export async function GET() {
             FROM users_info ui
            WHERE ui.user_id = $1
            LIMIT 1
-        ) AS signup_model
+        ) AS signup_model,
+        ARRAY(
+          SELECT DISTINCT lms.commerce_course_id::text
+          FROM cart c
+          JOIN lms_courses lms
+            ON lms.commerce_course_id = ANY(
+              COALESCE(c.courses_id, ARRAY[]::uuid[])
+            )
+          WHERE c.user_id = $1
+            AND c.status = 'pending'
+            AND lms.program_key = 'tavana'
+          ORDER BY lms.commerce_course_id::text
+        ) AS tavana_course_ids
       `,
-      [session.user_id],
-    );
+        [session.user_id],
+      ),
+      getInnovationFundEligibility(session.user_id),
+    ]);
 
     const data = result.rows[0]?.data;
     if (!Array.isArray(data)) {
@@ -127,10 +144,12 @@ export async function GET() {
     const cartCourseIds = result.rows[0]?.cart_course_ids;
     const availableCourseIds = result.rows[0]?.available_course_ids;
     const lockedCourseIds = result.rows[0]?.locked_course_ids;
+    const tavanaCourseIds = result.rows[0]?.tavana_course_ids;
     if (
       !Array.isArray(cartCourseIds) ||
       !Array.isArray(availableCourseIds) ||
-      !Array.isArray(lockedCourseIds)
+      !Array.isArray(lockedCourseIds) ||
+      !Array.isArray(tavanaCourseIds)
     ) {
       throw new Error("Cart availability query returned a non-array result");
     }
@@ -167,6 +186,20 @@ export async function GET() {
         }
         return price;
       });
+      const normalizedTavanaCourseIds = new Set(
+        normalizeCourseIds(tavanaCourseIds),
+      );
+      const tavanaCourseFlags = courses.map((course: unknown) => {
+        if (
+          typeof course !== "object" ||
+          course === null ||
+          !("id" in course) ||
+          typeof course.id !== "string"
+        ) {
+          throw new Error("Cart course is missing its ID");
+        }
+        return normalizedTavanaCourseIds.has(course.id.toLowerCase());
+      });
 
       return {
         ...cart,
@@ -174,6 +207,8 @@ export async function GET() {
         pricing: calculateCartPricing({
           pricesTomans,
           signupModel: result.rows[0]?.signup_model ?? null,
+          innovationFundEligible: innovationFundEligibility.eligible,
+          tavanaCourseFlags,
         }),
       };
     });

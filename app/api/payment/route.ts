@@ -8,6 +8,7 @@ import {
   SEP_TOKEN_URL,
 } from "@/lib/sepPayment";
 import { calculateCartPricing } from "@/lib/cartPricing";
+import { getInnovationFundEligibility } from "@/data-layer/cart/getInnovationFundEligibility";
 
 export async function POST(request: NextRequest) {
   try {
@@ -16,6 +17,28 @@ export async function POST(request: NextRequest) {
     if (!session) {
       console.warn("PAYMENT ERROR: No session — unauthorized");
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    let innovationFundEligibility;
+    try {
+      innovationFundEligibility = await getInnovationFundEligibility(
+        session.user_id,
+      );
+    } catch (error) {
+      console.error("innovation_fund_eligibility_failed", {
+        userId: session.user_id,
+        stage: "payment_quote",
+        databaseCode:
+          typeof error === "object" && error !== null && "code" in error
+            ? String(error.code)
+            : undefined,
+      });
+      return NextResponse.json(
+        {
+          error:
+            "در حال حاضر امکان بررسی شرایط یارانه وجود ندارد. لطفاً دوباره تلاش کنید.",
+        },
+        { status: 503 },
+      );
     }
     // ── STEP 2: Parse body ────────────────────────────────────────────────────
     const body = await request.json();
@@ -35,12 +58,19 @@ export async function POST(request: NextRequest) {
         course_id: string;
         price: string;
         signup_model: string | null;
+        is_tavana: boolean;
       }>(
         `
         SELECT
           c.id::text AS course_id,
           c.price::text,
-          ui.signup_model
+          ui.signup_model,
+          EXISTS (
+            SELECT 1
+            FROM lms_courses lms_course
+            WHERE lms_course.commerce_course_id = c.id
+              AND lms_course.program_key = 'tavana'
+          ) AS is_tavana
         FROM cart ca
         JOIN courses c
           ON c.id = ANY(COALESCE(ca.courses_id, ARRAY[]::uuid[]))
@@ -73,8 +103,30 @@ export async function POST(request: NextRequest) {
     // Automatic, quantity, and manual discounts historically stack in order.
     let appliedDiscountCode: string | null = null;
     let manualDiscountPercent = 0;
+    const innovationFundApplies =
+      innovationFundEligibility.eligible &&
+      cartRows.rows.some((row) => row.is_tavana);
 
-    if (discountCode && typeof discountCode === "string") {
+    if (
+      innovationFundApplies &&
+      typeof discountCode === "string" &&
+      discountCode.trim()
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "برای این ثبت‌نام، یارانه ۷۲ درصدی صندوق نوآوری و شکوفایی اعمال شده و امکان استفاده هم‌زمان از کد تخفیف وجود ندارد.",
+          code: "INNOVATION_FUND_COUPON_NOT_COMBINABLE",
+        },
+        { status: 409 },
+      );
+    }
+
+    if (
+      !innovationFundApplies &&
+      discountCode &&
+      typeof discountCode === "string"
+    ) {
       let codeRow;
       try {
         codeRow = await db.query(
@@ -108,6 +160,8 @@ export async function POST(request: NextRequest) {
     const pricing = calculateCartPricing({
       pricesTomans: cartRows.rows.map((row) => Number(row.price)),
       signupModel: cartRows.rows[0]?.signup_model ?? null,
+      innovationFundEligible: innovationFundEligibility.eligible,
+      tavanaCourseFlags: cartRows.rows.map((row) => row.is_tavana),
       manualDiscountPercent,
       withTax: withTax === true,
     });
@@ -128,12 +182,30 @@ export async function POST(request: NextRequest) {
         `
         UPDATE cart
         SET locked_courses_id = $4::uuid[],
-            discount_code = $3
+            discount_code = $3,
+            quoted_original_amount_rials = $5,
+            quoted_automatic_discount_percent = $6,
+            quoted_automatic_discount_amount_rials = $7,
+            quoted_payable_amount_rials = $8,
+            quoted_discount_source = $9,
+            quoted_at = NOW()
         WHERE uuid = $1
           AND user_id = $2
           AND status = 'pending'
         `,
-        [resNumber, session.user_id, appliedDiscountCode, validCourseIds],
+        [
+          resNumber,
+          session.user_id,
+          appliedDiscountCode,
+          validCourseIds,
+          pricing.subtotalTomans * 10,
+          pricing.automaticDiscountPercent,
+          pricing.automaticDiscountAmountTomans * 10,
+          pricing.amountRials,
+          pricing.automaticDiscountSource === "innovation_fund_tavana"
+            ? "innovation_fund"
+            : pricing.automaticDiscountSource,
+        ],
       );
       if (snapshot.rowCount !== 1) {
         throw new Error("Pending cart changed before payment snapshot");

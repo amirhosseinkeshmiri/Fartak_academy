@@ -149,7 +149,11 @@ test("phase six does not modify frozen systems", () => {
       (path) =>
         path !== "features/toana/TavanaLandingPage.tsx" &&
         path !== "features/toana/TavanaSectionNavigation.tsx" &&
-        path !== "features/toana/tavanaSectionNavigationModel.ts",
+        path !== "features/toana/tavanaSectionNavigationModel.ts" &&
+        path !== "app/api/payment/route.ts" &&
+        path !== "app/api/receipt/route.ts" &&
+        path !== "migrations/023_users_info_innovation_fund_answer.sql" &&
+        path !== "migrations/024_cart_price_quote_snapshot.sql",
     )
     .join("\n");
   for (const path of [

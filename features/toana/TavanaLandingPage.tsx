@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import {
   ArrowLeft,
   BookOpenCheck,
-  GraduationCap,
+  Clock3,
+  Laptop,
   MapPin,
   MessageCircle,
   Phone,
@@ -15,6 +16,9 @@ import { getPublicToanaCourses } from "@/data-layer/lms/courses/getPublicToanaCo
 import { TavanaRegistrationButton } from "./TavanaRegistrationButton";
 import { TavanaFaq, type TavanaFaqItem } from "./TavanaInteractiveSections";
 import { TavanaSectionNavigation } from "./TavanaSectionNavigation";
+import { getSession } from "@/data-layer/user/getSession";
+import { getInnovationFundEligibility } from "@/data-layer/cart/getInnovationFundEligibility";
+import { calculateInnovationFundQuote } from "@/lib/cartPricing";
 
 const faqItems: TavanaFaqItem[] = [
   {
@@ -102,6 +106,32 @@ export default async function TavanaLandingPage() {
   const { course } = await getPublicToanaCourses();
   const commerceCourseId = course?.commerce_course_id ?? null;
   const displayedPrice = formatPrice(course?.commerce_price ?? course?.price);
+  const originalPrice = Number(course?.commerce_price ?? course?.price ?? 0);
+  let innovationFundQuote = calculateInnovationFundQuote(
+    Number.isSafeInteger(originalPrice) && originalPrice >= 0
+      ? originalPrice
+      : 0,
+    false,
+  );
+  const session = await getSession();
+  if (session && commerceCourseId) {
+    try {
+      const eligibility = await getInnovationFundEligibility(session.user_id);
+      innovationFundQuote = calculateInnovationFundQuote(
+        innovationFundQuote.originalAmount,
+        eligibility.eligible,
+      );
+    } catch (error) {
+      console.error("innovation_fund_eligibility_failed", {
+        userId: session.user_id,
+        stage: "tavana_registration_display",
+        databaseCode:
+          typeof error === "object" && error !== null && "code" in error
+            ? String(error.code)
+            : undefined,
+      });
+    }
+  }
 
   return (
     <>
@@ -193,30 +223,26 @@ export default async function TavanaLandingPage() {
               <ol className="relative grid gap-5 lg:grid-cols-2 xl:grid-cols-4">
                 {[
                   {
-                    step: "مرحله اول",
                     title: "آموزش مقدماتی و پیشرفته",
                     value: "۹۳ ساعت",
                     icon: BookOpenCheck,
                   },
                   {
-                    step: "مرحله سوم",
                     title: "کارورزی و منتورینگ",
                     value: "۲ ماه",
                     icon: UsersRound,
                   },
                   {
-                    step: "ـ",
                     title: "نحوه برگزاری",
                     value: "آنلاین + آفلاین",
-                    icon: GraduationCap,
+                    icon: Laptop,
                   },
                   {
-                    step: "ـ",
                     title: "طول دوره",
                     value: "هشت هفته",
-                    icon: GraduationCap,
+                    icon: Clock3,
                   },
-                ].map(({ step, title, value, icon: Icon }, index) => (
+                ].map(({ title, value, icon: Icon }) => (
                   <li
                     key={title}
                     className="relative rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm dark:border-slate-800 dark:bg-slate-950"
@@ -224,11 +250,7 @@ export default async function TavanaLandingPage() {
                     <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#017FF0] text-white shadow-lg shadow-blue-500/20">
                       <Icon aria-hidden="true" className="h-7 w-7" />
                     </div>
-                    <p className="mt-5 text-xs font-bold text-[#017FF0]">
-                      {step} ·{" "}
-                      {new Intl.NumberFormat("fa-IR").format(index + 1)}
-                    </p>
-                    <h3 className="mt-2 text-xl font-extrabold">{title}</h3>
+                    <h3 className="mt-5 text-xl font-extrabold">{title}</h3>
                     <p className="mt-3 text-2xl font-extrabold text-[#d76d00]">
                       {value}
                     </p>
@@ -239,8 +261,8 @@ export default async function TavanaLandingPage() {
           </div>
         </section>
         <section id="why-tavana" className="scroll-mt-36 py-20 sm:py-24">
-          <div className="container mx-auto grid gap-12 px-5 sm:px-8 lg:grid-cols-[0.9fr_1.1fr] lg:px-12">
-            <div>
+          <div className="container mx-auto px-5 sm:px-8 lg:px-12">
+            <div className="w-full">
               <h2 className="text-4xl font-extrabold leading-[1.4] text-[#017FF0] sm:text-5xl lg:text-6xl">
                 چرا توانا؟
               </h2>
@@ -271,7 +293,7 @@ export default async function TavanaLandingPage() {
               </div>
             </div>
 
-            <ul className="grid content-start gap-x-10 gap-y-8 sm:grid-cols-2">
+            <ul className="mt-12 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
               {benefits.map(({ title, description }) => (
                 <li key={title} className="relative pr-5">
                   <span
@@ -299,22 +321,30 @@ export default async function TavanaLandingPage() {
             />
             <div className="relative flex flex-col items-start justify-between gap-9 lg:flex-row lg:items-center">
               <div className="max-w-2xl">
-                <p className="flex items-center gap-2 text-sm font-bold text-white/75">
-                  <GraduationCap aria-hidden="true" className="h-5 w-5" />
-                  آغاز مسیر تخصصی ارزیابی
-                </p>
-                <h2 className="mt-4 text-3xl font-extrabold leading-[1.5] sm:text-4xl">
+                <h2 className="text-3xl font-extrabold leading-[1.5] sm:text-4xl">
                   برای حضور در دوره توانا آماده‌اید؟
                 </h2>
-                <p className="mt-4 max-w-xl leading-8 text-white/80">
-                  ثبت‌نام از مسیر فعلی فرتاک انجام می‌شود. برای انتخاب
-                  آگاهانه‌تر نیز می‌توانید پیش از ثبت‌نام، درخواست مشاوره ثبت
-                  کنید.
-                </p>
-                <p className="mt-4 text-sm font-semibold text-white">
+                <p className="mt-6 text-sm font-semibold text-white">
                   با بهره‌مندی از یارانه آموزشی صندوق نوآوری و شکوفایی
                 </p>
-                {displayedPrice && (
+                {displayedPrice && innovationFundQuote.discountSource && (
+                  <div className="mt-3 space-y-1 text-sm">
+                    <p className="text-white/70 line-through">
+                      هزینه اصلی: {displayedPrice}
+                    </p>
+                    <p className="font-bold text-[#FFD59A]">
+                      یارانه صندوق نوآوری و شکوفایی: ۷۲٪
+                    </p>
+                    <p className="font-bold text-white">
+                      مبلغ قابل پرداخت:{" "}
+                      {formatPrice(innovationFundQuote.payableAmount)}
+                    </p>
+                    <p className="text-white/80">
+                      شما ۲۸٪ هزینه اصلی دوره را می‌پردازید.
+                    </p>
+                  </div>
+                )}
+                {displayedPrice && !innovationFundQuote.discountSource && (
                   <p className="mt-2 text-sm text-white/75">
                     هزینه ثبت‌نام: {displayedPrice}
                   </p>

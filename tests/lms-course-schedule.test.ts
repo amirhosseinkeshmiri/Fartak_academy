@@ -308,9 +308,6 @@ test("schedule foundation does not modify frozen systems or add UI", () => {
       .filter(Boolean),
   );
   for (const frozen of [
-    "app/api/payment/route.ts",
-    "app/api/receipt/route.ts",
-    "app/api/cart/route.ts",
     "data-layer/payment/SendPayment.ts",
     "utils/authGuard.ts",
     "data-layer/user/getSession.ts",

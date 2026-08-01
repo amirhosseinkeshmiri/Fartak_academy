@@ -13,5 +13,6 @@ export interface UserInfoPayload {
   certificates_count?: number;
   phone?: string | null;
   signup_model: string | null;
+  innovation_fund_answer?: string | null;
   role?: string;
 }

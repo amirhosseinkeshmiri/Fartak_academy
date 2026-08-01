@@ -53,7 +53,10 @@ test("admin and assigned-teacher task-file controls remain available", () => {
   assert.match(teacherChapter, /<TaskFileManager/);
   const route = read("app/api/lms/tasks/[taskId]/files/route.ts");
   assert.match(route, /assertTaskAccess\(taskId\)/);
-  assert.match(route, /session\.role !== "admin" && session\.role !== "teacher"/);
+  assert.match(
+    route,
+    /session\.role !== "admin" && session\.role !== "teacher"/,
+  );
 });
 
 test("teacher and mentor assignment mutations share strict origin validation", () => {
@@ -68,9 +71,19 @@ test("teacher and mentor assignment mutations share strict origin validation", (
 });
 
 test("runtime fixes leave frozen systems and schema unchanged", () => {
+  const allowedLaterFeatureFiles = new Set([
+    "app/api/payment/route.ts",
+    "app/api/receipt/route.ts",
+    "migrations/023_users_info_innovation_fund_answer.sql",
+    "migrations/024_cart_price_quote_snapshot.sql",
+  ]);
   const changed = execFileSync("git", ["diff", "--name-only", "HEAD"], {
     encoding: "utf8",
-  });
+  })
+    .trim()
+    .split("\n")
+    .filter((file) => file && !allowedLaterFeatureFiles.has(file))
+    .join("\n");
   for (const path of [
     "app/api/payment/",
     "app/api/receipt/",

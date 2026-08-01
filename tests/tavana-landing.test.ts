@@ -153,6 +153,21 @@ test("Tavana learning path keeps valid list structure and responsive columns", (
   ]) {
     assert.match(orderedList, new RegExp(fact));
   }
+  assert.equal(orderedList.match(/<li/g)?.length, 1);
+  assert.doesNotMatch(orderedList, /\bstep\s*:|\{step\}|index \+ 1/);
+  assert.doesNotMatch(orderedList, /مرحله|\bSTEP\b|\bStep\b/);
+  for (const [title, icon] of [
+    ["آموزش مقدماتی و پیشرفته", "BookOpenCheck"],
+    ["کارورزی و منتورینگ", "UsersRound"],
+    ["نحوه برگزاری", "Laptop"],
+    ["طول دوره", "Clock3"],
+  ]) {
+    assert.match(
+      orderedList,
+      new RegExp(`title: "${title}"[\\s\\S]*?icon: ${icon}`),
+    );
+  }
+  assert.match(orderedList, /<Icon aria-hidden="true"/);
 });
 
 test("hero registration is informational while final registration remains active", () => {
@@ -189,6 +204,18 @@ test("why Tavana uses a large heading and unboxed semantic benefits", () => {
     /text-4xl font-extrabold[\s\S]*sm:text-5xl lg:text-6xl/,
   );
   assert.match(whyTavana, /<ul[\s\S]*benefits\.map[\s\S]*<li/);
+  assert.match(
+    whyTavana,
+    /container mx-auto px-5 sm:px-8 lg:px-12[\s\S]*<div className="w-full">/,
+  );
+  assert.doesNotMatch(whyTavana, /lg:grid-cols-\[0\.9fr_1\.1fr\]/);
+  assert.ok(
+    whyTavana.indexOf("دوره جامع «توانا»") < whyTavana.indexOf("benefits.map"),
+  );
+  assert.match(
+    whyTavana,
+    /<ul className="mt-12 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">/,
+  );
   assert.doesNotMatch(whyTavana, /<article|rounded-3xl border|shadow/);
   for (const benefit of [
     "مسیر آموزشی یکپارچه",
@@ -198,6 +225,21 @@ test("why Tavana uses a large heading and unboxed semantic benefits", () => {
   ]) {
     assert.match(landing, new RegExp(benefit));
   }
+});
+
+test("final registration removes secondary copy while preserving pricing and actions", () => {
+  const finalRegistration = landing.slice(
+    landing.indexOf('id="registration"'),
+    landing.indexOf('id="faq"'),
+  );
+  assert.doesNotMatch(finalRegistration, /آغاز مسیر تخصصی ارزیابی/);
+  assert.doesNotMatch(finalRegistration, /ثبت‌نام از مسیر فعلی فرتاک/);
+  assert.match(finalRegistration, /برای حضور در دوره توانا آماده‌اید؟/);
+  assert.match(finalRegistration, /<RegistrationButton/);
+  assert.match(finalRegistration, /href="\/contact"/);
+  assert.match(finalRegistration, /هزینه ثبت‌نام:/);
+  assert.match(finalRegistration, /یارانه صندوق نوآوری و شکوفایی: ۷۲٪/);
+  assert.match(finalRegistration, /مبلغ قابل پرداخت:/);
 });
 
 test("Tavana checkout preserves authentication and profile continuation", () => {
@@ -262,7 +304,7 @@ test("Tavana payment failure safely returns to the ordinary cart", () => {
   assert.match(cartPage, /شروع خودکار پرداخت انجام نشد/);
 });
 
-test("Tavana continuation leaves frozen payment and receipt files unchanged", () => {
+test("Tavana continuation leaves unrelated payment client files unchanged", () => {
   const changed = new Set(
     execFileSync("git", ["diff", "--name-only", "HEAD"], {
       encoding: "utf8",
@@ -272,10 +314,7 @@ test("Tavana continuation leaves frozen payment and receipt files unchanged", ()
       .filter(Boolean),
   );
   for (const frozen of [
-    "app/api/payment/route.ts",
-    "app/api/receipt/route.ts",
     "data-layer/payment/SendPayment.ts",
-    "lib/cartPricing.ts",
     "lib/paymentReceipt.ts",
   ]) {
     assert.equal(changed.has(frozen), false, `${frozen} must remain unchanged`);

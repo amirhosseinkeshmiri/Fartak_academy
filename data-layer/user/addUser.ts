@@ -9,6 +9,7 @@ export type AddUserPayload = {
   company_name?: string;
   company_name_en?: string;
   signup_model: string;
+  innovation_fund_answer?: string;
   gender: string;
 };
 
@@ -18,6 +19,15 @@ export async function addUser(user: AddUserPayload) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(user),
   });
-  if (!res.ok) throw new Error("Error saving user info");
-  return res.json();
+  const payload: unknown = await res.json().catch(() => null);
+  const result =
+    payload && typeof payload === "object"
+      ? (payload as { success?: boolean; message?: string })
+      : null;
+  if (!res.ok || result?.success !== true) {
+    throw new Error(
+      result?.message ?? "ذخیره اطلاعات انجام نشد. دوباره تلاش کنید.",
+    );
+  }
+  return result;
 }
