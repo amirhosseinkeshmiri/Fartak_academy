@@ -89,7 +89,11 @@ test("Tavana anchors and public shell destinations remain stable", () => {
     "faq",
     "contact",
   ]) {
-    assert.match(landing, new RegExp(`id="${id}"`));
+    assert.equal(
+      landing.match(new RegExp(`id="${id}"`, "g"))?.length,
+      1,
+      `#${id} must exist exactly once`,
+    );
   }
   assert.match(landing, /href="\/contact"/);
   assert.match(
@@ -105,12 +109,14 @@ test("Tavana hero omits the embedded overlay and quick-fact cards", () => {
   assert.doesNotMatch(landing, /absolute -bottom-5 right-5/);
   assert.doesNotMatch(landing, /تحلیل، ارزیابی و تصمیم‌سازی/);
   assert.match(landing, /src="\/images\/tavana\/tavana-hero\.png"/);
-  assert.match(landing, /ثبت‌نام دوره مقدماتی/);
+  assert.match(landing, /مشاهده شرایط ثبت‌نام/);
+  assert.match(registration, /ثبت‌نام دوره مقدماتی/);
   assert.match(landing, /دریافت مشاوره/);
 });
 
 test("Tavana section navigation renders before the shared footer", () => {
-  assert.match(landing, /<\/main>[\s\S]*<TavanaSectionNavigation \/>/);
+  assert.match(landing, /<\/div>[\s\S]*<TavanaSectionNavigation \/>/);
+  assert.doesNotMatch(landing, /<main[\s>]/);
   assert.match(mainLayout, /\{children\}[\s\S]*<\/main>[\s\S]*<Footer \/>/);
   assert.deepEqual(tavanaSectionLinks, [
     ["معرفی دوره", "#why-tavana"],
@@ -126,6 +132,27 @@ test("Tavana section navigation renders before the shared footer", () => {
     /sticky|top-\[73px\]|usePathname|return null/,
   );
   assert.doesNotMatch(sectionNavigation, /#syllabus|سرفصل‌ها/);
+});
+
+test("Tavana learning path keeps valid list structure and responsive columns", () => {
+  const learningPath = landing.slice(
+    landing.indexOf('id="learning-path"'),
+    landing.indexOf('id="why-tavana"'),
+  );
+  const orderedList = learningPath.slice(
+    learningPath.indexOf("<ol"),
+    learningPath.indexOf("</ol>"),
+  );
+  assert.doesNotMatch(orderedList, /<ol[^>]*>\s*<div/);
+  assert.match(orderedList, /lg:grid-cols-2 xl:grid-cols-4/);
+  for (const fact of [
+    "آموزش مقدماتی و پیشرفته",
+    "کارورزی و منتورینگ",
+    "نحوه برگزاری",
+    "طول دوره",
+  ]) {
+    assert.match(orderedList, new RegExp(fact));
+  }
 });
 
 test("hero registration is informational while final registration remains active", () => {

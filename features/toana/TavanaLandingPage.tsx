@@ -44,7 +44,7 @@ const faqItems: TavanaFaqItem[] = [
   {
     question: "چگونه برای دوره ثبت‌نام کنیم؟",
     answer:
-      "از دکمه «ثبت‌نام دوره مقدماتی» در همین صفحه استفاده کنید. ثبت‌نام از مسیر فعلی و امن فرتاک انجام می‌شود.",
+      "از دکمه «مشاهده شرایط ثبت‌نام» در ابتدای صفحه به بخش ثبت‌نام بروید. ثبت‌نام نهایی از مسیر فعلی و امن فرتاک انجام می‌شود.",
   },
   {
     question: "چگونه مشاوره دریافت کنیم؟",
@@ -105,7 +105,7 @@ export default async function TavanaLandingPage() {
 
   return (
     <>
-      <main
+      <div
         dir="rtl"
         className="overflow-x-clip bg-white text-slate-950 dark:bg-slate-950 dark:text-white"
       >
@@ -183,56 +183,59 @@ export default async function TavanaLandingPage() {
         <section
           id="learning-path"
           className="scroll-mt-36 bg-slate-50 py-20 dark:bg-slate-900/60 sm:py-24"
-      >
-        <div className="container mx-auto px-5 sm:px-8 lg:px-12">
-          <ol className="relative grid gap-5 lg:grid-cols-3">
+        >
+          <div className="container mx-auto px-5 sm:px-8 lg:px-12">
+            <div className="relative">
               <div
                 aria-hidden="true"
                 className="absolute left-[16%] right-[16%] top-12 hidden h-px bg-[#017FF0]/25 lg:block"
               />
-              {[
-                {
-                  step: "مرحله اول",
-                  title: "آموزش مقدماتی و پیشرفته",
-                  value: "۹۳ ساعت",
-                  icon: BookOpenCheck,
-                },
-                {
-                  step: "مرحله سوم",
-                  title: "کارورزی و منتورینگ",
-                  value: "۲ ماه",
-                  icon: UsersRound,
-                },
-                {
-                  step: "ـ",
-                  title: "نحوه برگزاری",
-                  value: "آنلاین + آفلاین",
-                  icon: GraduationCap,
-                },
-                {
-                  step: "ـ",
-                  title: "طول دوره",
-                  value: "هشت هفته",
-                  icon: GraduationCap,
-                },
-              ].map(({ step, title, value, icon: Icon }, index) => (
-                <li
-                  key={title}
-                  className="relative rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm dark:border-slate-800 dark:bg-slate-950"
-                >
-                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#017FF0] text-white shadow-lg shadow-blue-500/20">
-                    <Icon aria-hidden="true" className="h-7 w-7" />
-                  </div>
-                  <p className="mt-5 text-xs font-bold text-[#017FF0]">
-                    {step} · {new Intl.NumberFormat("fa-IR").format(index + 1)}
-                  </p>
-                  <h3 className="mt-2 text-xl font-extrabold">{title}</h3>
-                  <p className="mt-3 text-2xl font-extrabold text-[#d76d00]">
-                    {value}
-                  </p>
-                </li>
-              ))}
-            </ol>
+              <ol className="relative grid gap-5 lg:grid-cols-2 xl:grid-cols-4">
+                {[
+                  {
+                    step: "مرحله اول",
+                    title: "آموزش مقدماتی و پیشرفته",
+                    value: "۹۳ ساعت",
+                    icon: BookOpenCheck,
+                  },
+                  {
+                    step: "مرحله سوم",
+                    title: "کارورزی و منتورینگ",
+                    value: "۲ ماه",
+                    icon: UsersRound,
+                  },
+                  {
+                    step: "ـ",
+                    title: "نحوه برگزاری",
+                    value: "آنلاین + آفلاین",
+                    icon: GraduationCap,
+                  },
+                  {
+                    step: "ـ",
+                    title: "طول دوره",
+                    value: "هشت هفته",
+                    icon: GraduationCap,
+                  },
+                ].map(({ step, title, value, icon: Icon }, index) => (
+                  <li
+                    key={title}
+                    className="relative rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm dark:border-slate-800 dark:bg-slate-950"
+                  >
+                    <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#017FF0] text-white shadow-lg shadow-blue-500/20">
+                      <Icon aria-hidden="true" className="h-7 w-7" />
+                    </div>
+                    <p className="mt-5 text-xs font-bold text-[#017FF0]">
+                      {step} ·{" "}
+                      {new Intl.NumberFormat("fa-IR").format(index + 1)}
+                    </p>
+                    <h3 className="mt-2 text-xl font-extrabold">{title}</h3>
+                    <p className="mt-3 text-2xl font-extrabold text-[#d76d00]">
+                      {value}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </div>
           </div>
         </section>
         <section id="why-tavana" className="scroll-mt-36 py-20 sm:py-24">
@@ -420,7 +423,7 @@ export default async function TavanaLandingPage() {
             </div>
           </div>
         </section>
-      </main>
+      </div>
       <TavanaSectionNavigation />
     </>
   );
