@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
@@ -108,7 +109,9 @@ export default function MyCourse({ item }: { item: UserCourse }) {
               <DialogTitle className="mr-5">
                 کد لایسنس شما
               </DialogTitle>
-
+              <DialogDescription>
+                کد لایسنس دوره را کپی کرده و در اسپات‌پلیر وارد کنید.
+              </DialogDescription>
               <textarea
                 value={license}
                 readOnly
