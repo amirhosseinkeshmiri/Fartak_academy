@@ -47,6 +47,7 @@ export const adminNavigation: readonly AdminNavigationGroup[] = [
     children: [
       { label: "خریدها", href: "/admin/enrollments" },
       { label: "دسترسی آموزشی", href: "/admin/lms/enrollments" },
+      { label: "صدور دستی گواهینامه", href: "/admin/certificates/manual" },
     ],
   },
   {
