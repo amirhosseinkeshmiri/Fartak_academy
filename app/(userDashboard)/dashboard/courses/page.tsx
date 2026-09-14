@@ -2,6 +2,8 @@ import CourseCard from "@/features/courses/components/CourseCard";
 import { courseType } from "@/features/courses/types/course";
 import { getCourses } from "@/data-layer/course/getCourses";
 import React from "react";
+import { getSession } from "@/data-layer/user/getSession";
+import { getOwnedCourseIds } from "@/lib/courseOwnership";
 
 const DASHBOARD_CATALOG_IMAGE_SIZES =
   "(max-width: 767px) calc(100vw - 7rem), (max-width: 1023px) calc((100vw - 21.5rem) / 2), calc((100vw - 24.5rem) / 4)";
@@ -17,6 +19,13 @@ async function page() {
     return <div>خطا در دریافت اطلاعات</div>;
   }
   const courses = res.coursesdata;
+  const session = await getSession();
+  const ownedCourseIds = session
+    ? await getOwnedCourseIds(
+        session.user_id,
+        courses.map((course) => course.id),
+      )
+    : new Set<string>();
 
   return (
     <div className="container mx-auto px-4">
@@ -34,6 +43,7 @@ async function page() {
                 key={index}
                 course={course}
                 imageSizes={DASHBOARD_CATALOG_IMAGE_SIZES}
+                owned={ownedCourseIds.has(course.id)}
               />
             ))}
           </div>

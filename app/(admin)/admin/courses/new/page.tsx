@@ -17,6 +17,7 @@ export default function NewCoursePage() {
       image:       formData.get("image")       as string,
       price:       Number(formData.get("price")),
       status:      formData.get("status")      as string,
+      commercial_status: formData.get("commercial_status") as "in_progress" | "offline_purchase",
       duration:    Number(formData.get("duration")),
       href:        formData.get("href")        as string,
       sign_href:   formData.get("sign_href")   as string,

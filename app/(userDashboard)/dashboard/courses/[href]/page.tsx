@@ -5,6 +5,8 @@ import { getCourse } from "@/data-layer/course/getCourse";
 import { notFound } from "next/navigation";
 import AddToCartButton from "@/features/dashboard/profile/AddToCartButton";
 import { toShamsi } from "@/helper/toShamsi";
+import { getSession } from "@/data-layer/user/getSession";
+import { userHasCourse } from "@/lib/courseOwnership";
 
 export async function generateMetadata({
   params,
@@ -24,6 +26,10 @@ async function page({ params }: { params: Promise<{ href: string }> }) {
   if (!data.coursesdata) notFound();
   const course = data.coursesdata;
   const courseDate = toShamsi(course.display_course_date);
+  const session = await getSession();
+  const owned = session
+    ? await userHasCourse(session.user_id, course.id)
+    : false;
 
   return (
     <div className="container sm:px-6 lg:px-8">
@@ -74,7 +80,7 @@ async function page({ params }: { params: Promise<{ href: string }> }) {
             </div>
 
             <div className="pt-6">
-              <AddToCartButton id={course.id} />
+              <AddToCartButton id={course.id} owned={owned} />
             </div>
           </div>
         </div>

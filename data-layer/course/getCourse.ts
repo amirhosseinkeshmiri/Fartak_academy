@@ -16,7 +16,12 @@ export const getCourse = cache(async (href: string): Promise<GetCourseResult> =>
       `
       SELECT
         id, title, title_en, description, teacher,
-        thumbnail_url AS image, price::float8 AS price, status, created_at,
+        thumbnail_url AS image, price::float8 AS price, status,
+        COALESCE(
+          to_jsonb(courses)->>'commercial_status',
+          'in_progress'
+        ) AS commercial_status,
+        created_at,
         display_course_date::text AS display_course_date,
         display_student_count::int AS students,
         duration::int AS duration, href, sign_href, spot_license

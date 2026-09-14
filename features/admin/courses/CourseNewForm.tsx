@@ -4,6 +4,11 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CourseImage } from "@/components/CourseImage";
 import Link from "next/link";
+import {
+  COURSE_COMMERCIAL_STATUSES,
+  COURSE_COMMERCIAL_STATUS_LABELS,
+  DEFAULT_COURSE_COMMERCIAL_STATUS,
+} from "@/lib/courseCommercialStatus";
 
 const TEXT_FIELDS = [
   { name: "title", label: "عنوان دوره (فارسی)", type: "text", required: true },
@@ -227,6 +232,21 @@ export function CourseNewForm({ createAction }: Props) {
             <option value="active">فعال</option>
             <option value="soon">به‌زودی</option>
             <option value="inactive">غیرفعال</option>
+          </select>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className="text-sm font-medium">وضعیت تجاری دوره</label>
+          <select
+            name="commercial_status"
+            defaultValue={DEFAULT_COURSE_COMMERCIAL_STATUS}
+            className="border rounded-lg px-3 py-2 bg-background text-sm"
+          >
+            {COURSE_COMMERCIAL_STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {COURSE_COMMERCIAL_STATUS_LABELS[status]}
+              </option>
+            ))}
           </select>
         </div>
 

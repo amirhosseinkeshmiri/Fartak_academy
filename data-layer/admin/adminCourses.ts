@@ -13,6 +13,10 @@ import {
   validateRequiredText,
   type AdminMutationResult,
 } from "@/lib/adminMutation";
+import {
+  isCourseCommercialStatus,
+  type CourseCommercialStatus,
+} from "@/lib/courseCommercialStatus";
 
 export type AdminDeleteCourseResult = {
   status: "idle" | "deleted" | "archived" | "error";
@@ -60,6 +64,7 @@ function validateCourseFields(
     teacher: string;
     price: number;
     status: string;
+    commercial_status: CourseCommercialStatus;
     duration: number;
     href: string;
     display_student_count: number;
@@ -96,6 +101,12 @@ function validateCourseFields(
   ) {
     errors.status = ["وضعیت دوره معتبر نیست."];
   }
+  if (
+    data.commercial_status !== undefined &&
+    !isCourseCommercialStatus(data.commercial_status)
+  ) {
+    errors.commercial_status = ["وضعیت تجاری دوره معتبر نیست."];
+  }
   try {
     if (data.display_student_count !== undefined) {
       validateDisplayStudentCount(data.display_student_count);
@@ -121,7 +132,12 @@ export async function adminGetAllCourses(): Promise<AdminCourse[]> {
     `
     SELECT
       id, title, title_en, description, teacher,
-      thumbnail_url AS image, price::float8 AS price, status, created_at,
+      thumbnail_url AS image, price::float8 AS price, status,
+      COALESCE(
+        to_jsonb(courses)->>'commercial_status',
+        'in_progress'
+      ) AS commercial_status,
+      created_at,
       display_course_date::text AS display_course_date,
       display_student_count::int AS students,
       display_student_count::int AS display_student_count,
@@ -146,6 +162,7 @@ export async function adminCreateCourse(data: {
   image: string;
   price: number;
   status: string;
+  commercial_status: CourseCommercialStatus;
   duration: number;
   href: string;
   sign_href: string;
@@ -170,10 +187,11 @@ export async function adminCreateCourse(data: {
     INSERT INTO courses
       (
         title, title_en, description, teacher, thumbnail_url, price, status,
+        commercial_status,
         duration, href, sign_href, spot_license, display_student_count,
         display_course_date
       )
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
     RETURNING id
     `,
       [
@@ -184,6 +202,7 @@ export async function adminCreateCourse(data: {
         nullify(data.image), // empty string → NULL
         data.price,
         data.status,
+        data.commercial_status,
         data.duration,
         data.href,
         nullify(data.sign_href), // empty string → NULL
@@ -220,7 +239,12 @@ export async function adminGetCourseById(
     `
     SELECT
       id, title, title_en, description, teacher,
-      thumbnail_url AS image, price::float8 AS price, status, created_at,
+      thumbnail_url AS image, price::float8 AS price, status,
+      COALESCE(
+        to_jsonb(courses)->>'commercial_status',
+        'in_progress'
+      ) AS commercial_status,
+      created_at,
       display_course_date::text AS display_course_date,
       display_student_count::int AS students,
       display_student_count::int AS display_student_count,
@@ -248,6 +272,7 @@ export async function adminUpdateCourse(
     image: string;
     price: number;
     status: string;
+    commercial_status: CourseCommercialStatus;
     duration: number;
     href: string;
     sign_href: string;

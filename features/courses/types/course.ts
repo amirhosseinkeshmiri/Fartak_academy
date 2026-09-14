@@ -1,3 +1,5 @@
+import type { CourseCommercialStatus } from "@/lib/courseCommercialStatus";
+
 export interface courseType {
   id: string;
   title: string;
@@ -7,6 +9,7 @@ export interface courseType {
   image: string | null;
   price: number;
   status: string;
+  commercial_status: CourseCommercialStatus;
   created_at: string;
   display_course_date: string;
   students: number;

@@ -11,6 +11,7 @@ import {
 import { calculateCartPricing } from "@/lib/cartPricing";
 import { randomUUID } from "crypto";
 import { getInnovationFundEligibility } from "@/data-layer/cart/getInnovationFundEligibility";
+import { userHasCourse } from "@/lib/courseOwnership";
 
 const CART_BUILD_VERSION = `${
   process.env.GIT_COMMIT_SHA ?? "6142a8b"
@@ -350,6 +351,21 @@ export async function POST(req: NextRequest) {
       return jsonWithRequestId(
         { success: false, error: { code: "COURSE_REQUIRED" }, requestId },
         400,
+        requestId,
+      );
+    }
+
+    if (await userHasCourse(session.user_id, courseId)) {
+      return jsonWithRequestId(
+        {
+          success: false,
+          error: {
+            code: "COURSE_ALREADY_OWNED",
+            message: "You already own this course.",
+          },
+          requestId,
+        },
+        409,
         requestId,
       );
     }

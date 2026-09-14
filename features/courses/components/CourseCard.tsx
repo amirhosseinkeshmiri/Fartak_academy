@@ -4,17 +4,29 @@ import { courseType } from "@/features/courses/types/course";
 import { ChevronLeft, Clock, Users } from "lucide-react";
 import Link from "next/link";
 import React from "react";
+import { COURSE_COMMERCIAL_STATUS_LABELS } from "@/lib/courseCommercialStatus";
 
 function CourseCard({
   course,
   imageSizes,
+  owned = false,
 }: {
   course: courseType;
   imageSizes: string;
+  owned?: boolean;
 }) {
+  const href = owned
+    ? `/dashboard/courses/${course.href}`
+    : `courses/${course.href}`;
+
   return (
-    <Link href={`courses/${course.href}`}>
+    <Link href={href}>
       <div className="rounded-t-3xl shadow-lg hover:shadow-2xl overflow-hidden">
+        <div className="px-4 pt-4">
+          <span className="inline-flex rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+            {COURSE_COMMERCIAL_STATUS_LABELS[course.commercial_status]}
+          </span>
+        </div>
         <div className="w-full aspect-[4/4] relative">
           <CourseImage
             src={course.image}
@@ -45,7 +57,7 @@ function CourseCard({
               </div>
 
               <Button>
-                ثبت نام
+                {owned ? "مشاهده دوره" : "ثبت نام"}
                 <ChevronLeft />
               </Button>
             </div>

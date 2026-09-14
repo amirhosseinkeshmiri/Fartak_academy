@@ -9,6 +9,7 @@ import {
 } from "@/lib/sepPayment";
 import { calculateCartPricing } from "@/lib/cartPricing";
 import { getInnovationFundEligibility } from "@/data-layer/cart/getInnovationFundEligibility";
+import { getOwnedCourseIds } from "@/lib/courseOwnership";
 
 export async function POST(request: NextRequest) {
   try {
@@ -109,6 +110,25 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const validCourseIds = cartRows.rows.map((row) => row.course_id);
+    const ownedCourseIds = await getOwnedCourseIds(
+      session.user_id,
+      validCourseIds,
+    );
+    if (ownedCourseIds.size > 0) {
+      console.warn("PAYMENT ERROR: Cart contains an already-owned course", {
+        userId: session.user_id,
+        ownedCourseCount: ownedCourseIds.size,
+      });
+      return NextResponse.json(
+        {
+          error: "شما قبلاً این دوره را خریداری کرده‌اید.",
+          code: "COURSE_ALREADY_OWNED",
+        },
+        { status: 409 },
+      );
+    }
+
     // ── STEP 4: Org-based discounts ───────────────────────────────────────────
     // Automatic, quantity, and manual discounts historically stack in order.
     let appliedDiscountCode: string | null = null;
@@ -187,7 +207,6 @@ export async function POST(request: NextRequest) {
     // ── STEP 7: Snapshot cart ─────────────────────────────────────────────────
     // locked_courses_id requires migration 002; discount_code requires migration 003.
     try {
-      const validCourseIds = cartRows.rows.map((row) => row.course_id);
       const snapshot = await db.query(
         `
         UPDATE cart
