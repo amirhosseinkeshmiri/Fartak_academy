@@ -1,3 +1,5 @@
+const PAYMENT_ERROR = "باز کردن درگاه پرداخت ممکن نشد. لطفاً بعداً دوباره تلاش کنید.";
+
 export async function SendPayment(
   cartId: string,
   discountCode?: string,
@@ -14,15 +16,20 @@ export async function SendPayment(
       }),
     });
 
-    const data = await res.json();
+    const data = res.headers.get("content-type")?.includes("application/json")
+      ? await res.json().catch(() => null)
+      : null;
 
-    if (data.redirectUrl) {
+    if (res.ok && typeof data?.redirectUrl === "string" && data.redirectUrl) {
       window.location.href = data.redirectUrl;
       return { ok: true };
     }
 
-    const errorMsg = data.error ?? "خطای ناشناخته در درگاه پرداخت";
-    return { ok: false, error: errorMsg };
+    if (res.status === 401) {
+      return { ok: false, error: "برای پرداخت دوباره وارد حساب کاربری شوید." };
+    }
+
+    return { ok: false, error: PAYMENT_ERROR };
   } catch (err) {
     console.error("SendPayment fetch failed:", err);
     return { ok: false, error: "اتصال به سرور برقرار نشد" };

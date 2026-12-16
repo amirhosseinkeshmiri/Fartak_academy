@@ -6,7 +6,7 @@ import { getCartPricing } from "@/data-layer/cart/getCartPricing";
 
 interface CartSummaryProps {
   cartItem: cartType;
-  onCheckout: (discountCode?: string, withTax?: boolean) => void;
+  onCheckout: (discountCode?: string, withTax?: boolean) => Promise<void>;
   user: UserInfoPayload;
   setCart: React.Dispatch<React.SetStateAction<cartType[]>>;
   checkoutBlocked: boolean;
@@ -39,6 +39,20 @@ export function CartSummary({
   const [appliedCode, setAppliedCode] = useState<string | undefined>(undefined);
   const [discountMessage, setDiscountMessage] = useState<string | null>(null);
   const [withTax, setWithTax] = useState(false);
+  const [isCheckingOut, setIsCheckingOut] = useState(false);
+  const checkoutInFlight = useRef(false);
+
+  const handleCheckout = async () => {
+    if (checkoutBlocked || checkoutInFlight.current) return;
+    checkoutInFlight.current = true;
+    setIsCheckingOut(true);
+    try {
+      await onCheckout(appliedCode, withTax);
+    } finally {
+      checkoutInFlight.current = false;
+      setIsCheckingOut(false);
+    }
+  };
 
   useEffect(() => {
     setPricing(cartItem.pricing);
@@ -187,10 +201,15 @@ export function CartSummary({
         <div className="mt-4">
           <Button
             className="w-full text-lg h-12"
-            onClick={() => onCheckout(appliedCode, withTax)}
-            disabled={checkoutBlocked}
+            onClick={handleCheckout}
+            disabled={checkoutBlocked || isCheckingOut}
+            aria-busy={isCheckingOut}
           >
-            {checkoutBlocked ? "پرداخت تا بررسی سبد غیرفعال است" : "پرداخت"}
+            {checkoutBlocked
+              ? "پرداخت تا بررسی سبد غیرفعال است"
+              : isCheckingOut
+                ? "در حال اتصال به درگاه…"
+                : "پرداخت"}
           </Button>
         </div>
       )}

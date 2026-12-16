@@ -86,6 +86,44 @@ export function createSepVerificationPayload(
   };
 }
 
+export async function requestSepToken(payload: ReturnType<typeof createSepTokenPayload>): Promise<
+  | { ok: true; redirectUrl: string }
+  | {
+      ok: false;
+      reason: "network" | "http" | "invalid_json" | "missing_token";
+      upstreamStatus?: number;
+    }
+> {
+  let response: Response;
+  try {
+    response = await fetch(SEP_TOKEN_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    return { ok: false, reason: "network" };
+  }
+
+  const upstreamStatus = response.status;
+  if (!response.ok) return { ok: false, reason: "http", upstreamStatus };
+
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    return { ok: false, reason: "invalid_json", upstreamStatus };
+  }
+
+  if (typeof data?.token !== "string" || !data.token.trim()) {
+    return { ok: false, reason: "missing_token", upstreamStatus };
+  }
+
+  const redirectUrl = new URL(SEP_SEND_TOKEN_URL);
+  redirectUrl.searchParams.set("token", data.token);
+  return { ok: true, redirectUrl: redirectUrl.toString() };
+}
+
 export function isSuccessfulSepVerification(
   response: Record<string, unknown> | null,
 ): boolean {

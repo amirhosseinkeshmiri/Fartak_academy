@@ -3,13 +3,15 @@ import { db } from "@/utils/db";
 import { getSession } from "@/data-layer/user/getSession";
 import {
   createSepTokenPayload,
+  requestSepToken,
   resolveSepCallbackUrl,
-  SEP_SEND_TOKEN_URL,
-  SEP_TOKEN_URL,
 } from "@/lib/sepPayment";
 import { calculateCartPricing } from "@/lib/cartPricing";
 
 export async function POST(request: NextRequest) {
+  const requestId = crypto.randomUUID();
+  console.info("payment_route_entered", { requestId });
+
   try {
     // ── STEP 1: Authenticate ──────────────────────────────────────────────────
     const session = await getSession();
@@ -18,10 +20,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     // ── STEP 2: Parse body ────────────────────────────────────────────────────
-    const body = await request.json();
-    const { resNumber, discountCode, withTax } = body;
+    const body = await request.json().catch(() => null);
+    const { resNumber, discountCode, withTax } = body ?? {};
 
-    if (!resNumber) {
+    if (typeof resNumber !== "string" || !resNumber) {
       console.warn("PAYMENT ERROR: Missing resNumber in body");
       return NextResponse.json(
         { error: "Cart ID is required" },
@@ -190,45 +192,20 @@ export async function POST(request: NextRequest) {
       cellNumber: session.phone,
     });
 
-    let data: Record<string, unknown>;
-    try {
-      const res = await fetch(SEP_TOKEN_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(sepPayload),
-      });
-      data = await res.json();
-    } catch (err) {
-      console.error("PAYMENT ERROR: SEP gateway fetch failed:", err);
+    console.info("payment_sep_token_requested", { requestId });
+    const result = await requestSepToken(sepPayload);
+    if (!result.ok) {
+      console.error("payment_sep_token_failed", { requestId, ...result });
       return NextResponse.json(
-        { error: "Payment gateway unreachable" },
-        { status: 502 },
+        { error: "Payment gateway unavailable" },
+        { status: 502, headers: { "X-Request-Id": requestId } },
       );
     }
 
-    if (data.token) {
-      return NextResponse.json({
-        redirectUrl: `${SEP_SEND_TOKEN_URL}?token=${data.token}`,
-      });
-    }
-
-    // SEP returned a response but no token — log status/errorDesc from response.
-    console.error(
-      "PAYMENT ERROR: SEP gateway returned no token | status:",
-      data.status,
-      "| errorDesc:",
-      data.errorDesc ?? data.errorDescription ?? "(none)",
-    );
-    return NextResponse.json(
-      {
-        error: "Payment gateway error",
-        detail:
-          data.errorDesc ?? data.errorDescription ?? data.status ?? "unknown",
-      },
-      { status: 502 },
-    );
+    console.info("payment_sep_token_received", { requestId });
+    return NextResponse.json({ redirectUrl: result.redirectUrl });
   } catch (err) {
-    console.error("PAYMENT ERROR: Unhandled exception in payment route:", err);
+    console.error("PAYMENT ERROR: Unhandled exception in payment route:", { requestId, err });
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },

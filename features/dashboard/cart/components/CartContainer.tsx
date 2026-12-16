@@ -9,7 +9,7 @@ interface CartContainerProps {
   cartItem: cartType;
   cart: cartType[];
   setCart: React.Dispatch<React.SetStateAction<cartType[]>>;
-  onCheckout: (discountCode?: string, withTax?: boolean) => void;
+  onCheckout: (discountCode?: string, withTax?: boolean) => Promise<void>;
   user: UserInfoPayload;
   unavailableCourseIds: string[];
 }

@@ -3,6 +3,7 @@ import {
   Sheet,
   SheetClose,
   SheetContent,
+  SheetDescription,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
@@ -29,6 +30,9 @@ async function SidebarMobile() {
       <SheetContent>
         <SheetHeader>
           <SheetTitle className="pt-8">فهرست</SheetTitle>
+          <SheetDescription className="sr-only">
+            از این فهرست به بخش‌های حساب کاربری، از جمله سبد خرید، بروید.
+          </SheetDescription>
         </SheetHeader>
         <div className="py-4">
           <div className="flex flex-col space-y-4">

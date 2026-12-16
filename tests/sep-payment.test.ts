@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { SendPayment } from "../data-layer/payment/SendPayment.ts";
 import {
   createSepTokenPayload,
   createSepVerificationPayload,
   isSuccessfulSepVerification,
+  requestSepToken,
   resolveSepCallbackUrl,
   SEP_CALLBACK_PATH,
   SEP_SEND_TOKEN_URL,
@@ -100,4 +102,95 @@ test("verification payload and ResultCode contract are unchanged", () => {
   assert.equal(isSuccessfulSepVerification({ ResultCode: "0" }), false);
   assert.equal(isSuccessfulSepVerification({ ResultCode: -1 }), false);
   assert.equal(isSuccessfulSepVerification(null), false);
+});
+
+const tokenPayload = createSepTokenPayload({
+  terminalId: "mock-terminal",
+  amountRials: 150_000,
+  resNumber: "cart-uuid",
+  callbackUrl: PRODUCTION_CALLBACK,
+  cellNumber: "09120000000",
+});
+
+test("checkout navigates to SEP after a mocked token response", async (t) => {
+  const location = { href: "/dashboard/cart" };
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: { location },
+  });
+  t.after(() => Reflect.deleteProperty(globalThis, "window"));
+
+  const mockFetch: typeof fetch = async (url, options) => {
+    assert.equal(options?.method, "POST");
+    if (url === SEP_TOKEN_URL) {
+      assert.deepEqual(JSON.parse(String(options?.body)), tokenPayload);
+      return Response.json({ token: "mock+token" });
+    }
+
+    assert.equal(url, "/api/payment");
+    assert.deepEqual(JSON.parse(String(options?.body)), {
+      resNumber: "cart-uuid",
+      discountCode: "SAVE",
+      withTax: true,
+    });
+    const result = await requestSepToken(tokenPayload);
+    assert.equal(result.ok, true);
+    return Response.json({ redirectUrl: result.redirectUrl });
+  };
+  const fetchMock = t.mock.method(globalThis, "fetch", mockFetch);
+
+  assert.deepEqual(await SendPayment("cart-uuid", "SAVE", true), { ok: true });
+  const redirect = new URL(location.href);
+  assert.equal(redirect.origin + redirect.pathname, SEP_SEND_TOKEN_URL);
+  assert.equal(redirect.searchParams.get("token"), "mock+token");
+  assert.equal(fetchMock.mock.callCount(), 2);
+});
+
+test("checkout shows a Persian error for non-success and invalid responses without retrying", async (t) => {
+  const location = { href: "/dashboard/cart" };
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: { location },
+  });
+  t.after(() => Reflect.deleteProperty(globalThis, "window"));
+
+  const fetchMock = t.mock.method(globalThis, "fetch");
+  const responses = [
+    new Response("<!DOCTYPE html><title>Bad Gateway</title>", {
+      status: 502,
+      headers: { "Content-Type": "text/html" },
+    }),
+    new Response(null, { status: 204 }),
+    new Response("{", { headers: { "Content-Type": "application/json" } }),
+    Response.json({ redirectUrl: SEP_SEND_TOKEN_URL }, { status: 502 }),
+  ];
+
+  for (const response of responses) {
+    fetchMock.mock.mockImplementation(async () => response);
+    assert.deepEqual(await SendPayment("cart-uuid"), {
+      ok: false,
+      error: "باز کردن درگاه پرداخت ممکن نشد. لطفاً بعداً دوباره تلاش کنید.",
+    });
+    assert.equal(location.href, "/dashboard/cart");
+  }
+  assert.equal(fetchMock.mock.callCount(), responses.length);
+});
+
+test("SEP HTTP errors and malformed bodies produce safe diagnostics", async (t) => {
+  const fetchMock = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ token: "ignored", errorDesc: "provider detail" }, { status: 502 }),
+  );
+  assert.deepEqual(await requestSepToken(tokenPayload), {
+    ok: false,
+    reason: "http",
+    upstreamStatus: 502,
+  });
+
+  fetchMock.mock.mockImplementation(async () => new Response("<!DOCTYPE html>"));
+  assert.deepEqual(await requestSepToken(tokenPayload), {
+    ok: false,
+    reason: "invalid_json",
+    upstreamStatus: 200,
+  });
+  assert.equal(fetchMock.mock.callCount(), 2);
 });
