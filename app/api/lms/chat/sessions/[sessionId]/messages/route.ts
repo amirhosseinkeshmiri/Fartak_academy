@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getChatMessages } from "@/data-layer/lms/chat/getChatMessages";
 import { sendChatMessage } from "@/data-layer/lms/chat/sendChatMessage";
 import { markChatRead } from "@/data-layer/lms/chat/markChatRead";
-import { assertChatAccess } from "@/utils/lmsRbac";
+import { assertChatAccess, assertChatSendAccess } from "@/utils/lmsRbac";
 import { isCanonicalUuid } from "@/lib/lmsCommunication";
 
 function apiError(status: number, code: string, message: string) {
@@ -35,7 +35,7 @@ export async function GET(
     const messages = await getChatMessages(sessionId, { since });
 
     // Auto-mark as read on load (not on polling calls to avoid DB churn)
-    if (initial) {
+    if (initial && session.role !== "admin") {
       await markChatRead(sessionId, session.user_id);
     }
 
@@ -54,7 +54,11 @@ export async function GET(
         : status === 404
           ? "NOT_FOUND"
           : "FORBIDDEN",
-      msg,
+      status === 401
+        ? "برای ادامه وارد حساب خود شوید."
+        : status === 404
+          ? "گفت‌وگو یافت نشد."
+          : "دسترسی به این گفت‌وگو مجاز نیست.",
     );
   }
 }
@@ -70,7 +74,7 @@ export async function POST(
     if (!isCanonicalUuid(sessionId)) {
       return apiError(400, "INVALID_SESSION_ID", "شناسه گفتگو نامعتبر است.");
     }
-    const { session } = await assertChatAccess(sessionId);
+    const { session } = await assertChatSendAccess(sessionId);
 
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object") {

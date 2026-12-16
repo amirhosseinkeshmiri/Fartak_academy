@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { deleteUser } from "@/data-layer/admin/deleteUser";
+import { deleteUserAction } from "@/data-layer/admin/deleteUser";
+import { ConfirmMutationForm } from "@/features/admin/ui/ConfirmMutationForm";
 
 export function DeleteUserButton({
   userId,
@@ -11,19 +11,14 @@ export function DeleteUserButton({
   displayName: string;
 }) {
   return (
-    <form action={deleteUser.bind(null, userId)}>
-      <Button
-        type="submit"
-        size="sm"
-        variant="destructive"
-        onClick={(e) => {
-          if (!confirm(`آیا از حذف کاربر "${displayName}" مطمئنید؟\nاین عملیات غیرقابل بازگشت است.`)) {
-            e.preventDefault();
-          }
-        }}
-      >
-        حذف کاربر
-      </Button>
-    </form>
+    <ConfirmMutationForm
+      action={deleteUserAction.bind(null, userId)}
+      confirmation={`آیا از حذف کاربر "${displayName}" مطمئنید؟\nاین عملیات غیرقابل بازگشت است.`}
+      pendingLabel="در حال حذف..."
+      successHref="/admin/users"
+      buttonProps={{ size: "sm", variant: "destructive" }}
+    >
+      حذف کاربر
+    </ConfirmMutationForm>
   );
 }

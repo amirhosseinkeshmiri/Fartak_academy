@@ -4,31 +4,29 @@
 import React, { useRef } from "react";
 import "./style.css";
 import { useReactToPrint } from "react-to-print";
-import Image from "next/image";
-import { publicImageProxyUrl } from "@/lib/publicImagePath";
-import { UserInfoPayload } from "@/types/userInfo";
-import { courseType } from "@/features/courses/types/course";
 import { toNormalDate } from "@/helper/toNormalDate";
 import { Button } from "@/components/ui/button";
+import type { CertificateGenerationInput } from "./certificateInput";
 
 const Certificate = ({
-  user,
-  course,
-  id,
+  input,
+  downloadLabel = "دانلود گواهینامه",
 }: {
-  user: UserInfoPayload;
-  course: courseType;
-  id: string;
+  input: CertificateGenerationInput;
+  downloadLabel?: string;
 }) => {
   const certificateRef = useRef<HTMLDivElement>(null);
   const reactToPrintFn = useReactToPrint({ contentRef: certificateRef });
 
-  const faDate = toNormalDate("fa", course.display_course_date);
-  const enDate = toNormalDate("en", course.display_course_date);
+  const { recipient, course, certificateId, instructorImage } = input;
+  const faDate = toNormalDate("fa", course.displayDate);
+  const enDate = toNormalDate("en", course.displayDate);
 
   return (
     <>
-      <Button onClick={reactToPrintFn} className="mb-5">دانلود گواهینامه</Button>
+      <Button onClick={reactToPrintFn} className="mb-5">
+        {downloadLabel}
+      </Button>
       <div
         style={{
           width: "63.5rem", // w-250
@@ -94,16 +92,17 @@ const Certificate = ({
             >
               <p>it is to certify that</p>
               <p style={{ fontSize: "1.875rem", fontFamily: "brush" }}>
-                {user.gender === "man" ? "Mr. " : "Mrs. "}{user.first_name_en} {user.last_name_en}
+                {recipient.honorificEn ? `${recipient.honorificEn} ` : ""}
+                {recipient.firstNameEn} {recipient.lastNameEn}
               </p>
-              <p>national code {user.national_code}</p>
-              <p>from {user.company_name_en}</p>
+              <p>national code {recipient.nationalCode}</p>
+              <p>from {recipient.companyNameEn}</p>
               <p>
-                has successfully completed {course.duration} hours training
+                has successfully completed {course.durationHours} hours training
                 course on:
               </p>
               <p style={{ fontSize: "1.5rem", color: "#ef4444" }}>
-                “{course.title_en}”
+                “{course.titleEn}”
               </p>
               <p>held on {enDate}</p>
             </div>
@@ -131,15 +130,18 @@ const Certificate = ({
             >
               <p>بدینوسیله گواهی میشود</p>
               <p style={{ fontSize: "1.25rem" }}>
-                {user.gender === "man" ? "جناب آقای" : "سرکار خانم"} {user.first_name} {user.last_name}
+                {recipient.honorificFa ? `${recipient.honorificFa} ` : ""}
+                {recipient.firstNameFa} {recipient.lastNameFa}
               </p>
-              <p>با کد ملی {user.national_code}</p>
-              <p>از شرکت {user.company_name}</p>
+              <p>با کد ملی {recipient.nationalCode}</p>
+              <p>از شرکت {recipient.companyNameFa}</p>
               <p>دوره آموزشی:</p>
               <p style={{ fontSize: "1.5rem", color: "#ef4444" }}>
-                «{course.title}»
+                «{course.titleFa}»
               </p>
-              <p>را به مدت {course.duration} ساعت در تاریخ {faDate}</p>
+              <p>
+                را به مدت {course.durationHours} ساعت در تاریخ {faDate}
+              </p>
               <p>به پایان رسانیده است</p>
             </div>
           </div>
@@ -176,21 +178,25 @@ const Certificate = ({
                   marginBottom: "0.5rem",
                 }}
               >
-                {course.sign_href && (
-                  <Image
-                    src={publicImageProxyUrl(
-                      course.sign_href.startsWith("/")
-                        ? course.sign_href
-                        : `/images/courses/signs/${course.sign_href}.jpg`,
-                      "course",
-                    )}
-                    alt="امضا مدرس"
+                {instructorImage && (
+                  <img
+                    src={instructorImage.src}
                     width={250}
                     height={250}
-                    unoptimized
+                    alt={
+                      instructorImage.kind === "photo"
+                        ? "تصویر مدرس"
+                        : "امضا مدرس"
+                    }
                     style={{
-                      mixBlendMode: "multiply",
-                      objectFit: "cover",
+                      mixBlendMode:
+                        instructorImage.kind === "signature"
+                          ? "multiply"
+                          : "normal",
+                      objectFit:
+                        instructorImage.kind === "photo" ? "contain" : "cover",
+                      width:
+                        instructorImage.kind === "photo" ? "100%" : undefined,
                       maxHeight: "100%",
                       position: "absolute",
                       top: 0,
@@ -220,7 +226,7 @@ const Certificate = ({
                       color: "#1f2937",
                     }}
                   >
-                    {course.teacher}
+                    {course.instructorName}
                   </p>
                 </div>
               </div>
@@ -278,7 +284,7 @@ const Certificate = ({
                   fontWeight: "700",
                 }}
               >
-                ف {id} / {course.id.split("-")[0]}
+                ف {certificateId} / {course.id.split("-")[0]}
               </span>
             </p>
           </div>

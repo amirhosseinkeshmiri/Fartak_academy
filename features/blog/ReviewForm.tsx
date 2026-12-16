@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Star } from "lucide-react";
 import { submitReview } from "@/data-layer/blog/submitReview";
@@ -10,22 +10,28 @@ export function ReviewForm({ postId }: { postId: number }) {
   const [hover, setHover] = useState(0);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
-  const [isPending, startTransition] = useTransition();
+  const [isPending, setIsPending] = useState(false);
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (isPending) return;
     const fd = new FormData(e.currentTarget);
     fd.set("postId", String(postId));
     fd.set("rating", String(rating));
     setError("");
-    startTransition(async () => {
+    setIsPending(true);
+    try {
       const res = await submitReview(fd);
       if (res.ok) {
         setDone(true);
       } else {
         setError(res.error ?? "خطا در ثبت نظر");
       }
-    });
+    } catch {
+      setError("ارسال نظر انجام نشد. دوباره تلاش کنید.");
+    } finally {
+      setIsPending(false);
+    }
   }
 
   if (done) {
@@ -37,7 +43,10 @@ export function ReviewForm({ postId }: { postId: number }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4 rounded-xl border p-6">
+    <form
+      onSubmit={handleSubmit}
+      className="flex flex-col gap-4 rounded-xl border p-6"
+    >
       <h3 className="text-lg font-semibold">ثبت نظر</h3>
 
       <div className="flex flex-col gap-1">

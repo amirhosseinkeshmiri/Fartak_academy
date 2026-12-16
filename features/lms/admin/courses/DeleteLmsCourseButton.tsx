@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { adminDeleteLmsCourse } from "@/data-layer/lms/courses/adminLmsCourses";
+import { adminDeleteLmsCourseAction } from "@/data-layer/lms/courses/adminLmsCourses";
+import { ConfirmMutationForm } from "@/features/admin/ui/ConfirmMutationForm";
 
 export function DeleteLmsCourseButton({
   courseId,
@@ -11,19 +11,18 @@ export function DeleteLmsCourseButton({
   courseTitle: string;
 }) {
   return (
-    <form action={adminDeleteLmsCourse.bind(null, courseId)}>
-      <Button
-        type="submit"
-        size="sm"
-        variant="destructive"
-        onClick={(e) => {
-          if (!confirm(`آیا از حذف دوره "${courseTitle}" مطمئنید؟\nتمام فصل‌ها و درس‌های آن نیز حذف می‌شوند.`)) {
-            e.preventDefault();
-          }
-        }}
-      >
-        حذف
-      </Button>
-    </form>
+    <ConfirmMutationForm
+      action={adminDeleteLmsCourseAction.bind(null, courseId)}
+      confirmation={`دوره توانای «${courseTitle}» برای همیشه حذف شود؟\nتمام فصل‌ها، درس‌ها، فایل‌ها، تکالیف و پاسخ‌های دانشجویان آن نیز حذف می‌شوند و این عملیات برگشت‌پذیر نیست.`}
+      pendingLabel="در حال حذف..."
+      buttonProps={{
+        size: "sm",
+        variant: "outline",
+        className:
+          "border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive",
+      }}
+    >
+      حذف
+    </ConfirmMutationForm>
   );
 }

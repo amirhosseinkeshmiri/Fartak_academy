@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireMentor } from "@/utils/authGuard";
-import { assertMentorForStudent } from "@/utils/lmsRbac";
+import { assertMentorForStudentCourse } from "@/utils/lmsRbac";
 import { getMentorNote, saveMentorNote } from "@/data-layer/lms/mentor/getMentorNotes";
 
 // GET /api/lms/mentor/notes?studentId=...
@@ -8,13 +8,14 @@ export async function GET(req: Request) {
   try {
     const session    = await requireMentor();
     const studentId  = new URL(req.url).searchParams.get("studentId");
-    if (!studentId) return NextResponse.json({ error: "studentId required" }, { status: 400 });
+    const courseId = new URL(req.url).searchParams.get("courseId");
+    if (!studentId || !courseId) return NextResponse.json({ error: "درخواست نامعتبر است." }, { status: 400 });
 
-    await assertMentorForStudent(studentId);
+    await assertMentorForStudentCourse(studentId, courseId);
     const note = await getMentorNote(session.user_id, studentId);
     return NextResponse.json({ content: note?.content ?? "", updated_at: note?.updated_at ?? null });
-  } catch (e: unknown) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : "Forbidden" }, { status: 403 });
+  } catch {
+    return NextResponse.json({ error: "دسترسی مجاز نیست." }, { status: 403 });
   }
 }
 
@@ -22,13 +23,13 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const session = await requireMentor();
-    const { studentId, content } = await req.json();
-    if (!studentId) return NextResponse.json({ error: "studentId required" }, { status: 400 });
+    const { studentId, courseId, content } = await req.json();
+    if (!studentId || !courseId) return NextResponse.json({ error: "درخواست نامعتبر است." }, { status: 400 });
 
-    await assertMentorForStudent(studentId);
+    await assertMentorForStudentCourse(studentId, courseId);
     await saveMentorNote(session.user_id, studentId, content ?? "");
     return NextResponse.json({ ok: true });
-  } catch (e: unknown) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : "Forbidden" }, { status: 403 });
+  } catch {
+    return NextResponse.json({ error: "دسترسی مجاز نیست." }, { status: 403 });
   }
 }

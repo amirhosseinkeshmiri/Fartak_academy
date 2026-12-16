@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { BlogImage } from "@/components/BlogImage";
 
@@ -21,7 +21,8 @@ export function BlogPostForm({ mode, action, initial }: Props) {
   const [imageUrl, setImageUrl] = useState(initial?.image ?? "");
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
-  const [isPending, startTransition] = useTransition();
+  const [isPending, setIsPending] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -36,22 +37,32 @@ export function BlogPostForm({ mode, action, initial }: Props) {
     fd.append("uploadType", "blog");
     if (imageUrl) fd.append("oldPath", imageUrl);
 
-    const res = await fetch("/api/upload", { method: "POST", body: fd });
-    const json = await res.json();
-
-    if (!res.ok) {
-      setUploadError(json.error ?? "خطا در آپلود تصویر");
-    } else {
+    try {
+      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error();
       setImageUrl(json.url);
+    } catch {
+      setUploadError("خطا در آپلود تصویر");
+    } finally {
+      setUploading(false);
     }
-    setUploading(false);
   }
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (isPending) return;
     const fd = new FormData(e.currentTarget);
     fd.set("image", imageUrl);
-    startTransition(() => action(fd));
+    setIsPending(true);
+    setSaveError("");
+    try {
+      await action(fd);
+    } catch {
+      setSaveError("ذخیره مقاله انجام نشد. دوباره تلاش کنید.");
+    } finally {
+      setIsPending(false);
+    }
   }
 
   return (
@@ -60,7 +71,10 @@ export function BlogPostForm({ mode, action, initial }: Props) {
         {mode === "new" ? "افزودن مقاله جدید" : "ویرایش مقاله"}
       </h1>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4 border rounded-xl p-6">
+      <form
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-4 border rounded-xl p-6"
+      >
         <div className="flex flex-col gap-1">
           <label className="text-sm font-medium">عنوان مقاله</label>
           <input
@@ -83,7 +97,9 @@ export function BlogPostForm({ mode, action, initial }: Props) {
         </div>
 
         <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium">خلاصه (در آرشیو نمایش داده می‌شود)</label>
+          <label className="text-sm font-medium">
+            خلاصه (در آرشیو نمایش داده می‌شود)
+          </label>
           <textarea
             name="excerpt"
             rows={2}
@@ -118,7 +134,9 @@ export function BlogPostForm({ mode, action, initial }: Props) {
               {uploading ? "در حال آپلود..." : "انتخاب تصویر"}
             </Button>
             {imageUrl && (
-              <span className="text-xs text-muted-foreground truncate max-w-xs">{imageUrl}</span>
+              <span className="text-xs text-muted-foreground truncate max-w-xs">
+                {imageUrl}
+              </span>
             )}
           </div>
 
@@ -156,12 +174,19 @@ export function BlogPostForm({ mode, action, initial }: Props) {
           </select>
         </div>
 
+        {saveError && (
+          <p role="alert" className="text-sm text-destructive">
+            {saveError}
+          </p>
+        )}
         <div className="flex gap-3 mt-2">
           <Button type="submit" disabled={isPending || uploading}>
             {isPending ? "در حال ذخیره..." : "ذخیره مقاله"}
           </Button>
           <a href="/admin/blog">
-            <Button type="button" variant="outline">انصراف</Button>
+            <Button type="button" variant="outline">
+              انصراف
+            </Button>
           </a>
         </div>
       </form>

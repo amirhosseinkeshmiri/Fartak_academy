@@ -5,10 +5,12 @@ import { requireTeacher } from "@/utils/authGuard";
 
 export type TeacherStats = {
   chapter_count: number;
+  course_count: number;
   lesson_count: number;
   task_count: number;
   submission_count: number;
   pending_count: number;
+  returned_count: number;
   graded_count: number;
   avg_score: number | null;
 };
@@ -35,10 +37,14 @@ export async function getTeacherStats(): Promise<TeacherStats> {
      )
      SELECT
        (SELECT COUNT(*)::int FROM my_chapters)                AS chapter_count,
+       (SELECT COUNT(DISTINCT chapter.course_id)::int
+          FROM lms_chapters chapter
+         WHERE chapter.id IN (SELECT id FROM my_chapters))    AS course_count,
        (SELECT cnt FROM my_lessons)                           AS lesson_count,
        (SELECT COUNT(*)::int FROM my_tasks)                   AS task_count,
        (SELECT COUNT(*)::int FROM my_subs)                    AS submission_count,
        (SELECT COUNT(*)::int FROM my_subs WHERE status IN ('submitted','reviewing')) AS pending_count,
+       (SELECT COUNT(*)::int FROM my_subs WHERE status = 'returned') AS returned_count,
        (SELECT COUNT(*)::int FROM my_subs WHERE status = 'graded') AS graded_count,
        (SELECT ROUND(AVG(score)::numeric,1) FROM my_subs WHERE score IS NOT NULL)  AS avg_score`,
     [user_id]

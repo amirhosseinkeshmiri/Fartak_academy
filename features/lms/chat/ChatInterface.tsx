@@ -10,6 +10,8 @@ type Props = {
   currentUserId: string;
   currentUserName: string;
   initialMessages: ChatMessage[];
+  readOnly?: boolean;
+  readOnlyMessage?: string;
 };
 
 export function ChatInterface({
@@ -17,6 +19,8 @@ export function ChatInterface({
   currentUserId,
   currentUserName,
   initialMessages,
+  readOnly = false,
+  readOnlyMessage = "این گفت‌وگو به پایان رسیده است.",
 }: Props) {
   const [messages, setMessages]   = useState<ChatMessage[]>(initialMessages);
   const [text, setText]           = useState("");
@@ -28,6 +32,7 @@ export function ChatInterface({
   const latestAt  = useRef<string | null>(
     initialMessages.at(-1)?.created_at ?? null
   );
+  const pollingAllowed = useRef(true);
 
   function responseError(body: unknown, fallback: string): string {
     if (
@@ -58,9 +63,14 @@ export function ChatInterface({
   // Poll for new messages every 3 seconds
   useEffect(() => {
     const poll = async () => {
+      if (document.visibilityState !== "visible" || !pollingAllowed.current) return;
       const qs = latestAt.current ? `?since=${encodeURIComponent(latestAt.current)}` : "";
       try {
         const r = await fetch(`/api/lms/chat/sessions/${sessionId}/messages${qs}`);
+        if (r.status === 401 || r.status === 403 || r.status === 404) {
+          pollingAllowed.current = false;
+          return;
+        }
         if (!r.ok) return;
         const { messages: newMsgs }: { messages: ChatMessage[] } = await r.json();
         if (newMsgs.length > 0) {
@@ -138,7 +148,11 @@ export function ChatInterface({
   return (
     <div className="flex flex-col h-full">
       {/* Message list */}
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3 min-h-0">
+      <div
+        className="flex-1 overflow-y-auto px-4 py-4 space-y-3 min-h-0"
+        role="log"
+        aria-label="پیام‌های گفت‌وگو"
+      >
         {messages.length === 0 && (
           <p className="text-center text-sm text-muted-foreground mt-10">
             هنوز پیامی ارسال نشده
@@ -147,7 +161,7 @@ export function ChatInterface({
         {messages.map((m) => {
           const isMe = m.sender_id === currentUserId;
           return (
-            <div key={m.id} className={`flex ${isMe ? "justify-end" : "justify-start"}`}>
+            <article key={m.id} className={`flex ${isMe ? "justify-end" : "justify-start"}`}>
               <div className={`max-w-[75%] ${isMe ? "items-end" : "items-start"} flex flex-col gap-1`}>
                 {!isMe && (
                   <span className="text-xs text-muted-foreground px-1">{m.sender_name}</span>
@@ -178,7 +192,7 @@ export function ChatInterface({
                   })}
                 </span>
               </div>
-            </div>
+            </article>
           );
         })}
         <div ref={bottomRef} />
@@ -186,11 +200,17 @@ export function ChatInterface({
 
       {/* Error */}
       {error && (
-        <p className="text-xs text-destructive px-4 py-1">{error}</p>
+        <p role="alert" className="text-xs text-destructive px-4 py-1">{error}</p>
+      )}
+
+      {readOnly && (
+        <p className="border-t bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+          {readOnlyMessage}
+        </p>
       )}
 
       {/* File preview */}
-      {fileUpload && (
+      {!readOnly && fileUpload && (
         <div className="flex items-center gap-2 mx-4 mb-2 text-sm border rounded-lg px-3 py-2 bg-muted/50">
           <Paperclip className="w-4 h-4 text-muted-foreground shrink-0" />
           <span className="flex-1 truncate">{fileUpload.name}</span>
@@ -201,7 +221,7 @@ export function ChatInterface({
       )}
 
       {/* Input bar */}
-      <div className="border-t px-4 py-3 flex items-end gap-2">
+      {!readOnly && <div className="border-t px-4 py-3 flex items-end gap-2">
         <input
           ref={fileRef}
           type="file"
@@ -218,6 +238,7 @@ export function ChatInterface({
           <Paperclip className="w-5 h-5" />
         </button>
         <textarea
+          aria-label="متن پیام"
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={handleKeyDown}
@@ -232,6 +253,7 @@ export function ChatInterface({
           }}
         />
         <Button
+          aria-label="ارسال پیام"
           onClick={handleSend}
           disabled={sending || (!text.trim() && !fileUpload)}
           size="icon"
@@ -239,7 +261,7 @@ export function ChatInterface({
         >
           <Send className="w-4 h-4" />
         </Button>
-      </div>
+      </div>}
     </div>
   );
 }

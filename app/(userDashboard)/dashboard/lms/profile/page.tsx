@@ -8,7 +8,7 @@ import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "فرتاک | پروفایل LMS" };
+export const metadata: Metadata = { title: "فرتاک | پروفایل توانا" };
 
 export default async function MyLmsProfilePage() {
   const session = await getSession();
@@ -24,8 +24,11 @@ export default async function MyLmsProfilePage() {
   return (
     <div className="flex flex-col gap-6 max-w-2xl">
       <div className="flex items-center gap-2">
-        <Link href="/dashboard/lms" className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1">
-          <ArrowRight className="w-3.5 h-3.5" /> دوره‌های LMS
+        <Link
+          href="/dashboard/lms"
+          className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1"
+        >
+          <ArrowRight className="w-3.5 h-3.5" /> توانای من
         </Link>
         <span className="text-muted-foreground/40">/</span>
         <span className="text-sm">پروفایل من</span>

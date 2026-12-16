@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getLessons } from "@/data-layer/lms/lessons/getLessons";
-import { assertLmsAccess } from "@/utils/lmsRbac";
+import { assertCourseChapterAccess } from "@/utils/lmsRbac";
 
 export async function GET(
   _req: NextRequest,
@@ -9,11 +9,9 @@ export async function GET(
   const { courseId, chapterId } = await params;
 
   try {
-    await assertLmsAccess(courseId);
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : "Forbidden";
-    const status = msg.startsWith("Unauthorized") ? 401 : 403;
-    return NextResponse.json({ error: msg }, { status });
+    await assertCourseChapterAccess(courseId, chapterId);
+  } catch {
+    return NextResponse.json({ error: "دسترسی مجاز نیست." }, { status: 403 });
   }
 
   const result = await getLessons(chapterId);

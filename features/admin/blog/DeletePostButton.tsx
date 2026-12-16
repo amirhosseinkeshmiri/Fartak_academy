@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { adminDeletePost } from "@/data-layer/admin/adminBlog";
+import { adminDeletePostAction } from "@/data-layer/admin/adminBlog";
+import { ConfirmMutationForm } from "@/features/admin/ui/ConfirmMutationForm";
 
 export function DeletePostButton({
   postId,
@@ -11,19 +11,13 @@ export function DeletePostButton({
   postTitle: string;
 }) {
   return (
-    <form action={adminDeletePost.bind(null, postId)}>
-      <Button
-        type="submit"
-        size="sm"
-        variant="destructive"
-        onClick={(e) => {
-          if (!confirm(`آیا از حذف مقاله "${postTitle}" مطمئنید؟`)) {
-            e.preventDefault();
-          }
-        }}
-      >
-        حذف
-      </Button>
-    </form>
+    <ConfirmMutationForm
+      action={adminDeletePostAction.bind(null, postId)}
+      confirmation={`آیا از حذف مقاله "${postTitle}" مطمئنید؟`}
+      pendingLabel="در حال حذف..."
+      buttonProps={{ size: "sm", variant: "destructive" }}
+    >
+      حذف
+    </ConfirmMutationForm>
   );
 }

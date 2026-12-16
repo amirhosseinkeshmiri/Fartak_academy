@@ -1,7 +1,7 @@
 import {
   adminGetLmsEnrollments,
   adminEnrollUser,
-  adminUnenrollUser,
+  adminUnenrollUserAction,
 } from "@/data-layer/lms/admin/adminLmsEnrollments";
 import { adminGetAllLmsCourses } from "@/data-layer/lms/courses/adminLmsCourses";
 import { CourseFilter } from "@/features/lms/admin/enrollments/CourseFilter";
@@ -9,77 +9,98 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import type { Metadata } from "next";
+import {
+  EnrollmentAccessForm,
+  type EnrollmentAccessState,
+} from "@/features/lms/admin/enrollments/EnrollmentAccessForm";
+import {
+  AdminCard,
+  AdminEmptyState,
+  AdminFilterBar,
+  AdminPage,
+  AdminPageHeader,
+  AdminTableContainer,
+} from "@/features/admin/ui/AdminPage";
+import { ConfirmMutationForm } from "@/features/admin/ui/ConfirmMutationForm";
+import { AdminPagination } from "@/features/admin/ui/AdminPagination";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "فرتاک ادمین | ثبت‌نام LMS" };
+export const metadata: Metadata = { title: "فرتاک ادمین | دسترسی آموزشی" };
 
 export default async function AdminLmsEnrollmentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ courseId?: string }>;
+  searchParams: Promise<{ courseId?: string; page?: string }>;
 }) {
-  const { courseId } = await searchParams;
-  const [enrollments, courses] = await Promise.all([
-    adminGetLmsEnrollments(courseId),
+  const { courseId, page } = await searchParams;
+  const [enrollmentResult, courses] = await Promise.all([
+    adminGetLmsEnrollments(courseId, page),
     adminGetAllLmsCourses(),
   ]);
+  const enrollments = enrollmentResult.items;
+  const isMissingPage =
+    enrollmentResult.total > 0 &&
+    enrollmentResult.page > enrollmentResult.totalPages;
 
-  async function enrollAction(formData: FormData) {
+  async function enrollAction(
+    previousState: EnrollmentAccessState,
+    formData: FormData,
+  ): Promise<EnrollmentAccessState> {
     "use server";
-    const phone    = (formData.get("phone")    as string)?.trim();
-    const cId      = (formData.get("courseId") as string)?.trim();
-    if (!phone || !cId) return;
-    await adminEnrollUser(phone, cId);
+    void previousState;
+    const phone = (formData.get("phone") as string)?.trim();
+    const cId = (formData.get("courseId") as string)?.trim();
+    if (!phone || !cId) {
+      return {
+        status: "error",
+        message: "شماره موبایل و توانا را انتخاب کنید.",
+      };
+    }
+    const result = await adminEnrollUser(phone, cId);
+    if (!result.success) {
+      return {
+        status: "error",
+        message: result.message,
+      };
+    }
     revalidatePath("/admin/lms/enrollments");
+    return {
+      status: "success",
+      message: result.message,
+    };
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold">ثبت‌نام LMS</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          ثبت‌نام دستی کاربران در دوره‌های LMS
-        </p>
-      </div>
+    <AdminPage>
+      <AdminPageHeader
+        breadcrumbs={[{ label: "ثبت‌نام‌ها" }, { label: "دسترسی آموزشی" }]}
+        title="دسترسی آموزشی"
+        description="افزودن دانشجو به توانا و مدیریت دسترسی‌های فعلی"
+      />
 
       {/* Enroll form */}
-      <form action={enrollAction} className="border rounded-xl p-5 flex flex-col sm:flex-row gap-3">
-        <div className="flex flex-col gap-1 flex-1">
-          <label className="text-xs font-medium text-muted-foreground">شماره موبایل کاربر</label>
-          <input
-            name="phone"
-            type="text"
-            placeholder="+989..."
-            required
-            className="border rounded-lg px-3 py-2 bg-background text-sm"
-          />
-        </div>
-        <div className="flex flex-col gap-1 flex-1">
-          <label className="text-xs font-medium text-muted-foreground">دوره</label>
-          <select
-            name="courseId"
-            required
-            className="border rounded-lg px-3 py-2 bg-background text-sm"
-          >
-            <option value="">انتخاب دوره...</option>
-            {courses.map((c) => (
-              <option key={c.id} value={c.id}>{c.title}</option>
-            ))}
-          </select>
-        </div>
-        <div className="flex items-end">
-          <Button type="submit">ثبت‌نام</Button>
-        </div>
-      </form>
+      <AdminCard>
+        <EnrollmentAccessForm
+          action={enrollAction}
+          courses={courses}
+          initialCourseId={courseId}
+        />
+      </AdminCard>
 
       {/* Filter bar */}
-      <div className="flex items-center gap-3">
+      <AdminFilterBar
+        summary={`${enrollmentResult.total.toLocaleString("fa-IR")} دسترسی`}
+      >
         <CourseFilter courses={courses} currentCourseId={courseId} />
-        <span className="text-sm text-muted-foreground">{enrollments.length} ثبت‌نام</span>
-      </div>
+        {courseId && (
+          <Button asChild size="sm" variant="ghost">
+            <Link href="/admin/lms/enrollments">پاک‌کردن فیلتر</Link>
+          </Button>
+        )}
+      </AdminFilterBar>
 
       {/* Enrollment table */}
-      <div className="overflow-x-auto rounded-xl border">
+      <AdminTableContainer label="دسترسی‌های آموزشی">
         <table className="w-full text-sm">
           <thead className="bg-muted text-muted-foreground">
             <tr>
@@ -92,7 +113,10 @@ export default async function AdminLmsEnrollmentsPage({
           </thead>
           <tbody>
             {enrollments.map((e) => (
-              <tr key={e.id} className="border-t hover:bg-muted/30 transition-colors">
+              <tr
+                key={e.id}
+                className="border-t hover:bg-muted/30 transition-colors"
+              >
                 <td className="p-3 font-medium">
                   {e.first_name || e.last_name
                     ? `${e.first_name ?? ""} ${e.last_name ?? ""}`.trim()
@@ -105,21 +129,20 @@ export default async function AdminLmsEnrollmentsPage({
                 </td>
                 <td className="p-3">
                   <div className="flex gap-2">
-                    <Link href={`/lms/profile/${e.user_id}`}>
-                      <Button type="button" size="sm" variant="outline">پروفایل</Button>
-                    </Link>
-                    <form action={adminUnenrollUser.bind(null, e.id)}>
-                      <Button
-                        type="submit"
-                        size="sm"
-                        variant="destructive"
-                        onClick={(ev) => {
-                          if (!confirm("آیا از لغو ثبت‌نام مطمئنید؟")) ev.preventDefault();
-                        }}
-                      >
-                        لغو ثبت‌نام
-                      </Button>
-                    </form>
+                    <Button asChild size="sm" variant="outline">
+                      <Link href={`/lms/profile/${e.user_id}`}>پروفایل</Link>
+                    </Button>
+                    <ConfirmMutationForm
+                      action={adminUnenrollUserAction.bind(null, e.id)}
+                      confirmation={`دسترسی آموزشی این دانشجو به دوره «${e.course_title}» لغو شود؟ دانشجو دیگر به محتوای دوره دسترسی نخواهد داشت.`}
+                      pendingLabel="در حال لغو..."
+                      buttonProps={{
+                        size: "sm",
+                        variant: "destructive",
+                      }}
+                    >
+                      لغو ثبت‌نام
+                    </ConfirmMutationForm>
                   </div>
                 </td>
               </tr>
@@ -127,9 +150,28 @@ export default async function AdminLmsEnrollmentsPage({
           </tbody>
         </table>
         {enrollments.length === 0 && (
-          <p className="text-center text-muted-foreground py-10">هیچ ثبت‌نامی یافت نشد</p>
+          <AdminEmptyState
+            title={
+              isMissingPage
+                ? "این صفحه از دسترسی‌های آموزشی وجود ندارد"
+                : "دسترسی آموزشی در این فهرست وجود ندارد"
+            }
+            description={
+              isMissingPage
+                ? "با دکمه قبلی به آخرین صفحه موجود برگردید."
+                : courseId
+                  ? "برای این دوره هنوز دانشجویی ثبت نشده است. می‌توانید از فرم بالا دسترسی اضافه کنید یا فیلتر را پاک کنید."
+                  : "با فرم بالا شماره موبایل و دوره را انتخاب کنید تا نخستین دسترسی آموزشی ثبت شود."
+            }
+          />
         )}
-      </div>
-    </div>
+      </AdminTableContainer>
+      <AdminPagination
+        page={enrollmentResult.page}
+        totalPages={enrollmentResult.totalPages}
+        pathname="/admin/lms/enrollments"
+        query={{ courseId }}
+      />
+    </AdminPage>
   );
 }

@@ -31,13 +31,21 @@ export default async function TeacherChaptersPage() {
               {courseChapters[0].course_title}
             </div>
             <div className="divide-y">
-              {courseChapters.map((ch, i) => (
-                <div key={ch.id} className="px-4 py-3 flex items-center justify-between gap-3">
+              {courseChapters.map((ch) => (
+                <article key={ch.id} className="px-4 py-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
-                    <p className="font-medium text-sm">{i + 1}. {ch.title}</p>
+                    <p className="font-medium text-sm">
+                      فصل {(ch.order_index + 1).toLocaleString("fa-IR")}: {ch.title}
+                    </p>
                     {ch.description && (
                       <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{ch.description}</p>
                     )}
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      {ch.lesson_count.toLocaleString("fa-IR")} درس ·{" "}
+                      {ch.task_count.toLocaleString("fa-IR")} تکلیف ·{" "}
+                      {ch.student_count.toLocaleString("fa-IR")} دانشجو ·{" "}
+                      {ch.pending_submission_count.toLocaleString("fa-IR")} نیازمند بررسی
+                    </p>
                   </div>
                   <div className="flex gap-2 shrink-0">
                     <Link href={`/lms/teacher/chapters/${ch.id}/gradebook`}>
@@ -49,7 +57,7 @@ export default async function TeacherChaptersPage() {
                       <Button size="sm" variant="outline">مشاهده</Button>
                     </Link>
                   </div>
-                </div>
+                </article>
               ))}
             </div>
           </div>

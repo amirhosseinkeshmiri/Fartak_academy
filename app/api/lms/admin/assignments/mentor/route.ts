@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/utils/authGuard";
 import { db } from "@/utils/db";
 import { assignMentorToStudent } from "@/data-layer/lms/assignments/assignMentorToStudent";
+import { isCanonicalUuid } from "@/lib/lmsCommunication";
+import {
+  hasOnlyObjectKeys,
+  isTrustedSameOriginMutation,
+} from "@/lib/adminRequestSecurity";
+import { adminSearchMentors } from "@/data-layer/lms/assignments/mentorCommunicationAdmin";
 
 // GET /api/lms/admin/assignments/mentor?courseId=<uuid>
 export async function GET(req: NextRequest) {
@@ -10,8 +16,32 @@ export async function GET(req: NextRequest) {
   } catch {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const search = req.nextUrl.searchParams.get("search");
+  if (search !== null) {
+    try {
+      return NextResponse.json(
+        { candidates: await adminSearchMentors(search) },
+        { headers: { "Cache-Control": "private, no-store" } },
+      );
+    } catch {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "دریافت فهرست منتورها انجام نشد.",
+          code: "DATABASE_ERROR",
+        },
+        { status: 500 },
+      );
+    }
+  }
 
   const courseId = req.nextUrl.searchParams.get("courseId");
+  if (courseId && !isCanonicalUuid(courseId)) {
+    return NextResponse.json(
+      { success: false, message: "شناسه دوره معتبر نیست.", code: "VALIDATION_ERROR" },
+      { status: 400, headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
   let courseFilter = "";
   const params: string[] = [];
 
@@ -42,11 +72,23 @@ export async function GET(req: NextRequest) {
       params
     );
 
-    return NextResponse.json({ assignments: result.rows, status: 200 });
-  } catch (error) {
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Unknown error" },
-      { status: 500 }
+      { assignments: result.rows, status: 200 },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  } catch (error) {
+    console.error(
+      "admin_mentor_assignments_read_failed",
+      error instanceof Error ? error.message : "unknown",
+    );
+    return NextResponse.json(
+      {
+        success: false,
+        message: "دریافت تخصیص‌های منتور انجام نشد.",
+        code: "DATABASE_ERROR",
+        error: "دریافت تخصیص‌های منتور انجام نشد.",
+      },
+      { status: 500 },
     );
   }
 }
@@ -59,12 +101,28 @@ export async function POST(req: NextRequest) {
   } catch {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!isTrustedSameOriginMutation(req)) {
+    return NextResponse.json(
+      { success: false, message: "مبدأ درخواست معتبر نیست.", code: "FORBIDDEN" },
+      { status: 403 },
+    );
+  }
 
   const body = await req.json().catch(() => null);
-  if (!body?.mentorId || !body?.studentId || !body?.courseId) {
+  if (
+    !hasOnlyObjectKeys(body, ["mentorId", "studentId", "courseId"]) ||
+    !isCanonicalUuid(body.mentorId) ||
+    !isCanonicalUuid(body.studentId) ||
+    !isCanonicalUuid(body.courseId)
+  ) {
     return NextResponse.json(
-      { error: "mentorId, studentId and courseId are required" },
-      { status: 400 }
+      {
+        success: false,
+        message: "منتور، دانشجو و دوره الزامی هستند.",
+        code: "VALIDATION_ERROR",
+        error: "منتور، دانشجو و دوره الزامی هستند.",
+      },
+      { status: 400 },
     );
   }
 

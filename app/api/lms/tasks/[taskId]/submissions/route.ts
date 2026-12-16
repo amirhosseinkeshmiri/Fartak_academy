@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { assertTaskAccess } from "@/utils/lmsRbac";
 import { getSubmissionsForTask, getStudentSubmission } from "@/data-layer/lms/tasks/getSubmissions";
+import { getSubmissionRevisions } from "@/data-layer/lms/tasks/getSubmissionRevisions";
 
 // GET /api/lms/tasks/[taskId]/submissions
 // Teacher/admin → all submissions
@@ -15,7 +16,8 @@ export async function GET(
 
     if (session.role === "user") {
       const sub = await getStudentSubmission(taskId, session.user_id);
-      return NextResponse.json({ submission: sub });
+      const revisions = sub ? await getSubmissionRevisions(sub.id) : [];
+      return NextResponse.json({ submission: sub, revisions });
     }
 
     const submissions = await getSubmissionsForTask(taskId);

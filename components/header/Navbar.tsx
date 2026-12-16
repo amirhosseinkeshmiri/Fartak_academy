@@ -5,7 +5,14 @@ import {
   NavigationMenuList,
 } from "@/components/ui/navigation-menu";
 
-import { House, BookOpen, Pencil, Phone, Menu, GraduationCap } from "lucide-react";
+import {
+  House,
+  BookOpen,
+  Pencil,
+  Phone,
+  Menu,
+  GraduationCap,
+} from "lucide-react";
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -24,7 +31,7 @@ import { useEffect, useMemo, useState } from "react";
 
 const navbarItems = [
   { name: "صفحه اصلی", href: "/", icon: "house" },
-  { name: "دوره‌های آموزشی", href: "/courses", icon: "book-open" },
+  { name: "دوره‌ها", href: "/courses", icon: "book-open" },
   { name: "توانا", href: "/toana", icon: "graduation-cap", lms: true },
   { name: "بلاگ", href: "/blog", icon: "pencil" },
   { name: "ارتباط با ما", href: "/contact", icon: "phone" },
@@ -47,7 +54,10 @@ function Navbar() {
   }, []);
 
   const visibleNavbarItems = useMemo(
-    () => navbarItems.filter((item) => !("lms" in item) || lmsFeatureEnabled || hasLmsAccess),
+    () =>
+      navbarItems.filter(
+        (item) => !("lms" in item) || lmsFeatureEnabled || hasLmsAccess,
+      ),
     [hasLmsAccess, lmsFeatureEnabled],
   );
 
@@ -100,4 +110,3 @@ function Navbar() {
 }
 
 export default Navbar;
-

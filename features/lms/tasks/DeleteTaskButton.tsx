@@ -14,7 +14,8 @@ export function DeleteTaskButton({ taskId }: { taskId: string }) {
     if (!confirm("حذف این تکلیف و تمام پاسخ‌های آن؟ این عملیات برگشت‌پذیر نیست.")) return;
     setBusy(true);
     try {
-      await adminDeleteTask(taskId);
+      const result = await adminDeleteTask(taskId);
+      if (!result.success) throw new Error(result.message);
       router.back();
       router.refresh();
     } catch {

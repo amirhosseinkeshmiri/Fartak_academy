@@ -1,0 +1,645 @@
+Phase 4 has been manually reviewed, committed, and pushed.
+
+Before starting Phase 5, perform a narrowly scoped source-alignment and brand-renaming maintenance phase.
+
+# SOURCE ALIGNMENT — lingowhiiz BRAND AND CANONICAL SITE STRUCTURE
+
+Your objective is to register the supplied Word document as the canonical product-content and site-structure source, update the project’s planning documentation accordingly, and replace the old user-facing brand name with the new official name.
+
+Do not implement Phase 5 authentication yet.
+
+Do not build the homepage, course pages, resources, events, student portal, online classroom, CMS, or other business features during this task.
+
+Never commit or push code.
+
+---
+
+## 1. Re-audit the repository
+
+Before modifying files:
+
+1. Confirm the current directory is the intended project root.
+2. Inspect Git status, current branch, recent commits, and configured remote.
+3. Confirm Phase 4 was committed and pushed.
+4. Read all existing product, architecture, UI/UX, database, deployment, and phase documentation.
+5. Search the entire tracked repository for all case-sensitive and case-insensitive occurrences of:
+   - `Lingowhiz`
+   - `lingowhiz`
+   - `LINGOWHIZ`
+   - `Lingowhiiz`
+   - `lingowhiiz`
+   - `لینگوهویز`
+   - `لینگوهییز`
+6. Inspect package metadata, HTML metadata, structured data, navigation content, footer content, environment examples, tests, snapshots, Playwright assertions, documentation, comments, and visible UI copy.
+7. Report all technical identifiers whose renaming could affect deployment, Git remotes, database resources, migration history, or external infrastructure.
+
+Use only non-destructive Git commands.
+
+---
+
+## 2. Canonical source document
+
+The canonical source document must exist at:
+
+`docs/sources/lingowhiiz-site-structure.docx`
+
+Confirm the file exists before proceeding.
+
+Treat this document as the authoritative source for:
+
+- Public information architecture
+- Initial content hierarchy
+- Homepage sections
+- About-page narrative
+- Mission
+- Vision
+- Brand values
+- Course categories
+- Placement-test surface requirements
+- Blog categories
+- Resources
+- Events
+- Teacher-profile requirements
+- FAQ
+- Contact channels
+- Future student portal
+- Future online-class functionality
+- Legal pages
+- Initial site map
+- Initial brand-delivery expectations
+
+Do not silently rewrite, correct, expand, or replace the source document’s product requirements with generic assumptions.
+
+Where the document is incomplete, preserve the gap and record it as unresolved.
+
+Where the document conflicts with an already approved master requirement:
+
+- Do not silently choose one.
+- Document the conflict.
+- Preserve security, accessibility, data integrity, and phase-order requirements from the master plan.
+- Treat the Word document as authoritative for content and product structure, but not as permission to bypass existing security or engineering requirements.
+
+Do not extract or commit embedded temporary images separately unless they are required and approved.
+
+---
+
+## 3. Official brand rename
+
+The official brand is now:
+
+- English: `lingowhiiz`
+- Persian: `لینگوویز`
+
+The following names are obsolete in user-facing application content:
+
+- `Lingowhiz`
+- `Lingowhiiz`
+- `لینگوهویز`
+- Any other accidental spelling variant
+
+Replace obsolete brand names in all appropriate tracked locations, including:
+
+- Visible UI copy
+- Navigation content
+- Footer content
+- Announcement content
+- Page titles
+- Metadata
+- Open Graph metadata
+- Application descriptions
+- Accessibility labels
+- Logo fallback text
+- Internal design-system showcase copy
+- Test assertions
+- Documentation
+- Architecture records
+- Deployment documentation
+- Database documentation
+- Product requirements
+- Comments that explicitly identify the brand
+- Seed display labels, if any
+- Structured data, if any
+
+Use:
+
+- `lingowhiiz` in English copy
+- `لینگوویز` in Persian copy
+
+Do not replace unrelated words merely because they contain a similar substring.
+
+---
+
+## 4. Technical identifier safety
+
+Do not blindly rename technical identifiers that may already be connected to external infrastructure.
+
+Evaluate separately:
+
+- GitHub repository name
+- Git remote URL
+- Local directory name
+- npm package name
+- Runflare project name
+- Runflare service names
+- PostgreSQL database name
+- PostgreSQL usernames
+- Environment-variable values
+- Migration history
+- Existing database table or schema names
+- Deployment URLs
+- Domains
+- Object-storage buckets
+- CI/CD secrets
+
+Rules:
+
+1. User-facing branding must become lingowhiiz immediately.
+2. Internal identifiers may remain temporarily unchanged if renaming them could break deployment or infrastructure.
+3. Do not rename Git remotes, repositories, databases, Runflare services, directories, or external resources automatically.
+4. Record every retained legacy identifier in a dedicated migration checklist.
+5. Never edit historical Prisma migration names or already generated migration SQL solely for cosmetic branding.
+6. Never rewrite Git history.
+7. Do not create a database migration unless an actual persisted database identifier requires one.
+8. Do not rename environment-variable keys unless technically necessary.
+9. Do not expose any secret while inspecting environment configuration.
+
+Create:
+
+`docs/brand-rename-checklist.md`
+
+Include:
+
+- Identifier
+- Current value
+- Desired value
+- User-facing or technical
+- Safe to rename now
+- External action required
+- Risk
+- Recommended future step
+
+---
+
+## 5. Product-source extraction
+
+Create:
+
+`docs/product-source-lingowhiiz.md`
+
+This file must be a structured, faithful extraction of the supplied Word document.
+
+Organize it into:
+
+### Official brand
+
+- English name
+- Persian name
+- Hero slogan
+
+### Homepage
+
+Include the source-defined areas:
+
+- Hero
+- Placement-test CTA
+- Registration CTA
+- Introductory video
+- Why lingowhiiz
+- Course categories
+- Placement-test introduction
+- Success metrics
+- Latest articles
+- Instagram feed
+- Footer
+
+### Why lingowhiiz
+
+Preserve and structure the source themes:
+
+- Multi-language academy
+- Personalized learning paths
+- Expert and certified instructors
+- Communication-first learning
+- International curriculum
+- Corporate language solutions
+- Translation and interpretation
+- Corporate hospitality
+- Flexible learning
+- Continuous progress tracking
+- Beyond-language development
+
+### About lingowhiiz
+
+Faithfully structure:
+
+- Brand story
+- Mission
+- Vision
+- Values
+- Why lingowhiiz
+- Commitment
+- Team
+- Teachers
+- Certificates
+- Gallery
+
+Do not invent claims or statistics.
+
+### Courses
+
+Capture:
+
+- Kids
+- Teens
+- Adults
+- Business
+- IELTS
+- Private
+- Online
+- Dedicated detail page requirement
+- Goal
+- Suitable age
+- Books
+- Duration
+- Tuition
+- Instructors
+- Registration
+
+### Placement test
+
+Capture:
+
+- Online placement test
+- Speaking-test booking
+- Writing test
+- Result
+
+### Blog categories
+
+Capture:
+
+- Grammar
+- Vocabulary
+- Speaking
+- IELTS
+- Kids
+- Business English
+- Learning tips
+
+### Resources
+
+Capture:
+
+- PDF
+- Worksheets
+- Vocabulary lists
+- Checklists
+- Listening
+
+### Events
+
+Capture:
+
+- Workshops
+- Free classes
+- Webinars
+
+### Teachers
+
+Capture:
+
+- Photo
+- Biography
+- Certificate
+- Experience
+- Expertise
+
+### FAQ
+
+Capture the requirement without inventing questions not present in the source.
+
+### Contact
+
+Capture:
+
+- Google Map
+- Bale
+- Telegram
+- Instagram
+- Phone
+- Form
+
+Do not invent addresses, phone numbers, usernames, URLs, or map coordinates.
+
+### Future-phase features
+
+Capture separately:
+
+- Student portal
+- Grades
+- Attendance
+- Certificates
+- Online classroom
+- Files
+- Homework
+- Recordings
+- Online registration
+- Online payment
+- Placement-test reservation
+- Teacher portal
+- Course filtering
+- Newsletter
+- Online chat
+
+### Legal pages
+
+Capture:
+
+- Privacy Policy
+- Terms
+- Cookies
+
+### Site map
+
+Create a normalized text representation of the source site map while preserving its intent.
+
+### Missing source data
+
+Explicitly list content not supplied, including where applicable:
+
+- Final FAQ questions and answers
+- Contact details
+- Social URLs
+- Map location
+- Actual statistics
+- Course tuition
+- Course books
+- Instructor records
+- Article content
+- Event records
+- Downloadable resources
+- Final video
+- Production logo asset
+- Font license
+- Icon source
+
+Do not fill these gaps with assumptions.
+
+---
+
+## 6. Update the product architecture
+
+Update the existing product and architecture documentation to recognize the Word document as the canonical content and information-architecture source.
+
+At minimum update:
+
+- `README.md`
+- `docs/product-requirements.md`
+- `docs/architecture.md`
+- `docs/ui-ux-audit.md`
+- `docs/competitive-patterns.md`
+- `docs/deployment-runflare.md`
+- Any phase roadmap document
+- Any public navigation documentation
+
+Document source precedence:
+
+1. Security, privacy, data-integrity, accessibility, and deployment constraints
+2. Approved master requirements
+3. Canonical Word document for site structure and initial content
+4. Reversible implementation assumptions
+5. Placeholder content only where explicitly marked
+
+Do not claim the Word document contains technical implementation details that it does not contain.
+
+---
+
+## 7. Information-architecture reconciliation
+
+Compare the currently implemented public routes with the canonical source.
+
+Existing public routes may include:
+
+- `/`
+- `/about`
+- `/courses`
+- `/online-courses`
+- `/in-person-courses`
+- `/instructors`
+- `/placement-test`
+- `/branches`
+- `/contact`
+- `/faq`
+- `/blog`
+- `/login`
+
+The source introduces or clarifies additional future areas:
+
+- Resources
+- Events
+- Student portal
+- Teacher portal
+- Online classroom
+- Legal pages
+- Course-category detail pages
+- Speaking-test booking
+- Writing test
+- Placement-test result
+
+For this task:
+
+- Do not implement all missing routes.
+- Update the documented route plan.
+- Mark each route as:
+  - Existing
+  - Planned
+  - Future phase
+  - Source-defined but not yet scheduled
+- Identify conflicts between the original phase plan and the Word document.
+- Recommend where new requirements should enter the existing phase roadmap.
+- Do not change the approved phase order without documenting the proposed change.
+
+Create or update a route inventory in:
+
+`docs/architecture.md`
+
+---
+
+## 8. Phase-plan reconciliation
+
+Update the roadmap so the Word-source requirements are not forgotten.
+
+At minimum map:
+
+- Homepage source content → Phase 7
+- Course categories and detail requirements → Phase 8
+- Placement-test surfaces → Phases 9 and 10
+- Teacher profiles → Phase 8
+- FAQ and blog → Phase 13
+- Contact channels and form → Phase 11
+- Student portal → Phase 12
+- Resources → Phase 13 or a documented sub-phase
+- Events → Phase 13 or a documented sub-phase
+- Legal pages → Phase 13 or Phase 15
+- Online classroom → a clearly documented later phase or post-MVP phase
+- Teacher portal → a clearly documented later phase or post-MVP phase
+- Online payment → a clearly documented later phase requiring a payment-provider decision
+- Newsletter → Phase 13 or later
+- Online chat → later phase with provider, privacy, and moderation decisions
+
+Do not implement these features in this maintenance task.
+
+---
+
+## 9. Current UI update scope
+
+Update only the existing public shell and technical pages where the old brand name is currently visible.
+
+Allowed updates:
+
+- Brand text slot
+- Header brand label
+- Footer brand label
+- Page metadata
+- Existing placeholder page copy
+- Internal design-system showcase
+- Accessibility names
+- Existing tests
+- Existing documentation
+
+Do not redesign the shell.
+
+Do not build the final homepage.
+
+Do not add course cards, statistics, articles, Instagram integration, events, resources, contact channels, or other source-defined features yet.
+
+---
+
+## 10. Content quality rules
+
+When transferring Persian content:
+
+- Preserve the intended formal, premium, and inspirational tone.
+- Normalize obvious encoding or spacing issues only when necessary for rendering.
+- Preserve the meaning.
+- Do not add unsupported superlatives.
+- Do not claim guaranteed outcomes.
+- Do not invent statistics.
+- Do not invent international accreditation.
+- Do not invent instructor qualifications.
+- Do not invent contact or social information.
+- Do not silently translate all English headings if the source intentionally uses bilingual terminology.
+- Store reusable content outside presentation components.
+
+The source slogan is:
+
+`Beyond Borders, Beyond Languages`
+
+Preserve it exactly unless the owner later approves a replacement.
+
+---
+
+## 11. Search verification
+
+After modifications, search again for obsolete brand spellings.
+
+The completion report must list every remaining occurrence and explain why it remains.
+
+Expected acceptable legacy occurrences may include:
+
+- Historical Git repository names
+- External remote URLs
+- Local filesystem directory names
+- Historical migration identifiers
+- Archived source filenames
+- Direct quotations documenting the rename
+
+User-facing application copy must contain no obsolete spelling.
+
+---
+
+## 12. Tests
+
+Update or add meaningful tests for:
+
+- English brand spelling
+- Persian brand spelling
+- Metadata
+- Accessible brand link name
+- Header brand rendering
+- Footer brand rendering
+- No obsolete visible brand spelling
+- Existing public routes
+- Existing RTL behavior
+- Existing accessibility checks
+- Existing security headers
+- Existing request-ID behavior
+
+Do not weaken existing assertions merely to make the rename pass.
+
+---
+
+## 13. Validation
+
+Actually run:
+
+```bash
+npm install
+npm run format:check
+npm run lint
+npm run typecheck
+npm run test
+npm run test:integration
+npm run build
+npm run test:e2e
+git diff --check
+Also verify:
+Root route returns 200.
+Public routes still respond.
+Liveness returns 200.
+Readiness behaves according to the database configuration.
+English visible branding uses lingowhiiz.
+Persian visible branding uses لینگوویز.
+No visible UI contains Lingowhiz or لینگوهویز.
+The canonical Word source is tracked.
+Product-source documentation accurately reflects the Word document.
+No database migration was introduced.
+No production connection occurred.
+No Phase 5 authentication feature was introduced.
+Do not report a command as passed unless it actually ran.
+14. Required completion report
+Use the standard phase-completion structure.
+Additionally include:
+Canonical Source Status
+Source file path
+Whether it was readable
+Number of pages
+Major sections extracted
+Embedded visual or formatting limitations
+Unresolved source gaps
+Brand Rename Status
+Official English name
+Official Persian name
+Files updated
+User-facing occurrences replaced
+Remaining technical legacy identifiers
+External owner actions required
+Information Architecture Changes
+Existing routes
+Newly planned routes
+Future routes
+Phase mapping
+Conflicts or gaps
+Database Changes
+State exactly:
+None
+Confirm:
+No Prisma schema change
+No migration
+No production database access
+Suggested Commit Message
+Use:
+chore: align product source and rename brand to lingowhiiz
+End exactly with:
+PHASE COMPLETE — WAITING FOR MANUAL COMMIT
+Start the source-alignment task now.

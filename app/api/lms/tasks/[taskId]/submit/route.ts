@@ -1,76 +1,95 @@
 import { NextResponse } from "next/server";
 import { assertTaskAccess } from "@/utils/lmsRbac";
-import { submitTask } from "@/data-layer/lms/tasks/submitTask";
-import { privateLmsStoragePath } from "@/utils/lmsPrivateStorage";
+import { submitTaskRevision } from "@/data-layer/lms/tasks/submitTask";
+import {
+  cleanupPrivateLmsFile,
+  LmsFileValidationError,
+  stagePrivateLmsFile,
+  validateLmsAssignmentFile,
+  type StagedPrivateLmsFile,
+} from "@/utils/lmsPrivateStorage";
 
-const ALLOWED_TYPES = new Set([
-  "application/pdf",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "application/vnd.ms-excel",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  "application/vnd.ms-powerpoint",
-  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-  "application/zip",
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
+function validationError(error: LmsFileValidationError) {
+  if (error.code === "TOO_LARGE") {
+    return NextResponse.json(
+      { error: "حجم فایل بیشتر از ۵۰ مگابایت است." },
+      { status: 413 },
+    );
+  }
+  if (error.code === "EMPTY") {
+    return NextResponse.json(
+      { error: "فایل انتخاب‌شده خالی است." },
+      { status: 400 },
+    );
+  }
+  if (error.code === "NAME_TOO_LONG" || error.code === "INVALID_NAME") {
+    return NextResponse.json(
+      { error: "نام فایل معتبر نیست." },
+      { status: 400 },
+    );
+  }
+  return NextResponse.json(
+    { error: "فرمت فایل پشتیبانی نمی‌شود." },
+    { status: 415 },
+  );
+}
 
-// POST /api/lms/tasks/[taskId]/submit
-// Body: multipart/form-data — fields: content (optional text), file (optional)
-// Returns: { submissionId }
 export async function POST(
   req: Request,
-  { params }: { params: Promise<{ taskId: string }> }
+  { params }: { params: Promise<{ taskId: string }> },
 ) {
+  let staged: StagedPrivateLmsFile | null = null;
   try {
     const { taskId } = await params;
     const { session } = await assertTaskAccess(taskId);
-
     if (session.role !== "user") {
-      return NextResponse.json({ error: "Only students can submit" }, { status: 403 });
+      return NextResponse.json(
+        { error: "فقط دانشجو می‌تواند تکلیف ارسال کند." },
+        { status: 403 },
+      );
     }
 
     const formData = await req.formData();
-    const content  = (formData.get("content") as string | null)?.trim() || null;
-    const file     = formData.get("file") as File | null;
-
-    let fileUrl:  string | null = null;
-    let fileName: string | null = null;
-
-    if (file && typeof file !== "string" && file.size > 0) {
-      const MAX = 50 * 1024 * 1024;
-      if (file.size > MAX) {
-        return NextResponse.json({ error: "فایل بیشتر از ۵۰ مگابایت است" }, { status: 413 });
-      }
-
-      if (!ALLOWED_TYPES.has(file.type)) {
-        return NextResponse.json({ error: "File type not allowed" }, { status: 415 });
-      }
-
-      const { writeFile, mkdir } = await import("fs/promises");
-      const { join, extname } = await import("path");
-      const { randomUUID } = await import("crypto");
-
-      const ext   = extname(file.name) || "";
-      const fname = `${randomUUID()}${ext}`;
-      const dir   = privateLmsStoragePath("submissions");
-      await mkdir(dir, { recursive: true });
-      await writeFile(join(dir, fname), Buffer.from(await file.arrayBuffer()));
-
-      fileUrl  = `/api/lms/submissions/files/${fname}`;
-      fileName = file.name;
+    const contentValue = formData.get("content");
+    const content =
+      typeof contentValue === "string" ? contentValue.trim() || null : null;
+    const fileValue = formData.get("file");
+    const file =
+      fileValue instanceof File && fileValue.size >= 0 ? fileValue : null;
+    if (!content && !file) {
+      return NextResponse.json(
+        { error: "ارسال باید متن یا فایل داشته باشد." },
+        { status: 400 },
+      );
     }
 
-    if (!content && !fileUrl) {
-      return NextResponse.json({ error: "ارسال باید متن یا فایل داشته باشد" }, { status: 400 });
-    }
+    const validatedFile = file
+      ? await validateLmsAssignmentFile(file)
+      : null;
+    staged = validatedFile
+      ? await stagePrivateLmsFile(validatedFile, "submission-revisions")
+      : null;
 
-    const submissionId = await submitTask(taskId, session.user_id, content, fileUrl, fileName);
-    return NextResponse.json({ submissionId });
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "Error";
-    return NextResponse.json({ error: msg }, { status: 500 });
+    const result = await submitTaskRevision({
+      taskId,
+      studentId: session.user_id,
+      content,
+      file: validatedFile,
+      staged,
+    });
+    staged = null;
+    return NextResponse.json(result);
+  } catch (error) {
+    if (staged) await cleanupPrivateLmsFile(staged.tempPath);
+    if (error instanceof LmsFileValidationError) return validationError(error);
+    console.error("lms_submission_failed", {
+      operation: "create_revision",
+      reason:
+        error instanceof Error ? error.message.split(":")[0] : "unknown",
+    });
+    return NextResponse.json(
+      { error: "امکان ثبت تکلیف وجود ندارد. لطفاً دوباره تلاش کنید." },
+      { status: 500 },
+    );
   }
 }

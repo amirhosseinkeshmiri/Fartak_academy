@@ -11,14 +11,19 @@ export type LmsTask = {
   due_date: string | null;
   max_score: number;
   created_at: string;
+  submission_count: number;
 };
 
 export const getTasksForChapter = cache(async (chapterId: string): Promise<LmsTask[]> => {
   const r = await db.query<LmsTask>(
-    `SELECT id, chapter_id, title, description, due_date::text, max_score, created_at::text
-       FROM lms_tasks
-      WHERE chapter_id = $1
-      ORDER BY created_at ASC`,
+    `SELECT t.id, t.chapter_id, t.title, t.description, t.due_date::text,
+            t.max_score, t.created_at::text,
+            COUNT(s.id)::int AS submission_count
+       FROM lms_tasks t
+  LEFT JOIN lms_task_submissions s ON s.task_id = t.id
+      WHERE t.chapter_id = $1
+      GROUP BY t.id
+      ORDER BY t.created_at ASC, t.id ASC`,
     [chapterId]
   );
   return r.rows;

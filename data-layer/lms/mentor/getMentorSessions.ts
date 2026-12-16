@@ -16,9 +16,14 @@ export type MentorSessionRow = {
   created_at: string;
 };
 
-export async function getMentorSessions(mentorId: string, studentId?: string): Promise<MentorSessionRow[]> {
+export async function getMentorSessions(
+  mentorId: string,
+  studentId?: string,
+  courseId?: string,
+): Promise<MentorSessionRow[]> {
   const params: string[] = [mentorId];
   const studentFilter = studentId ? (() => { params.push(studentId); return `AND ms.student_id = $${params.length}`; })() : "";
+  const courseFilter = courseId ? (() => { params.push(courseId); return `AND ms.course_id = $${params.length}`; })() : "";
 
   const r = await db.query<MentorSessionRow>(
     `SELECT
@@ -31,7 +36,13 @@ export async function getMentorSessions(mentorId: string, studentId?: string): P
      JOIN users       u  ON u.id  = ms.student_id::uuid
 LEFT JOIN users_info  ui ON ui.user_id = ms.student_id::uuid
 LEFT JOIN lms_courses lc ON lc.id = ms.course_id
-    WHERE ms.mentor_id = $1 ${studentFilter}
+    WHERE ms.mentor_id = $1 ${studentFilter} ${courseFilter}
+      AND EXISTS (
+        SELECT 1 FROM lms_mentor_student_assignments assignment
+         WHERE assignment.mentor_id = ms.mentor_id
+           AND assignment.student_id = ms.student_id
+           AND assignment.course_id = ms.course_id
+      )
     ORDER BY ms.session_date DESC, ms.created_at DESC`,
     params
   );
@@ -63,9 +74,19 @@ export async function logMentorSession(data: {
   return r.rows[0].id;
 }
 
-export async function deleteMentorSession(sessionId: string, mentorId: string): Promise<void> {
-  await db.query(
-    `DELETE FROM lms_mentor_sessions WHERE id = $1 AND mentor_id = $2`,
+export async function deleteMentorSession(sessionId: string, mentorId: string): Promise<boolean> {
+  const result = await db.query(
+    `DELETE FROM lms_mentor_sessions session
+      WHERE session.id = $1
+        AND session.mentor_id = $2
+        AND EXISTS (
+          SELECT 1 FROM lms_mentor_student_assignments assignment
+           WHERE assignment.mentor_id = session.mentor_id
+             AND assignment.student_id = session.student_id
+             AND assignment.course_id = session.course_id
+        )
+      RETURNING session.id`,
     [sessionId, mentorId]
   );
+  return result.rowCount === 1;
 }

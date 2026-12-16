@@ -1,4 +1,7 @@
-import { adminGetLmsCourseById, adminUpdateLmsCourse } from "@/data-layer/lms/courses/adminLmsCourses";
+import {
+  adminGetLmsCourseById,
+  adminUpdateLmsCourse,
+} from "@/data-layer/lms/courses/adminLmsCourses";
 import {
   adminGetCourseTeacher,
   adminGetCourseTeacherCandidates,
@@ -9,7 +12,7 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "فرتاک ادمین | ویرایش دوره LMS" };
+export const metadata: Metadata = { title: "فرتاک ادمین | ویرایش توانا" };
 
 export default async function EditLmsCoursePage({
   params,
@@ -26,17 +29,18 @@ export default async function EditLmsCoursePage({
 
   async function updateAction(formData: FormData) {
     "use server";
-    await adminUpdateLmsCourse(id, {
-      slug:            formData.get("slug")            as string,
-      title:           formData.get("title")           as string,
-      title_en:        formData.get("title_en")        as string,
-      description:     formData.get("description")     as string,
-      image:           formData.get("image")           as string,
-      price:           Number(formData.get("price")),
-      status:          formData.get("status")          as string,
+    const result = await adminUpdateLmsCourse(id, {
+      slug: formData.get("slug") as string,
+      title: formData.get("title") as string,
+      title_en: formData.get("title_en") as string,
+      description: formData.get("description") as string,
+      image: formData.get("image") as string,
+      price: Number(formData.get("price")),
+      status: formData.get("status") as string,
       instructor_name: formData.get("instructor_name") as string,
-      instructor_bio:  formData.get("instructor_bio")  as string,
+      instructor_bio: formData.get("instructor_bio") as string,
     });
+    if (!result.success) throw new Error(result.message);
     redirect("/admin/lms/courses");
   }
 

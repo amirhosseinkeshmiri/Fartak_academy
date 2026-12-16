@@ -6,6 +6,8 @@ import { getCourse } from "@/data-layer/course/getCourse";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { toShamsi } from "@/helper/toShamsi";
+import { getSession } from "@/data-layer/user/getSession";
+import { userHasCourse } from "@/lib/courseOwnership";
 
 export async function generateMetadata({
   params,
@@ -25,6 +27,10 @@ async function page({ params }: { params: Promise<{ href: string }> }) {
   if (!data.coursesdata) notFound();
   const course = data.coursesdata;
   const courseDate = toShamsi(course.display_course_date);
+  const session = await getSession();
+  const owned = session
+    ? await userHasCourse(session.user_id, course.id)
+    : false;
 
   return (
     <div className="container mx-auto mt-10 px-4 sm:px-20 py-10">
@@ -71,7 +77,9 @@ async function page({ params }: { params: Promise<{ href: string }> }) {
 
             <div className="pt-4">
               <Link href={`/dashboard/courses/${course.href}`}>
-                <Button size="lg" className="w-full sm:w-auto">ثبت نام در دوره</Button>
+                <Button size="lg" className="w-full sm:w-auto">
+                  {owned ? "مشاهده دوره" : "ثبت نام در دوره"}
+                </Button>
               </Link>
             </div>
           </div>

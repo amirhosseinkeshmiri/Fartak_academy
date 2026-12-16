@@ -30,13 +30,19 @@ export function SessionLogForm({ studentId, courses, initialSessions }: Props) {
   async function handleSubmit() {
     setSaving(true);
     setError(null);
+    const selectedCourseId = form.courseId || courses[0]?.id;
+    if (!selectedCourseId) {
+      setError("دوره مرتبط مشخص نیست.");
+      setSaving(false);
+      return;
+    }
     try {
       const r = await fetch("/api/lms/mentor/sessions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           studentId,
-          courseId:    form.courseId || null,
+          courseId: selectedCourseId,
           sessionDate: form.sessionDate,
           durationMin: form.durationMin ? Number(form.durationMin) : null,
           topic:       form.topic || null,
@@ -46,7 +52,9 @@ export function SessionLogForm({ studentId, courses, initialSessions }: Props) {
       const j = await r.json();
       if (!r.ok) throw new Error(j.error);
 
-      const fresh = await fetch(`/api/lms/mentor/sessions?studentId=${studentId}`);
+      const fresh = await fetch(
+        `/api/lms/mentor/sessions?studentId=${studentId}&courseId=${selectedCourseId}`,
+      );
       const fj: { sessions: MentorSessionRow[] } = await fresh.json();
       setSessions(fj.sessions);
       setForm({ sessionDate: today, durationMin: "", topic: "", courseId: "", notes: "" });
@@ -164,6 +172,7 @@ export function SessionLogForm({ studentId, courses, initialSessions }: Props) {
               </div>
               <button
                 onClick={() => handleDelete(s.id)}
+                aria-label="حذف جلسه"
                 className="text-muted-foreground hover:text-destructive transition-colors shrink-0"
               >
                 <Trash2 className="w-4 h-4" />

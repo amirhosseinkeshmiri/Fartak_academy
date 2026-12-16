@@ -1,5 +1,9 @@
 import { UserInfoPayload } from "@/types/userInfo";
 import React from "react";
+import {
+  INNOVATION_FUND_QUESTION,
+  INNOVATION_FUND_SIGNUP_MODEL,
+} from "@/lib/signupModels";
 
 function UserInfo({ data }: { data: UserInfoPayload }) {
   return (
@@ -67,9 +71,21 @@ function UserInfo({ data }: { data: UserInfoPayload }) {
       <div>
         <label>جنسیت</label>
         <p className="mt-2 border-2 py-[5px] pr-3 rounded-md border-gray-500">
-          {data.gender === "man" ? "آقا" : data.gender === "woman" ? "خانم" : "ثبت نشده"}
+          {data.gender === "man"
+            ? "آقا"
+            : data.gender === "woman"
+              ? "خانم"
+              : "ثبت نشده"}
         </p>
       </div>
+      {data.signup_model === INNOVATION_FUND_SIGNUP_MODEL && (
+        <div className="md:col-span-2">
+          <label>{INNOVATION_FUND_QUESTION}</label>
+          <p className="mt-2 whitespace-pre-wrap rounded-md border-2 border-gray-500 px-3 py-[5px]">
+            {data.innovation_fund_answer ?? "ثبت نشده"}
+          </p>
+        </div>
+      )}
     </div>
   );
 }

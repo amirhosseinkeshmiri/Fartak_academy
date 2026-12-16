@@ -17,6 +17,10 @@ type ProcessedPayment = {
   pay: string | number | null;
 };
 
+type PendingPaymentQuote = {
+  quoted_payable_amount_rials: string | number | null;
+};
+
 export async function POST(request: NextRequest) {
   const redirectToReceipt = (receipt: PaymentReceiptCookie) => {
     const response = NextResponse.redirect(
@@ -101,6 +105,40 @@ export async function POST(request: NextRequest) {
       "RECEIPT ERROR: Processed-payment lookup failed",
       error instanceof Error ? error.message : "unknown error",
     );
+    return failedReceipt();
+  }
+
+  // Bind the callback amount to the quote snapshotted before SEP token issue.
+  // Eligibility is deliberately not recalculated here: a later profile change
+  // cannot alter an already-issued payment quote.
+  let expectedAmountRials: number;
+  try {
+    const quote = await db.query<PendingPaymentQuote>(
+      `SELECT quoted_payable_amount_rials
+       FROM cart
+       WHERE uuid = $1
+         AND status = 'pending'
+       LIMIT 1`,
+      [resnum],
+    );
+    const parsedExpected = parsePaymentAmount(
+      quote.rows[0]?.quoted_payable_amount_rials,
+    );
+    if (parsedExpected === null || parsedExpected !== amountRials) {
+      console.error("RECEIPT ERROR: Callback amount does not match quote", {
+        cartId: resnum,
+        hasStoredQuote: parsedExpected !== null,
+      });
+      return failedReceipt();
+    }
+    expectedAmountRials = parsedExpected;
+  } catch (error) {
+    console.error("RECEIPT ERROR: Stored quote lookup failed", {
+      databaseCode:
+        typeof error === "object" && error !== null && "code" in error
+          ? String(error.code)
+          : undefined,
+    });
     return failedReceipt();
   }
 
@@ -191,12 +229,13 @@ export async function POST(request: NextRequest) {
         `
         UPDATE cart
         SET status = 'completed',
-            pay = $1
+            pay = quoted_payable_amount_rials
         WHERE uuid = $2
           AND status = 'pending'
+          AND quoted_payable_amount_rials = $1
         RETURNING *
         `,
-        [amountRials, resnum],
+        [expectedAmountRials, resnum],
       );
       const updatedCart = updatedCartRes.rows;
 
@@ -252,7 +291,7 @@ export async function POST(request: NextRequest) {
         }
 
         await client.query("COMMIT");
-        successAmount = amountRials;
+        successAmount = expectedAmountRials;
       }
     }
   } catch (error) {

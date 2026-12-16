@@ -10,9 +10,12 @@ export async function DELETE(
   try {
     const { sessionId } = await params;
     const session = await requireMentor();
-    await deleteMentorSession(sessionId, session.user_id);
+    const deleted = await deleteMentorSession(sessionId, session.user_id);
+    if (!deleted) {
+      return NextResponse.json({ error: "دسترسی مجاز نیست." }, { status: 404 });
+    }
     return NextResponse.json({ ok: true });
-  } catch (e: unknown) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : "Error" }, { status: 403 });
+  } catch {
+    return NextResponse.json({ error: "دسترسی مجاز نیست." }, { status: 403 });
   }
 }

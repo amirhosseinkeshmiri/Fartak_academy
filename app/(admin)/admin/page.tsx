@@ -2,6 +2,11 @@ import { getAdminStats } from "@/data-layer/admin/getAdminStats";
 import { Users, BookOpen, GraduationCap, Banknote, ShoppingCart } from "lucide-react";
 import Link from "next/link";
 import type { Metadata } from "next";
+import {
+  AdminCard,
+  AdminPage,
+  AdminPageHeader,
+} from "@/features/admin/ui/AdminPage";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "فرتاک | پنل ادمین" };
@@ -18,14 +23,18 @@ export default async function AdminDashboard() {
   const stats = await getAdminStats();
 
   return (
-    <div className="flex flex-col gap-8">
-      <h1 className="text-2xl font-bold">خلاصه وضعیت</h1>
+    <AdminPage>
+      <AdminPageHeader
+        breadcrumbs={[{ label: "داشبورد" }]}
+        title="خلاصه وضعیت"
+        description="نمایی سریع از کاربران، دوره‌ها، ثبت‌نام‌ها و فروش فرتاک"
+      />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
         {statCards.map(({ key, label, icon: Icon, color }) => (
-          <div
+          <AdminCard
             key={key}
-            className="border-2 dark:bg-slate-900 rounded-2xl flex flex-col gap-3 p-5"
+            className="flex flex-col gap-3"
           >
             <div className={`${color} flex items-center gap-2 text-sm font-medium`}>
               <Icon className="w-5 h-5" />
@@ -36,7 +45,7 @@ export default async function AdminDashboard() {
                 ? stats[key].toLocaleString()
                 : stats[key]}
             </div>
-          </div>
+          </AdminCard>
         ))}
       </div>
 
@@ -72,6 +81,6 @@ export default async function AdminDashboard() {
           </div>
         </Link>
       </div>
-    </div>
+    </AdminPage>
   );
 }

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { assertChatAccess } from "@/utils/lmsRbac";
+import { assertChatSendAccess } from "@/utils/lmsRbac";
 import { writeFile, mkdir } from "fs/promises";
 import { join, extname } from "path";
 import { randomUUID } from "crypto";
@@ -43,7 +43,7 @@ export async function POST(
     if (!isCanonicalUuid(sessionId)) {
       return apiError(400, "INVALID_SESSION_ID", "شناسه گفتگو نامعتبر است.");
     }
-    await assertChatAccess(sessionId);
+    await assertChatSendAccess(sessionId);
 
     const formData = await req.formData();
     const file = formData.get("file");
@@ -85,7 +85,11 @@ export async function POST(
           : status === 404
             ? "SESSION_NOT_FOUND"
             : "UPLOAD_FAILED",
-      status === 500 ? "آپلود فایل انجام نشد." : msg,
+      status === 500
+        ? "آپلود فایل انجام نشد."
+        : status === 401
+          ? "برای ادامه وارد حساب خود شوید."
+          : "دسترسی به این گفت‌وگو مجاز نیست.",
     );
   }
 }

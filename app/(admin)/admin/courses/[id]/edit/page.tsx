@@ -18,7 +18,7 @@ export default async function EditCoursePage({
   async function updateAction(formData: FormData) {
     "use server";
     const { id: courseId } = await params;
-    await adminUpdateCourse(courseId, {
+    const result = await adminUpdateCourse(courseId, {
       title:       formData.get("title") as string,
       title_en:    formData.get("title_en") as string,
       description: formData.get("description") as string,
@@ -26,6 +26,7 @@ export default async function EditCoursePage({
       image:       formData.get("image") as string,
       price:       Number(formData.get("price")),
       status:      formData.get("status") as string,
+      commercial_status: formData.get("commercial_status") as "in_progress" | "offline_purchase",
       duration:    Number(formData.get("duration")),
       href:        formData.get("href") as string,
       sign_href:   formData.get("sign_href") as string,
@@ -33,6 +34,7 @@ export default async function EditCoursePage({
       display_student_count: Number(formData.get("display_student_count")),
       display_course_date: formData.get("display_course_date") as string,
     });
+    if (!result.success) throw new Error(result.message);
     redirect("/admin/courses");
   }
 

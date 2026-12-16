@@ -5,6 +5,12 @@ import { Button } from "@/components/ui/button";
 import { UseFormReturn } from "react-hook-form";
 import { UserInfoForm } from "./schema";
 import { UserInfoPayload } from "@/types/userInfo";
+import {
+  INNOVATION_FUND_ANSWER_MAX_LENGTH,
+  INNOVATION_FUND_QUESTION,
+  INNOVATION_FUND_SIGNUP_MODEL,
+  SIGNUP_MODEL_OPTIONS,
+} from "@/lib/signupModels";
 
 export default function UserFormFields({
   form,
@@ -19,6 +25,9 @@ export default function UserFormFields({
     register,
     formState: { errors },
   } = form;
+  const signupModel = form.watch("signup_model");
+  const showInnovationFundQuestion =
+    signupModel === INNOVATION_FUND_SIGNUP_MODEL;
 
   return (
     <div className="flex flex-col md:grid md:grid-cols-2 gap-5">
@@ -129,13 +138,11 @@ export default function UserFormFields({
           className="block w-full dark:bg-black mt-2 dark:text-white appearance-none rounded-lg border border-gray-300 bg-white py-2 px-4 pr-8 text-gray-700 focus:border-blue-500 focus:outline-none  focus:ring-1 focus:ring-blue-500"
         >
           <option value="">انتخاب کنید</option>
-          <option value="آزاد">آزاد</option>
-          <option value="مرکز رشد، پیش رشد، کوآپ">
-            مرکز رشد، پیش رشد، کوآپ
-          </option>
-          <option value="شرکت های اراضی و استیجاری">
-            شرکت های اراضی و استیجاری
-          </option>
+          {SIGNUP_MODEL_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
         </select>
         {errors.signup_model && (
           <p className="text-red-500 mt-4 text-sm">
@@ -143,6 +150,45 @@ export default function UserFormFields({
           </p>
         )}
       </div>
+
+      {showInnovationFundQuestion && (
+        <div className="md:col-span-2">
+          <label htmlFor="innovation_fund_answer" className="font-medium">
+            {INNOVATION_FUND_QUESTION} <span aria-hidden="true">*</span>
+            <span className="sr-only"> (الزامی)</span>
+          </label>
+          <textarea
+            id="innovation_fund_answer"
+            rows={5}
+            maxLength={INNOVATION_FUND_ANSWER_MAX_LENGTH}
+            disabled={loading}
+            aria-required="true"
+            aria-invalid={Boolean(errors.innovation_fund_answer)}
+            aria-describedby={
+              errors.innovation_fund_answer
+                ? "innovation-fund-answer-help innovation-fund-answer-error"
+                : "innovation-fund-answer-help"
+            }
+            className="mt-2 block w-full resize-y rounded-lg border border-gray-300 bg-white px-4 py-3 text-gray-700 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-black dark:text-white"
+            {...register("innovation_fund_answer")}
+          />
+          <p
+            id="innovation-fund-answer-help"
+            className="mt-2 text-sm text-muted-foreground"
+          >
+            پاسخ به این سؤال برای این مدل ثبت‌نام الزامی است.
+          </p>
+          {errors.innovation_fund_answer && (
+            <p
+              id="innovation-fund-answer-error"
+              role="alert"
+              className="mt-2 text-sm text-red-500"
+            >
+              {errors.innovation_fund_answer.message}
+            </p>
+          )}
+        </div>
+      )}
 
       <div>
         <label htmlFor="gender">جنسیت</label>

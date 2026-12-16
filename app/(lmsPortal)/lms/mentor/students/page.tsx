@@ -51,7 +51,7 @@ export default async function MentorStudentsPage() {
                   <p className="text-xs text-muted-foreground mt-0.5">{courses.join(" / ")}</p>
                 </div>
                 <div className="flex gap-2 shrink-0">
-                  <Link href={`/lms/mentor/students/${s.student_id}`}>
+                  <Link href={`/lms/mentor/students/${s.student_id}?courseId=${s.course_id}`}>
                     <Button size="sm" variant="outline">
                       <UserCheck className="w-4 h-4 me-1" />
                       پروفایل

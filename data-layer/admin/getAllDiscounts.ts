@@ -17,7 +17,9 @@ export type DiscountRow = {
 export async function getAllDiscounts(): Promise<DiscountRow[]> {
   await requireAdmin();
   const result = await db.query(
-    `SELECT * FROM discount ORDER BY id DESC NULLS LAST`
+    `SELECT id, name, value, type, max_uses, uses_count, expires_at, created_at
+       FROM discount
+      ORDER BY id DESC NULLS LAST`
   );
   return result.rows as DiscountRow[];
 }

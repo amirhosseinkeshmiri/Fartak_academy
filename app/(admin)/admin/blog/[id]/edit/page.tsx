@@ -18,7 +18,7 @@ export default async function EditPostPage({
   async function updateAction(formData: FormData) {
     "use server";
     const { id: postId } = await params;
-    await adminUpdatePost(postId, {
+    const result = await adminUpdatePost(postId, {
       title:    formData.get("title") as string,
       excerpt:  formData.get("excerpt") as string,
       content:  formData.get("content") as string,
@@ -26,6 +26,7 @@ export default async function EditPostPage({
       image:    formData.get("image") as string,
       status:   formData.get("status") as string,
     });
+    if (!result.success) throw new Error(result.message);
     redirect("/admin/blog");
   }
 

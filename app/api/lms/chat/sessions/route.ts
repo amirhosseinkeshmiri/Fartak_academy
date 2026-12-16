@@ -26,7 +26,9 @@ export async function GET() {
     return apiError(
       status,
       status === 401 ? "UNAUTHENTICATED" : "FORBIDDEN",
-      msg,
+      status === 401
+        ? "برای ادامه وارد حساب خود شوید."
+        : "دسترسی به گفت‌وگو مجاز نیست.",
     );
   }
 }
@@ -94,7 +96,13 @@ export async function POST(req: Request) {
           : status === 404
             ? "NOT_FOUND"
             : "FORBIDDEN",
-      msg,
+      status === 401
+        ? "برای ادامه وارد حساب خود شوید."
+        : status === 400
+          ? "درخواست گفت‌وگو معتبر نیست."
+          : status === 404
+            ? "گفت‌وگو یافت نشد."
+            : "دسترسی به گفت‌وگو مجاز نیست.",
     );
   }
 }

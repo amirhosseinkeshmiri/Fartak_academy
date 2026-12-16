@@ -5,6 +5,8 @@ import Link from "next/link";
 import React from "react";
 import { courseType } from "@/features/courses/types/course";
 import { getCourses } from "@/data-layer/course/getCourses";
+import { getSession } from "@/data-layer/user/getSession";
+import { getOwnedCourseIds } from "@/lib/courseOwnership";
 
 const FEATURED_IMAGE_SIZES =
   "(max-width: 639px) 90vw, " +
@@ -13,6 +15,13 @@ const FEATURED_IMAGE_SIZES =
 async function FeaturedCourses() {
   const data = await getCourses(4);
   const courses = data.coursesdata ?? [];
+  const session = await getSession();
+  const ownedCourseIds = session
+    ? await getOwnedCourseIds(
+        session.user_id,
+        courses.map((course) => course.id),
+      )
+    : new Set<string>();
 
   return (
     <div className="flex flex-col items-center gap-10">
@@ -28,6 +37,7 @@ async function FeaturedCourses() {
             key={index}
             course={course}
             imageSizes={FEATURED_IMAGE_SIZES}
+            owned={ownedCourseIds.has(course.id)}
           />
         ))}
       </div>

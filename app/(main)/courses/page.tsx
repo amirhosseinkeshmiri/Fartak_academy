@@ -3,6 +3,8 @@ import CourseCard from "@/features/courses/components/CourseCard";
 import { courseType } from "@/features/courses/types/course";
 import { Metadata } from "next";
 import { getCourses } from "@/data-layer/course/getCourses";
+import { getSession } from "@/data-layer/user/getSession";
+import { getOwnedCourseIds } from "@/lib/courseOwnership";
 
 export const dynamic = "force-dynamic";
 
@@ -14,12 +16,12 @@ const CATALOG_IMAGE_SIZES =
   "(max-width: 1535px) 294px, 358px";
 
 export const metadata: Metadata = {
-  title: "فرتاک - دوره‌های آموزشی برتر",
+  title: "فرتاک - دوره‌ها",
   description:
     "دوره‌های آنلاین برنامه‌نویسی، طراحی و مهارت‌های فنی با اساتید فرتاک",
   openGraph: {
-    title: "دوره‌های آموزشی فرتاک",
-    description: "یادگیری مهارت‌های جدید با بهترین دوره‌های آموزشی",
+    title: "دوره‌های فرتاک",
+    description: "یادگیری مهارت‌های جدید با دوره‌های فرتاک",
     url: "https://academy.fartaksfp.com/courses",
     siteName: "فرتاک",
     type: "website",
@@ -29,6 +31,13 @@ export const metadata: Metadata = {
 async function Page() {
   const data = await getCourses();
   const courses = data.coursesdata ?? [];
+  const session = await getSession();
+  const ownedCourseIds = session
+    ? await getOwnedCourseIds(
+        session.user_id,
+        courses.map((course) => course.id),
+      )
+    : new Set<string>();
 
   return (
     <div className="container mx-auto py-30 px-4">
@@ -46,6 +55,7 @@ async function Page() {
                 key={index}
                 course={course}
                 imageSizes={CATALOG_IMAGE_SIZES}
+                owned={ownedCourseIds.has(course.id)}
               />
             ))}
           </div>

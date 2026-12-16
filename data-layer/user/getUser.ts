@@ -17,7 +17,7 @@ export async function getUser(): Promise<UserInfoPayload | null> {
       WHERE ui.user_id = $1
       LIMIT 1
       `,
-      [session.user_id]
+      [session.user_id],
     );
 
     if (result.rows[0]) {
@@ -36,6 +36,7 @@ export async function getUser(): Promise<UserInfoPayload | null> {
       company_name_en: null,
       national_code: null,
       signup_model: null,
+      innovation_fund_answer: null,
       role: session.role,
     };
   } catch {
@@ -51,6 +52,7 @@ export async function getUser(): Promise<UserInfoPayload | null> {
       company_name_en: null,
       national_code: null,
       signup_model: null,
+      innovation_fund_answer: null,
       role: session.role,
     };
   }

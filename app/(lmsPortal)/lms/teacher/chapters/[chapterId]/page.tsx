@@ -1,8 +1,10 @@
 ﻿import { assertTeacherForChapter } from "@/utils/lmsRbac";
 import { getLessons } from "@/data-layer/lms/lessons/getLessons";
 import { getTasksForChapter } from "@/data-layer/lms/tasks/getTasksForChapter";
-import { getSubmissionsForTask } from "@/data-layer/lms/tasks/getSubmissions";
+import { getSubmissionsForChapter } from "@/data-layer/lms/tasks/getSubmissions";
 import { GradeSubmissionForm } from "@/features/lms/tasks/GradeSubmissionForm";
+import { TaskFileManager } from "@/features/lms/tasks/TaskFileManager";
+import { getTaskFilesForChapter } from "@/data-layer/lms/tasks/getTaskFiles";
 import { db } from "@/utils/db";
 import { redirect } from "next/navigation";
 import { getSession } from "@/data-layer/user/getSession";
@@ -44,22 +46,33 @@ export default async function TeacherChapterPage({
   const chapter = chapterRow.rows[0];
   if (!chapter) redirect("/lms/teacher");
 
-  const [lessonsResult, filesResult, tasks] = await Promise.all([
+  const [lessonsResult, filesResult, tasks, submissions, taskFiles] = await Promise.all([
     getLessons(chapterId),
     db.query(
       `SELECT id, name, url, size_bytes FROM lms_chapter_files WHERE chapter_id = $1 ORDER BY uploaded_at DESC`,
       [chapterId]
     ),
     getTasksForChapter(chapterId),
+    getSubmissionsForChapter(chapterId),
+    getTaskFilesForChapter(chapterId),
   ]);
 
   const lessons = lessonsResult.lessons;
   const files   = filesResult.rows;
+  const serializableTaskFiles = taskFiles.map((file) => ({
+    id: file.id,
+    task_id: file.task_id,
+    original_name: file.original_name,
+    mime_type: file.mime_type,
+    size_bytes: file.size_bytes,
+    created_at: file.created_at,
+  }));
 
-  const taskSubmissions = await Promise.all(
-    tasks.map(async (t) => ({ taskId: t.id, subs: await getSubmissionsForTask(t.id) }))
+  const subsMap = Object.groupBy(submissions, (submission) => submission.task_id);
+  const taskFilesMap = Object.groupBy(
+    serializableTaskFiles,
+    (file) => file.task_id,
   );
-  const subsMap = Object.fromEntries(taskSubmissions.map((ts) => [ts.taskId, ts.subs]));
 
   const pendingCount = tasks.reduce(
     (n, t) => n + (subsMap[t.id] ?? []).filter((s) => ["submitted", "reviewing"].includes(s.status)).length,
@@ -181,10 +194,20 @@ export default async function TeacherChapterPage({
                     )}
                   </div>
                 </div>
+                <div className="p-4 border-b">
+                  <TaskFileManager
+                    taskId={t.id}
+                    initialFiles={taskFilesMap[t.id] ?? []}
+                  />
+                </div>
                 {subs.length > 0 ? (
                   <div className="p-4 flex flex-col gap-3">
                     {subs.map((sub) => (
-                      <GradeSubmissionForm key={sub.id} submission={sub} maxScore={t.max_score} />
+                      <GradeSubmissionForm
+                        key={sub.id}
+                        submission={sub}
+                        maxScore={t.max_score}
+                      />
                     ))}
                   </div>
                 ) : (
@@ -198,4 +221,3 @@ export default async function TeacherChapterPage({
     </div>
   );
 }
-

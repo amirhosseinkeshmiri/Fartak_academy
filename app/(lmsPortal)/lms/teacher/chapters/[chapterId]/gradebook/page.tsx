@@ -61,8 +61,16 @@ export default async function TeacherChapterGradebookPage({
       )}
 
       {tasks.length > 0 && students.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border">
+        <div
+          className="overflow-x-auto rounded-xl border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          role="region"
+          aria-label="کارنامه فصل"
+          tabIndex={0}
+        >
           <table className="w-full text-sm">
+            <caption className="sr-only">
+              وضعیت، آخرین نسخه، نمره و بازخورد تکالیف دانشجویان این فصل
+            </caption>
             <thead className="bg-muted text-muted-foreground">
               <tr>
                 <th className="p-3 text-right sticky right-0 bg-muted">دانشجو</th>
@@ -96,14 +104,26 @@ export default async function TeacherChapterGradebookPage({
                           {sc?.status == null ? (
                             <span className="text-muted-foreground text-xs">—</span>
                           ) : sc.status === "graded" ? (
-                            <span className="font-bold text-green-700 dark:text-green-400">
-                              {sc.score ?? "?"}
-                            </span>
+                            <div>
+                              <span className="font-bold text-green-700 dark:text-green-400">
+                                {sc.score ?? "?"}
+                              </span>
+                              <p className="text-[11px] text-muted-foreground">
+                                نسخه {sc.latest_revision_number ?? 1}
+                                {sc.has_feedback ? " · دارای بازخورد" : ""}
+                              </p>
+                            </div>
                           ) : (
-                            <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_BADGE[sc.status] ?? ""}`}>
-                              {sc.status === "submitted" ? "ارسال‌شده" :
-                               sc.status === "reviewing" ? "بررسی" : "برگشتی"}
-                            </span>
+                            <div>
+                              <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_BADGE[sc.status] ?? ""}`}>
+                                {sc.status === "submitted" ? "ارسال‌شده" :
+                                 sc.status === "reviewing" ? "بررسی" : "برگشتی"}
+                              </span>
+                              <p className="mt-1 text-[11px] text-muted-foreground">
+                                نسخه {sc.latest_revision_number ?? 1}
+                                {sc.has_feedback ? " · دارای بازخورد" : ""}
+                              </p>
+                            </div>
                           )}
                         </td>
                       );

@@ -2,8 +2,8 @@
 
 import { Button } from "@/components/ui/button";
 import {
-  adminSetReviewStatus,
-  adminDeleteReview,
+  adminSetReviewStatusAction,
+  adminDeleteReviewAction,
 } from "@/data-layer/admin/adminBlog";
 
 export function ReviewModeration({
@@ -16,16 +16,16 @@ export function ReviewModeration({
   return (
     <div className="flex gap-2">
       {status !== "approved" && (
-        <form action={adminSetReviewStatus.bind(null, reviewId, "approved")}>
+        <form action={adminSetReviewStatusAction.bind(null, reviewId, "approved")}>
           <Button type="submit" size="sm">تأیید</Button>
         </form>
       )}
       {status !== "rejected" && (
-        <form action={adminSetReviewStatus.bind(null, reviewId, "rejected")}>
+        <form action={adminSetReviewStatusAction.bind(null, reviewId, "rejected")}>
           <Button type="submit" size="sm" variant="outline">رد</Button>
         </form>
       )}
-      <form action={adminDeleteReview.bind(null, reviewId)}>
+      <form action={adminDeleteReviewAction.bind(null, reviewId)}>
         <Button
           type="submit"
           size="sm"

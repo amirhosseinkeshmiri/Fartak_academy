@@ -3,6 +3,7 @@ import { getCourse } from "@/data-layer/course/getCourse";
 import { getUser } from "@/data-layer/user/getUser";
 import { getUserCourses } from "@/data-layer/user/getUserCourses";
 import Certificate from "@/features/dashboard/certificate/Certificate";
+import { userCertificateInput } from "@/features/dashboard/certificate/certificateInput";
 import { notFound } from "next/navigation";
 import React from "react";
 
@@ -24,7 +25,11 @@ export default async function page({
   const isEnrolled = userCourses.some((uc) => uc.courses.id === course.id);
 
   if (!isEnrolled) {
-    return <div className="text-center py-20">شما مجوز لازم برای گواهینامه این دوره را ندارید.</div>;
+    return (
+      <div className="text-center py-20">
+        شما مجوز لازم برای گواهینامه این دوره را ندارید.
+      </div>
+    );
   }
 
   const certificateId = await saveCertificate({
@@ -32,5 +37,7 @@ export default async function page({
     user_id: user.user_id,
   });
 
-  return <Certificate user={user} course={course} id={certificateId} />;
+  return (
+    <Certificate input={userCertificateInput(user, course, certificateId)} />
+  );
 }

@@ -44,7 +44,11 @@ export async function GET(
         : status === 403
           ? "FORBIDDEN"
           : "FILE_NOT_FOUND",
-      status === 404 ? "فایل یافت نشد." : message,
+      status === 404
+        ? "فایل یافت نشد."
+        : status === 401
+          ? "برای ادامه وارد حساب خود شوید."
+          : "دسترسی به فایل مجاز نیست.",
     );
   }
 }

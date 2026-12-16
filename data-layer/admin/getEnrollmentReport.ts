@@ -2,6 +2,11 @@
 
 import { db } from "@/utils/db";
 import { requireAdmin } from "@/utils/authGuard";
+import {
+  parseAdminPagination,
+  toAdminPaginatedResult,
+  type AdminPaginatedResult,
+} from "@/lib/adminPagination";
 
 export type EnrollmentRow = {
   full_name: string;
@@ -100,10 +105,14 @@ export async function getUserEnrollmentReport(
   return result.rows[0] as UserDetailReport;
 }
 
-export async function getAllEnrollmentsReport(): Promise<EnrollmentRow[]> {
+export async function getEnrollmentsReportPage(
+  page?: string | number,
+): Promise<AdminPaginatedResult<EnrollmentRow>> {
   await requireAdmin();
+  const pagination = parseAdminPagination(page);
 
-  const result = await db.query(`
+  const [rowsResult, countResult] = await Promise.all([
+    db.query<EnrollmentRow>(`
     SELECT
       COALESCE(
         NULLIF(TRIM(COALESCE(ui.first_name,'') || ' ' || COALESCE(ui.last_name,'')), ''),
@@ -133,8 +142,56 @@ export async function getAllEnrollmentsReport(): Promise<EnrollmentRow[]> {
     JOIN      users      u  ON u.id       = e.user_id
     LEFT JOIN users_info ui ON ui.user_id = u.id
     JOIN      courses    c  ON c.id       = e.course_id
-    ORDER BY u.phone, e.enrolled_at
-  `);
+    ORDER BY e.enrolled_at DESC, e.id DESC
+    LIMIT $1 OFFSET $2
+  `, [pagination.pageSize, pagination.offset]),
+    db.query<{ total: number }>(
+      `SELECT COUNT(*)::int AS total FROM enrollments`,
+    ),
+  ]);
 
-  return result.rows as EnrollmentRow[];
+  return toAdminPaginatedResult(
+    rowsResult.rows,
+    countResult.rows[0].total,
+    pagination,
+  );
+}
+
+// The administrator export is an explicit full-dataset operation. Keep it
+// separate from the bounded browser list so pagination cannot truncate files.
+export async function getAllEnrollmentsReport(): Promise<EnrollmentRow[]> {
+  await requireAdmin();
+  const result = await db.query<EnrollmentRow>(`
+    SELECT
+      COALESCE(
+        NULLIF(TRIM(COALESCE(ui.first_name,'') || ' ' || COALESCE(ui.last_name,'')), ''),
+        u.phone
+      )                                                                AS full_name,
+      NULLIF(TRIM(COALESCE(ui.first_name_en,'') || ' ' || COALESCE(ui.last_name_en,'')), '')
+                                                                       AS full_name_en,
+      u.phone,
+      ui.national_code,
+      ui.age,
+      CASE ui.gender WHEN 'man' THEN 'آقا' WHEN 'woman' THEN 'خانم' END AS gender,
+      ui.company_name,
+      ui.company_name_en,
+      ui.signup_model,
+      c.title                                                          AS course_title,
+      c.price                                                          AS course_price,
+      e.enrolled_at,
+      (
+        SELECT ca.pay / 10
+        FROM cart ca
+        WHERE ca.user_id  = u.id
+          AND ca.status   = 'completed'
+          AND e.course_id = ANY(COALESCE(ca.locked_courses_id, ca.courses_id))
+        LIMIT 1
+      )                                                                AS amount_paid_tomans
+    FROM enrollments e
+    JOIN      users      u  ON u.id       = e.user_id
+    LEFT JOIN users_info ui ON ui.user_id = u.id
+    JOIN      courses    c  ON c.id       = e.course_id
+    ORDER BY e.enrolled_at DESC, e.id DESC
+  `);
+  return result.rows;
 }

@@ -4,28 +4,46 @@ import { Button } from "@/components/ui/button";
 import { toShamsi } from "@/helper/toShamsi";
 import Link from "next/link";
 import type { Metadata } from "next";
+import {
+  AdminEmptyState,
+  AdminPage,
+  AdminPageHeader,
+  AdminStatusBadge,
+  AdminTableContainer,
+} from "@/features/admin/ui/AdminPage";
+import { AdminPagination } from "@/features/admin/ui/AdminPagination";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "فرتاک ادمین | مقالات" };
 
-export default async function AdminBlogPage() {
-  const posts = await adminGetAllPosts();
+export default async function AdminBlogPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page } = await searchParams;
+  const result = await adminGetAllPosts(page);
+  const posts = result.items;
+  const isMissingPage =
+    result.total > 0 && result.page > result.totalPages;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">مدیریت وبلاگ</h1>
-        <div className="flex gap-2">
-          <Link href="/admin/blog/reviews">
-            <Button variant="outline">مدیریت نظرات</Button>
-          </Link>
-          <Link href="/admin/blog/new">
-            <Button>+ افزودن مقاله</Button>
-          </Link>
-        </div>
-      </div>
+    <AdminPage>
+      <AdminPageHeader
+        breadcrumbs={[{ label: "وبلاگ" }, { label: "نوشته‌ها" }]}
+        title="نوشته‌های وبلاگ"
+        description="ایجاد، ویرایش و انتشار محتوای وبلاگ فرتاک"
+        actions={<>
+          <Button asChild variant="outline">
+            <Link href="/admin/blog/reviews">دیدگاه‌ها</Link>
+          </Button>
+          <Button asChild>
+            <Link href="/admin/blog/new">نوشته جدید</Link>
+          </Button>
+        </>}
+      />
 
-      <div className="overflow-x-auto rounded-xl border">
+      <AdminTableContainer label="نوشته‌های وبلاگ">
         <table className="w-full text-sm">
           <thead className="bg-muted text-muted-foreground">
             <tr>
@@ -42,25 +60,17 @@ export default async function AdminBlogPage() {
                 <td className="p-3 font-medium">{post.title}</td>
                 <td className="p-3 text-muted-foreground">{post.category || "—"}</td>
                 <td className="p-3">
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                      post.status === "published"
-                        ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
-                        : "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400"
-                    }`}
-                  >
-                    {post.status === "published" ? "منتشر شده" : "پیش‌نویس"}
-                  </span>
+                  <AdminStatusBadge status={post.status} />
                 </td>
                 <td className="p-3 text-muted-foreground">{toShamsi(post.created_at)}</td>
                 <td className="p-3">
                   <div className="flex gap-2">
-                    <Link href={`/blog/${post.id}`} target="_blank">
-                      <Button size="sm" variant="outline">مشاهده</Button>
-                    </Link>
-                    <Link href={`/admin/blog/${post.id}/edit`}>
-                      <Button size="sm" variant="outline">ویرایش</Button>
-                    </Link>
+                    <Button asChild size="sm" variant="outline">
+                      <Link href={`/blog/${post.id}`} target="_blank" rel="noopener noreferrer">مشاهده</Link>
+                    </Button>
+                    <Button asChild size="sm" variant="outline">
+                      <Link href={`/admin/blog/${post.id}/edit`}>ویرایش</Link>
+                    </Button>
                     <DeletePostButton postId={String(post.id)} postTitle={post.title} />
                   </div>
                 </td>
@@ -69,9 +79,30 @@ export default async function AdminBlogPage() {
           </tbody>
         </table>
         {posts.length === 0 && (
-          <p className="text-center text-muted-foreground py-10">هیچ مقاله‌ای یافت نشد</p>
+          <AdminEmptyState
+            title={
+              isMissingPage
+                ? "این صفحه از نوشته‌ها وجود ندارد"
+                : "هنوز نوشته‌ای ایجاد نشده است"
+            }
+            description={
+              isMissingPage
+                ? "با دکمه قبلی به آخرین صفحه موجود برگردید."
+                : "نخستین نوشته وبلاگ را ایجاد و برای انتشار آماده کنید."
+            }
+            action={!isMissingPage ? (
+              <Button asChild>
+                <Link href="/admin/blog/new">ایجاد نوشته</Link>
+              </Button>
+            ) : undefined}
+          />
         )}
-      </div>
-    </div>
+      </AdminTableContainer>
+      <AdminPagination
+        page={result.page}
+        totalPages={result.totalPages}
+        pathname="/admin/blog"
+      />
+    </AdminPage>
   );
 }

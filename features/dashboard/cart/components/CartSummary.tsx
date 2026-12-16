@@ -84,7 +84,7 @@ export function CartSummary({
     setPricing(result.pricing);
     if (!result.discountCodeValid) {
       setAppliedCode(undefined);
-      setDiscountMessage("کد تخفیف نامعتبر است");
+      setDiscountMessage(result.discountCodeMessage ?? "کد تخفیف نامعتبر است");
       return;
     }
 
@@ -109,7 +109,9 @@ export function CartSummary({
       ? "تخفیف ۸۰ درصدی مرکز رشد اعمال شد"
       : pricing.automaticDiscountSource === "arrazi_companies"
         ? "تخفیف ۵۰ درصدی شرکت‌های اراضی اعمال شد"
-        : null;
+        : pricing.automaticDiscountSource === "innovation_fund_tavana"
+          ? "یارانه صندوق نوآوری و شکوفایی: ۷۲٪ — شما ۲۸٪ هزینه اصلی دوره توانا را می‌پردازید"
+          : null;
 
   return (
     <>
@@ -181,8 +183,19 @@ export function CartSummary({
           ref={discountInputRef}
           type="text"
           className="border-2 rounded px-2 py-1"
+          disabled={pricing.couponBlockedByAutomaticDiscount}
         />
-        <Button onClick={handleDiscountCode}>بررسی</Button>
+        <Button
+          onClick={handleDiscountCode}
+          disabled={pricing.couponBlockedByAutomaticDiscount}
+        >
+          بررسی
+        </Button>
+        {pricing.couponBlockedByAutomaticDiscount && !discountMessage && (
+          <p className="text-sm text-blue-700">
+            این یارانه با کد تخفیف هم‌زمان قابل استفاده نیست.
+          </p>
+        )}
         {discountMessage && (
           <p className="text-sm text-blue-600">{discountMessage}</p>
         )}

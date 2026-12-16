@@ -1,57 +1,76 @@
 import { getAllOrders } from "@/data-layer/admin/getAllOrders";
 import { Button } from "@/components/ui/button";
+import Link from "next/link";
 import type { Metadata } from "next";
+import {
+  AdminEmptyState,
+  AdminFilterBar,
+  AdminPage,
+  AdminPageHeader,
+  AdminStatusBadge,
+  AdminTableContainer,
+} from "@/features/admin/ui/AdminPage";
+import { AdminPagination } from "@/features/admin/ui/AdminPagination";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "فرتاک ادمین | سفارشات" };
 
-const STATUS_MAP: Record<string, { label: string; class: string }> = {
-  completed: { label: "پرداخت شده", class: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" },
-  pending:   { label: "در انتظار",   class: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400" },
-};
-
 export default async function OrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; page?: string }>;
 }) {
-  const { status } = await searchParams;
-  const orders = await getAllOrders(status);
-
-  const totalRevenue = orders
-    .filter((o) => o.status === "completed")
-    .reduce((sum, o) => sum + Number(o.pay ?? 0), 0);
+  const { status, page } = await searchParams;
+  const result = await getAllOrders(status, page);
+  const orders = result.items;
+  const isMissingPage =
+    result.total > 0 && result.page > result.totalPages;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-2xl font-bold">سفارشات</h1>
-        <div className="text-sm text-muted-foreground">
-          درآمد کل: <span className="font-bold text-green-600">{totalRevenue.toLocaleString()} تومان</span>
-        </div>
-      </div>
+    <AdminPage>
+      <AdminPageHeader
+        breadcrumbs={[{ label: "فروش" }, { label: "سفارش‌ها" }]}
+        title="سفارش‌ها"
+        description="پیگیری سفارش‌های پرداخت‌شده و در انتظار"
+        actions={<div className="text-sm text-muted-foreground">
+          درآمد کل: <span className="font-bold text-green-600">{result.totalRevenue.toLocaleString()} تومان</span>
+        </div>}
+      />
 
-      <div className="flex gap-2">
-        <a href="/admin/orders">
-          <Button size="sm" variant={!status ? "default" : "outline"}>همه</Button>
-        </a>
-        <a href="/admin/orders?status=completed">
-          <Button size="sm" variant={status === "completed" ? "default" : "outline"}>
-            پرداخت شده
+      <AdminFilterBar summary={`${result.total.toLocaleString("fa-IR")} سفارش`}>
+        {[
+          { href: "/admin/orders", label: "همه", active: !status },
+          {
+            href: "/admin/orders?status=completed",
+            label: "پرداخت‌شده",
+            active: status === "completed",
+          },
+          {
+            href: "/admin/orders?status=pending",
+            label: "در انتظار",
+            active: status === "pending",
+          },
+        ].map((filter) => (
+          <Button
+            key={filter.href}
+            asChild
+            size="sm"
+            variant={filter.active ? "default" : "outline"}
+          >
+            <Link
+              href={filter.href}
+              aria-current={filter.active ? "page" : undefined}
+            >
+              {filter.label}
+            </Link>
           </Button>
-        </a>
-        <a href="/admin/orders?status=pending">
-          <Button size="sm" variant={status === "pending" ? "default" : "outline"}>
-            در انتظار
-          </Button>
-        </a>
-      </div>
+        ))}
+      </AdminFilterBar>
 
-      <div className="overflow-x-auto rounded-xl border">
+      <AdminTableContainer label="سفارش‌ها">
         <table className="w-full text-sm">
           <thead className="bg-muted text-muted-foreground">
             <tr>
-              <th className="p-3 text-right">شماره سفارش</th>
               <th className="p-3 text-right">کاربر</th>
               <th className="p-3 text-right">شماره تماس</th>
               <th className="p-3 text-right">مبلغ (تومان)</th>
@@ -61,13 +80,8 @@ export default async function OrdersPage({
           </thead>
           <tbody>
             {orders.map((order) => {
-              const statusInfo = STATUS_MAP[order.status] ?? {
-                label: order.status,
-                class: "bg-gray-100 text-gray-700",
-              };
               return (
                 <tr key={order.uuid} className="border-t hover:bg-muted/30 transition-colors">
-                  <td className="p-3 font-mono text-xs">{order.uuid.slice(0, 8)}…</td>
                   <td className="p-3">
                     {order.first_name || order.last_name
                       ? `${order.first_name ?? ""} ${order.last_name ?? ""}`.trim()
@@ -78,9 +92,7 @@ export default async function OrdersPage({
                     {order.pay ? Number(order.pay).toLocaleString() : <span className="text-muted-foreground">—</span>}
                   </td>
                   <td className="p-3">
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusInfo.class}`}>
-                      {statusInfo.label}
-                    </span>
+                    <AdminStatusBadge status={order.status} />
                   </td>
                   <td className="p-3">
                     {Array.isArray(order.courses_id) ? order.courses_id.length : 1}
@@ -91,9 +103,26 @@ export default async function OrdersPage({
           </tbody>
         </table>
         {orders.length === 0 && (
-          <p className="text-center text-muted-foreground py-10">هیچ سفارشی یافت نشد</p>
+          <AdminEmptyState
+            title={
+              isMissingPage
+                ? "این صفحه از سفارش‌ها وجود ندارد"
+                : "سفارشی در این وضعیت وجود ندارد"
+            }
+            description={
+              isMissingPage
+                ? "با دکمه قبلی به آخرین صفحه موجود برگردید."
+                : "فیلتر دیگری را انتخاب کنید یا پس از ثبت سفارش‌های جدید دوباره این بخش را بررسی کنید."
+            }
+          />
         )}
-      </div>
-    </div>
+      </AdminTableContainer>
+      <AdminPagination
+        page={result.page}
+        totalPages={result.totalPages}
+        pathname="/admin/orders"
+        query={{ status }}
+      />
+    </AdminPage>
   );
 }

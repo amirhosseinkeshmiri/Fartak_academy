@@ -30,6 +30,8 @@ export type CourseTeacherCandidate = {
 export type CourseTeacherMutationResult = {
   success: boolean;
   status: number;
+  message: string;
+  code?: "VALIDATION_ERROR" | "NOT_FOUND" | "CONFLICT" | "DATABASE_ERROR";
   assignment?: CourseTeacherAssignment;
   error?: {
     code:
@@ -116,7 +118,12 @@ export async function adminAssignCourseTeacher(
     return {
       success: false,
       status: 400,
-      error: { code: "INVALID_ID", message: "شناسه دوره یا استاد نامعتبر است." },
+      message: "شناسه دوره یا استاد نامعتبر است.",
+      code: "VALIDATION_ERROR",
+      error: {
+        code: "INVALID_ID",
+        message: "شناسه دوره یا استاد نامعتبر است.",
+      },
     };
   }
 
@@ -133,7 +140,12 @@ export async function adminAssignCourseTeacher(
       return {
         success: false,
         status: 404,
-        error: { code: "COURSE_NOT_FOUND", message: "دوره LMS یافت نشد." },
+        message: "توانای موردنظر یافت نشد.",
+        code: "NOT_FOUND",
+        error: {
+          code: "COURSE_NOT_FOUND",
+          message: "توانای موردنظر یافت نشد.",
+        },
       };
     }
 
@@ -147,7 +159,12 @@ export async function adminAssignCourseTeacher(
       return {
         success: false,
         status: 404,
-        error: { code: "USER_NOT_FOUND", message: "کاربر انتخاب‌شده یافت نشد." },
+        message: "کاربر انتخاب‌شده یافت نشد.",
+        code: "NOT_FOUND",
+        error: {
+          code: "USER_NOT_FOUND",
+          message: "کاربر انتخاب‌شده یافت نشد.",
+        },
       };
     }
 
@@ -157,6 +174,9 @@ export async function adminAssignCourseTeacher(
       return {
         success: false,
         status: 409,
+        message:
+          "کاربر منتخب نقش منتور دارد. سامانه فعلی نقش هم‌زمان منتور و استاد را پشتیبانی نمی‌کند.",
+        code: "CONFLICT",
         error: {
           code: "ROLE_CONFLICT",
           message:
@@ -191,7 +211,12 @@ export async function adminAssignCourseTeacher(
 
     await client.query("COMMIT");
     revalidateCourseTeacherPaths(courseId);
-    return { success: true, status: 200, assignment: assignment.rows[0] };
+    return {
+      success: true,
+      status: 200,
+      message: "مسئول ارتباط آموزشی دوره ثبت شد.",
+      assignment: assignment.rows[0],
+    };
   } catch (error) {
     await client.query("ROLLBACK").catch(() => undefined);
     console.error(
@@ -201,6 +226,8 @@ export async function adminAssignCourseTeacher(
     return {
       success: false,
       status: 500,
+      message: "ثبت استاد دوره انجام نشد.",
+      code: "DATABASE_ERROR",
       error: {
         code: "DATABASE_ERROR",
         message: "ثبت استاد دوره انجام نشد.",
@@ -219,6 +246,8 @@ export async function adminRemoveCourseTeacher(
     return {
       success: false,
       status: 400,
+      message: "شناسه دوره نامعتبر است.",
+      code: "VALIDATION_ERROR",
       error: { code: "INVALID_ID", message: "شناسه دوره نامعتبر است." },
     };
   }
@@ -234,6 +263,8 @@ export async function adminRemoveCourseTeacher(
       return {
         success: false,
         status: 404,
+        message: "برای این دوره استادی ثبت نشده است.",
+        code: "NOT_FOUND",
         error: {
           code: "ASSIGNMENT_NOT_FOUND",
           message: "برای این دوره استادی ثبت نشده است.",
@@ -242,7 +273,11 @@ export async function adminRemoveCourseTeacher(
     }
 
     revalidateCourseTeacherPaths(courseId);
-    return { success: true, status: 200 };
+    return {
+      success: true,
+      status: 200,
+      message: "مسئول ارتباط آموزشی دوره حذف شد.",
+    };
   } catch (error) {
     console.error(
       "course_teacher_removal_failed",
@@ -251,6 +286,8 @@ export async function adminRemoveCourseTeacher(
     return {
       success: false,
       status: 500,
+      message: "حذف استاد دوره انجام نشد.",
+      code: "DATABASE_ERROR",
       error: {
         code: "DATABASE_ERROR",
         message: "حذف استاد دوره انجام نشد.",

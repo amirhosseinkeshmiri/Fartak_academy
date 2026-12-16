@@ -56,6 +56,10 @@ The complete template is in [`.env.example`](.env.example).
 
 - `DATABASE_URL`, `JWT_SECRET`, and `SEP_TERMINAL_ID` are treated as required by
   the current environment validation.
+- `APP_ORIGIN` is the server-only canonical public origin used by administrator
+  mutation checks behind a reverse proxy. Set it to the exact public HTTPS
+  origin without a path; when absent, validated `X-Forwarded-Host` and
+  `X-Forwarded-Proto` headers are used before the direct request host.
 - `MELIPAYAMAK_OTP_TOKEN` is required for sending login OTP messages.
 - `SEP_CALLBACK_URL` is server-only runtime configuration used when payment
   initialization requests a SEP token. Production must set it to
@@ -156,13 +160,74 @@ database URLs remain supported by the centralized compatibility resolver.
 
 ### Private LMS storage
 
-Chapter documents, task submissions, and chat attachments are stored beneath
+Chapter documents, task attachments, immutable submission-revision files, and
+chat attachments are stored beneath
 `FARTAK_PRIVATE_STORAGE_DIR`. The local fallback is `private-storage/`, which is
 ignored by Git. Production must use persistent, backed-up storage that is not
 served directly as a public directory.
 
 The database and persistent files must be backed up together so file metadata
 and stored objects remain consistent.
+
+### LMS instructional ownership
+
+`lms_teacher_chapter_assignments` is the instructional authorization source.
+Each chapter has zero or one assigned teacher, while one teacher may own several
+chapters. Removing the assignment immediately revokes future chapter, task,
+submission, file, and gradebook access; existing grades, feedback, files, and
+`graded_by` references remain unchanged. Assignment-change history is not
+durable because the current schema has no ownership audit table.
+
+`lms_course_teacher_assignments` is a separate communication relationship. Its
+administrator-facing name is «مسئول ارتباط آموزشی دوره» and it grants chat
+participation only. It must never grant chapter content, student, task,
+submission, or gradebook access.
+
+### LMS mentor communication
+
+`lms_mentor_student_assignments` is the live authorization source for
+mentor–student communication. Its unique student/course relationship means a
+student has at most one current mentor in a course. Assigning or replacing a
+mentor also ensures the exact mentor/student/course chat session in the same
+transaction. Existing exact relationships reuse their session.
+
+Mentors may list, read, send, mark read, and access attachments only while that
+exact assignment remains current. Students retain read-only access to former
+conversations, and administrators may inspect them without sending as either
+participant. Historical sessions and messages are preserved; a replacement
+mentor receives a separate session and never inherits the previous mentor’s
+message history. `mentor_teacher` conversations remain separately authorized by
+the current mentor/course and communication-teacher relationships.
+
+The production convention is a persistent volume mounted at
+`/app/private-storage` and selected with
+`FARTAK_PRIVATE_STORAGE_DIR=/app/private-storage`. The Node service account must
+be able to create, rename, read, and remove files below `lms/files`,
+`lms/submissions`, `lms/chat`, `lms/task-files`,
+`lms/submission-revisions`, `lms/.tmp`, and `lms/.trash`. Prefer directories
+owned by the service account with mode `0700` and files with mode `0600`; do not
+make this tree web-accessible. The volume and its backup must survive process
+and deployment restarts.
+
+Assignment uploads accept PDF, DOC, DOCX, XLS, XLSX, ZIP, PNG, and JPG/JPEG,
+up to 50 MiB. The server rejects empty files, unsafe names, path separators,
+dangerous double extensions, unsupported extensions, and browser MIME values
+that conflict with the extension. Malware scanning and file-signature
+inspection remain future hardening.
+
+For a read-only orphan report against an approved non-production database and
+its matching storage snapshot, run:
+
+```bash
+LMS_STORAGE_AUDIT_CONFIRM=I_UNDERSTAND_NON_PRODUCTION \
+  npm run audit:lms-private-storage
+```
+
+The report compares chapter files, task files, current submissions, immutable
+revisions, and chat messages. It deliberately does not delete anything. Review
+both orphan candidates and missing references, take a coordinated database and
+storage backup, and only then plan any manual cleanup in a separate reviewed
+operation.
 
 ## Deployment
 

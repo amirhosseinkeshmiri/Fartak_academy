@@ -96,7 +96,7 @@ export default async function MentorDashboardPage() {
                     <p className="text-xs text-muted-foreground">{s.phone}</p>
                   </div>
                   <div className="flex gap-2">
-                    <Link href={`/lms/mentor/students/${s.student_id}`}>
+                    <Link href={`/lms/mentor/students/${s.student_id}?courseId=${s.course_id}`}>
                       <Button size="sm" variant="outline">
                         <UserCheck className="w-3.5 h-3.5 me-1" />
                         پروفایل
@@ -139,7 +139,7 @@ export default async function MentorDashboardPage() {
                   </div>
                   {s.topic && <p className="text-xs text-muted-foreground mt-0.5">{s.topic}</p>}
                 </div>
-                <Link href={`/lms/mentor/students/${s.student_id}`}>
+                <Link href={`/lms/mentor/students/${s.student_id}?courseId=${s.course_id}`}>
                   <Button size="sm" variant="ghost">مشاهده</Button>
                 </Link>
               </div>

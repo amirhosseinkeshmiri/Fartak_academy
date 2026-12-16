@@ -3,6 +3,12 @@ import { db } from "@/utils/db";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import type { Metadata } from "next";
+import {
+  AdminEmptyState,
+  AdminPage,
+  AdminPageHeader,
+  AdminTableContainer,
+} from "@/features/admin/ui/AdminPage";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "فرتاک ادمین | تخصیص استاد" };
@@ -40,26 +46,25 @@ export default async function TeacherAssignmentsPage() {
   LEFT JOIN users_info  ui ON ui.user_id = tca.teacher_id::uuid
        JOIN lms_chapters ch ON ch.id = tca.chapter_id
        JOIN lms_courses  lc ON lc.id = ch.course_id
-      ORDER BY lc.title, ch.order_index`
+      ORDER BY lc.title, ch.order_index`,
   );
 
   const assignments = result.rows;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">تخصیص استاد به فصل</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            برای تخصیص، از صفحه فصل‌های هر دوره اقدام کنید
-          </p>
-        </div>
-        <Link href="/admin/lms/courses">
-          <Button variant="outline">مدیریت دوره‌ها</Button>
-        </Link>
-      </div>
+    <AdminPage>
+      <AdminPageHeader
+        breadcrumbs={[{ label: "دوره‌ها" }, { label: "استادان فصل" }]}
+        title="استادان فصل"
+        description="فهرست استادان فعلی فصل‌ها؛ تغییر استاد از بخش محتوای هر دوره انجام می‌شود."
+        actions={
+          <Button asChild variant="outline">
+            <Link href="/admin/lms/courses">توانا</Link>
+          </Button>
+        }
+      />
 
-      <div className="overflow-x-auto rounded-xl border">
+      <AdminTableContainer label="استادان فصل">
         <table className="w-full text-sm">
           <thead className="bg-muted text-muted-foreground">
             <tr>
@@ -72,7 +77,10 @@ export default async function TeacherAssignmentsPage() {
           </thead>
           <tbody>
             {assignments.map((a) => (
-              <tr key={a.id} className="border-t hover:bg-muted/30 transition-colors">
+              <tr
+                key={a.id}
+                className="border-t hover:bg-muted/30 transition-colors"
+              >
                 <td className="p-3">{a.course_title}</td>
                 <td className="p-3 font-medium">{a.chapter_title}</td>
                 <td className="p-3">
@@ -84,18 +92,23 @@ export default async function TeacherAssignmentsPage() {
                   {new Date(a.assigned_at).toLocaleDateString("fa-IR")}
                 </td>
                 <td className="p-3">
-                  <Link href={`/admin/lms/courses/${a.course_id}/chapters`}>
-                    <Button size="sm" variant="outline">مدیریت فصل</Button>
-                  </Link>
+                  <Button asChild size="sm" variant="outline">
+                    <Link href={`/admin/lms/courses/${a.course_id}/chapters`}>
+                      مدیریت فصل
+                    </Link>
+                  </Button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
         {assignments.length === 0 && (
-          <p className="text-center text-muted-foreground py-10">هیچ تخصیصی ثبت نشده</p>
+          <AdminEmptyState
+            title="هنوز استادی به فصل‌ها اختصاص داده نشده است"
+            description="برای تعیین استاد، دوره توانا را باز کنید و از بخش مدیریت فصل‌ها استفاده کنید."
+          />
         )}
-      </div>
-    </div>
+      </AdminTableContainer>
+    </AdminPage>
   );
 }

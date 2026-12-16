@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "فرتاک ادمین | دوره ج�
 export default function NewCoursePage() {
   async function createCourseAction(formData: FormData) {
     "use server";
-    await adminCreateCourse({
+    const result = await adminCreateCourse({
       title:       formData.get("title")       as string,
       title_en:    formData.get("title_en")    as string,
       description: formData.get("description") as string,
@@ -17,6 +17,7 @@ export default function NewCoursePage() {
       image:       formData.get("image")       as string,
       price:       Number(formData.get("price")),
       status:      formData.get("status")      as string,
+      commercial_status: formData.get("commercial_status") as "in_progress" | "offline_purchase",
       duration:    Number(formData.get("duration")),
       href:        formData.get("href")        as string,
       sign_href:   formData.get("sign_href")   as string,
@@ -24,6 +25,7 @@ export default function NewCoursePage() {
       display_student_count: Number(formData.get("display_student_count")),
       display_course_date: formData.get("display_course_date") as string,
     });
+    if (!result.success) throw new Error(result.message);
     redirect("/admin/courses");
   }
 
